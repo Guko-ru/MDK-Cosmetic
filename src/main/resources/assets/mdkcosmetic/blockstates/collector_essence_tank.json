@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "formed=false": {
+      "model": "mdkcosmetic:block/collector_essence_tank"
+    },
+    "formed=true": {
+      "model": "mdkcosmetic:block/collector_essence_tank_base"
+    }
+  }
+}

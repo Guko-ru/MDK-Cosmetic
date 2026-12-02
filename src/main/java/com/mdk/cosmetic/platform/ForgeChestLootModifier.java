@@ -10,6 +10,8 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraftforge.common.loot.*;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.*;
+import com.mdk.cosmetic.platform.RegistryBatch;
+import com.mdk.cosmetic.platform.RegistryEntry;
 /** Native Forge loot modifier: retains the original chest conditions and probabilities. */
 public final class ForgeChestLootModifier extends LootModifier {
  public static final MapCodec<ForgeChestLootModifier> CODEC=RecordCodecBuilder.mapCodec(instance->codecStart(instance).and(ResourceKey.codec(Registries.LOOT_TABLE).fieldOf("table").forGetter(value->value.table)).apply(instance,ForgeChestLootModifier::new));

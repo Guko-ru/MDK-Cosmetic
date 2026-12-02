@@ -22,20 +22,31 @@ public final class ForgeArmorRenderer {
     @SuppressWarnings({"rawtypes","unchecked"})
     public void render(PoseStack pose,MultiBufferSource buffers,ItemStack stack,LivingEntity entity,EquipmentSlot slot,int light,HumanoidModel<LivingEntity> context){
         if(!(stack.getItem() instanceof ArmorItem armor))return;
-        var selected=appearance.getHumanoidArmorModel(entity,stack,slot,context);
+        var selected=appearance.getGenericArmorModel(entity,stack,slot,context);
         if(selected==context){
             if(outer==null){var models=Minecraft.getInstance().getEntityModels();outer=new HumanoidModel<>(models.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR));inner=new HumanoidModel<>(models.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR));}
             selected=slot==EquipmentSlot.LEGS?inner:outer;
         }
-        ((HumanoidModel)context).copyPropertiesTo((HumanoidModel)selected);
-        selected.setAllVisible(false);
-        switch(slot){
-            case HEAD -> {selected.head.visible=true;selected.hat.visible=true;}
-            case CHEST -> {selected.body.visible=true;selected.leftArm.visible=true;selected.rightArm.visible=true;}
-            case LEGS -> {selected.body.visible=true;selected.leftLeg.visible=true;selected.rightLeg.visible=true;}
-            case FEET -> {selected.leftLeg.visible=true;selected.rightLeg.visible=true;}
-            default -> {return;}
+        if(selected instanceof HumanoidModel<?> humanoid){
+            ((HumanoidModel)context).copyPropertiesTo((HumanoidModel)humanoid);
+            humanoid.setAllVisible(false);
+            switch(slot){
+                case HEAD -> {humanoid.head.visible=true;humanoid.hat.visible=true;}
+                case CHEST -> {
+                    humanoid.body.visible=true;
+                    humanoid.leftArm.visible=true;
+                    humanoid.rightArm.visible=true;
+                    com.mdk.cosmetic.client.eyes.FirstPersonBody.maskArms(humanoid.leftArm, humanoid.rightArm);
+                }
+                case LEGS -> {humanoid.body.visible=true;humanoid.leftLeg.visible=true;humanoid.rightLeg.visible=true;}
+                case FEET -> {humanoid.leftLeg.visible=true;humanoid.rightLeg.visible=true;}
+                default -> {return;}
+            }
         }
+        float partial=Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+        appearance.setupModelAnimations(entity, stack, slot, selected, entity.walkAnimation.position(partial),
+                entity.walkAnimation.speed(partial), partial, entity.tickCount+partial,
+                net.minecraft.util.Mth.wrapDegrees(entity.getYHeadRot()-entity.yBodyRot), entity.getXRot());
         var layers=armor.getMaterial().value().layers();
         for(int i=0;i<layers.size();i++){
             var layer=layers.get(i);

@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
-    "mdkcosmetic:collector_boots"
+    "mdkcosmetic:collector_boots",
+    "mdkcosmetic:shard_guard_boots",
+    "mdkcosmetic:archon_boots",
+    "mdkcosmetic:cinder_boots"
   ]
 }

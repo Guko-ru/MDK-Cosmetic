@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#mdkcosmetic:botany/blue_lupine_flower",
+  "features": "mdkcosmetic:blue_lupine_flower",
+  "step": "vegetal_decoration"
+}

@@ -21,14 +21,14 @@ public final class CollectorBackpackMagnet {
                     || !CollectorBackpackData.hasMagnet(backpack, player.registryAccess())
                     || !CollectorBackpackData.magnetEnabled(backpack))continue;
             CollectorMemoryCoreBlockEntity remote=CollectorBackpackData.linked(backpack)
-                    ?CollectorBackpackData.remoteCore(backpack,player.getServer()):null;
+                    ?CollectorBackpackData.accessibleCore(backpack, player):null;
             if(CollectorBackpackData.linked(backpack) && remote==null)continue;
             List<ItemStack> stored=remote==null?CollectorBackpackData.items(backpack,player.registryAccess()):null;
             boolean changed=false;
             for(ItemEntity entity:player.level().getEntitiesOfClass(ItemEntity.class,player.getBoundingBox().inflate(4.5D))){
                 if(!entity.isAlive())continue;
                 if(entity.getOwner()!=null && entity.getOwner()!=player)continue;
-                if(((com.mdk.cosmetic.mixin.ItemPickupTargetAccessor)(Object)entity).mdk$getPickupTarget()!=null && !((com.mdk.cosmetic.mixin.ItemPickupTargetAccessor)(Object)entity).mdk$getPickupTarget().equals(player.getUUID()))continue;
+                if(((com.mdk.cosmetic.mixin.ItemPickupTargetAccessor)(Object) entity).mdk$getPickupTarget()!=null && !((com.mdk.cosmetic.mixin.ItemPickupTargetAccessor)(Object) entity).mdk$getPickupTarget().equals(player.getUUID()))continue;
                 ItemStack dropped=entity.getItem();
                 if(dropped.isEmpty()||!CollectorBackpackData.accepts(backpack,dropped,player.registryAccess()))continue;
                 int remaining=dropped.getCount();

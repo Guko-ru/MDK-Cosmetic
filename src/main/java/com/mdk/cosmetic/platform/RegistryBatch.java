@@ -11,4 +11,8 @@ public final class RegistryBatch<R> {
  public static <R> RegistryBatch<R> create(ResourceKey<? extends Registry<R>> key,String namespace){return new RegistryBatch<>(key,namespace);}
  public <T extends R> RegistryEntry<R,T> register(String id,Supplier<T> factory){return new RegistryEntry<>(key,delegate.register(id,factory));}
  public void register(IEventBus bus){delegate.register(bus);}
+ public void addAlias(net.minecraft.resources.ResourceLocation from, net.minecraft.resources.ResourceLocation to) {
+  if (net.minecraftforge.registries.RegistryManager.ACTIVE.getRegistry(key.location())
+          instanceof net.minecraftforge.registries.ForgeRegistry<?> registry) registry.addAlias(from, to);
+ }
 }

@@ -7,7 +7,13 @@
     "BlockLootMixin",
     "ItemStackHooksMixin",
     "ForgeItemProtectionMixin",
-    "ItemPickupTargetAccessor"
+    "ItemPickupTargetAccessor",
+    "SignBlockEntityTypeAccessor",
+    "ForgeBlockDataMixin",
+    "ForgeTracking",
+    "ForgeTracking$Tracked",
+    "ForgeShipRespawnMixin",
+    "ForgeDualSweepMixin"
   ],
   "client": [
     "client.ForgeArmorLayerMixin",

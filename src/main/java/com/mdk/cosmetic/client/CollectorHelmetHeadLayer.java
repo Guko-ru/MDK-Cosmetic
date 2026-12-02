@@ -25,7 +25,7 @@ public final class CollectorHelmetHeadLayer<T extends LivingEntity, M extends En
             float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks,
             float netHeadYaw, float headPitch) {
         ItemStack helmet = entity.getItemBySlot(EquipmentSlot.HEAD);
-        if (!helmet.is(MDKCosmetic.COLLECTOR_HELMET.get())) return;
+        if (!helmet.is(MDKCosmetic.COLLECTOR_HELMET.get()) || com.mdk.cosmetic.client.eyes.BodyClient.hidesArmor(entity, net.minecraft.world.entity.EquipmentSlot.HEAD)) return;
         pose.pushPose();
         getParentModel().getHead().translateAndRotate(pose);
         // Same transform as vanilla items rendered in the head slot. The item JSON

@@ -2,16 +2,19 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "pattern": [
-    "CCC",
+    "OCO",
     "CEC",
-    "CCC"
+    "OCO"
   ],
   "key": {
     "C": {
-      "item": "mdkcosmetic:charged_power_essence"
+      "item": "mdkcosmetic:power_essence"
     },
     "E": {
       "item": "minecraft:ender_eye"
+    },
+    "O": {
+      "item": "minecraft:obsidian"
     }
   },
   "result": {

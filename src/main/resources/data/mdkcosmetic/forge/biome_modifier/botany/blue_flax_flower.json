@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#mdkcosmetic:botany/blue_flax_flower",
+  "features": "mdkcosmetic:blue_flax_flower",
+  "step": "vegetal_decoration"
+}

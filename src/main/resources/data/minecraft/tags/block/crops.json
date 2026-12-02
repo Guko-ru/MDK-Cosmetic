@@ -1,0 +1,25 @@
+{
+  "replace": false,
+  "values": [
+    "mdkcosmetic:edelweiss_crop",
+    "mdkcosmetic:moss_campion_crop",
+    "mdkcosmetic:glacier_lily_crop",
+    "mdkcosmetic:arctic_poppy_crop",
+    "mdkcosmetic:fireweed_crop",
+    "mdkcosmetic:blue_lupine_crop",
+    "mdkcosmetic:purple_coneflower_crop",
+    "mdkcosmetic:black_eyed_susan_crop",
+    "mdkcosmetic:wild_bergamot_crop",
+    "mdkcosmetic:blue_flax_crop",
+    "mdkcosmetic:marsh_marigold_crop",
+    "mdkcosmetic:cardinal_flower_crop",
+    "mdkcosmetic:bog_rosemary_crop",
+    "mdkcosmetic:water_lotus_crop",
+    "mdkcosmetic:ghost_orchid_crop",
+    "mdkcosmetic:jade_vine_crop",
+    "mdkcosmetic:desert_globemallow_crop",
+    "mdkcosmetic:desert_marigold_crop",
+    "mdkcosmetic:evening_primrose_crop",
+    "mdkcosmetic:fire_lily_crop"
+  ]
+}

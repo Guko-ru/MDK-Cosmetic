@@ -21,6 +21,7 @@ public record CollectorEquipmentActionPayload(int action) implements CustomPacke
         event.registrar("1").playToServer(TYPE, STREAM_CODEC, (payload,ctx)->{
             if (!(ctx.player() instanceof ServerPlayer player) || player.isSpectator()) return;
             if (payload.action() == 0) {
+                if (player.containerMenu instanceof CollectorEquipmentMenu) return;
                 player.openMenu(new SimpleMenuProvider((id,inv,p)->new CollectorEquipmentMenu(id,inv),
                         Component.translatable("menu.mdkcosmetic.collector_equipment")));
             } else if (payload.action() == 1) {
@@ -35,10 +36,11 @@ public record CollectorEquipmentActionPayload(int action) implements CustomPacke
                 player.displayClientMessage(Component.translatable("message.mdkcosmetic.no_equipped_backpack"),true);
                 return;
             }
-            if (CollectorBackpackData.linked(stack) && CollectorBackpackData.remoteCore(stack,player.getServer()) == null) {
+            if (CollectorBackpackData.linked(stack) && CollectorBackpackData.accessibleCore(stack, player) == null) {
                 player.displayClientMessage(Component.translatable("message.mdkcosmetic.backpack_memory_unavailable"),true);
                 return;
             }
+            if(CollectorBackpackData.linked(stack)){var core=CollectorBackpackData.accessibleCore(stack, player);if(core!=null&&!core.resonance().linked())core.resonance().bind(player);}
             player.openMenu(new SimpleMenuProvider((id,inv,p)->new CollectorBackpackMenu(id,inv,true),
                     Component.translatable(CollectorBackpackData.linked(stack)
                             ? "menu.mdkcosmetic.collector_memory_terminal"

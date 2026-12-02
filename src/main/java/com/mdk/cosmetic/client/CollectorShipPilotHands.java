@@ -1,0 +1,72 @@
+package com.mdk.cosmetic.client;
+
+import com.mdk.cosmetic.CollectorShipSeat;
+import com.mdk.cosmetic.MDKCosmetic;
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+
+/** Real-size hands share the helm's world projection, including when the pilot looks away. */
+@EventBusSubscriber(modid=MDKCosmetic.MOD_ID,value=Dist.CLIENT)
+public final class CollectorShipPilotHands {
+    private record Forearms(ModelPart left,ModelPart right,ModelPart leftSleeve,ModelPart rightSleeve) {}
+    private static final Forearms STANDARD=build(false),SLIM=build(true);
+    private CollectorShipPilotHands() {}
+
+    /** The upper arm sits beside the first-person camera; drawing it would fill the view on a side glance. */
+    private static Forearms build(boolean slim){
+        var mesh=new MeshDefinition();var root=mesh.getRoot();float width=slim ? 3 : 4;
+        float rightX=slim ? -2 : -3;
+        root.addOrReplaceChild("left",CubeListBuilder.create().texOffs(32,54).addBox(-1,4,-2,width,6,4),PartPose.ZERO);
+        root.addOrReplaceChild("right",CubeListBuilder.create().texOffs(40,22).addBox(rightX,4,-2,width,6,4),PartPose.ZERO);
+        root.addOrReplaceChild("left_sleeve",CubeListBuilder.create().texOffs(48,54).addBox(-1,4,-2,width,6,4,new CubeDeformation(.25F)),PartPose.ZERO);
+        root.addOrReplaceChild("right_sleeve",CubeListBuilder.create().texOffs(40,38).addBox(rightX,4,-2,width,6,4,new CubeDeformation(.25F)),PartPose.ZERO);
+        var baked=LayerDefinition.create(mesh,64,64).bakeRoot();
+        return new Forearms(baked.getChild("left"),baked.getChild("right"),baked.getChild("left_sleeve"),baked.getChild("right_sleeve"));
+    }
+
+    @SubscribeEvent
+    public static void render(RenderLevelStageEvent event){
+        if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_ENTITIES)return;
+        var game=Minecraft.getInstance();var player=game.player;
+        if(player==null || game.level==null || game.options.hideGui || !game.options.getCameraType().isFirstPerson()
+                || game.getCameraEntity()!=player || player.isInvisible() || !(player.getVehicle() instanceof CollectorShipSeat seat))return;
+        float partial=event.getPartialTick();
+        var frame=CollectorShipRenderer.renderPose(seat.ship());
+        if(frame==null)return;
+        var at=frame.toWorld(seat.local()).subtract(event.getCamera().getPosition());
+        var renderer=(PlayerRenderer)game.getEntityRenderDispatcher().getRenderer(player);
+        var model=renderer.getModel();
+        model.setupAnim(player,0,0,player.tickCount+partial,0,0);
+        var hands=player.getSkin().model()==net.minecraft.client.resources.PlayerSkin.Model.SLIM ? SLIM : STANDARD;
+        hands.left.copyFrom(model.leftArm);hands.right.copyFrom(model.rightArm);
+        hands.leftSleeve.copyFrom(model.leftSleeve);hands.rightSleeve.copyFrom(model.rightSleeve);
+        var pose=com.mdk.cosmetic.client.ForgeRenderStage.poses(event);pose.pushPose();
+        pose.translate(at.x,at.y,at.z);
+        pose.mulPose(frame.rotation());
+        pose.mulPose(Axis.YP.rotationDegrees(180-seat.localYaw()));
+        pose.scale(-1,-1,1);pose.translate(0,-1.501,0);
+        var skin=player.getSkin().texture();
+        var buffers=game.renderBuffers().bufferSource();
+        int light=game.getEntityRenderDispatcher().getPackedLightCoords(player,partial);
+        var arms=buffers.getBuffer(RenderType.entitySolid(skin));
+        hands.left.render(pose,arms,light,OverlayTexture.NO_OVERLAY);
+        hands.right.render(pose,arms,light,OverlayTexture.NO_OVERLAY);
+        var sleeves=buffers.getBuffer(RenderType.entityTranslucent(skin));
+        if(player.isModelPartShown(net.minecraft.world.entity.player.PlayerModelPart.LEFT_SLEEVE))hands.leftSleeve.render(pose,sleeves,light,OverlayTexture.NO_OVERLAY);
+        if(player.isModelPartShown(net.minecraft.world.entity.player.PlayerModelPart.RIGHT_SLEEVE))hands.rightSleeve.render(pose,sleeves,light,OverlayTexture.NO_OVERLAY);
+        pose.popPose();
+    }
+}

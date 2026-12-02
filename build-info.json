@@ -2,25 +2,34 @@
   "loader": "Forge",
   "minecraft": "1.21.1",
   "loader_build": "52.1.21",
-  "mod_version": "1.18.79",
+  "version": "1.20.42",
   "java": 21,
-  "artifact": "MDK-Cosmetic-1.21.1-Forge-1.18.79.jar",
-  "sha256": "248ccfe8bda4bac81d27d251ff09648dfb9b2dae6778bf0659ac47b3e002f523",
-  "fabric_api": null,
+  "file": "MDK-Cosmetic-1.21.1-Forge-1.20.42.jar",
+  "sha256": "856b02eeda268ddfd1ebf7848c56e3f44feb24adea15d03a0ac509e90bbd5ffc",
+  "status": "verified",
   "validation": {
-    "required_game_tests_passed": 6,
-    "client_item_models_checked": 1208,
-    "native_slot_hits": true,
-    "machine_tiers": [
-      1,
-      2
-    ],
-    "gui_configurations": 4,
-    "creative_tabs": true,
-    "boss_phases": "black first phase with black effects; opponent skin and equipment in second phase",
-    "fabric_class_references": 0,
-    "native_armor_render": "3 equipped actors, custom hats, dye, glint and diamond trim, visually verified",
-    "native_chest_loot": "9 native modifiers loaded; seeded mineshaft rolls produce the Collector enchantment book"
+    "packaged_jar_loaded_from_mods": true,
+    "required_gametests_passed": 2,
+    "client_item_models": 557,
+    "wiki_catalog_loaded": true,
+    "multiplayer": {
+      "loopback_clients": 2,
+      "server_enforced_armor_preference_roundtrip": true,
+      "native_crusher_menu_and_synchronized_output": true
+    },
+    "control_defaults": {
+      "first_person_body": false,
+      "saved_body_preferences_preserved": true,
+      "backpack": "V",
+      "helpers": "H",
+      "backpack_hint_displays_bound_key": true,
+      "client_item_models": 557,
+      "dedicated_required_tests": 2,
+      "integrated_armor_preferences_roundtrip": true,
+      "previously_verified_runtime_sha256": "3348c542fe5afe30f1f39d80711000a33949b82bec54d843c1f828e819d223ad",
+      "changed_jar_entries": 138
+    }
   },
-  "license": "MDK Cosmetic Non-Commercial License 1.1"
+  "source_archive": "MDK-Cosmetic-1.21.1-Forge-1.20.42-source.zip",
+  "source_sha256": "15c32bb0b828ac7651e034f6a21a8bd7359a29d02a31e2e991e361ac377e5d39"
 }
