@@ -1,0 +1,24 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:single",
+      "resource": "mdkcosmetic:item/charged_power_essence",
+      "sprite": "mdkcosmetic:block/atlas_item/charged_power_essence"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "mdkcosmetic:item/archon_forged_gold",
+      "sprite": "mdkcosmetic:block/atlas_item/archon_forged_gold"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "mdkcosmetic:item/collector_caged_soul",
+      "sprite": "mdkcosmetic:block/atlas_item/collector_caged_soul"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "mdkcosmetic:item/power_essence",
+      "sprite": "mdkcosmetic:block/atlas_item/power_essence"
+    }
+  ]
+}

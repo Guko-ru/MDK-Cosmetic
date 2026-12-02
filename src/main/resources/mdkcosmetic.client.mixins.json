@@ -6,12 +6,30 @@
     "defaultRequire": 1
   },
   "client": [
+    "GuiGraphicsStateAccess",
     "CameraEffectsMixin",
+    "FabricRenderLevelMixin",
+    "ClientInteractionMixin",
+    "GuiScreenHooksMixin",
+    "InputHooksMixin",
+    "MouseHooksMixin",
+    "FogHooksMixin",
+    "RenderFrameMixin",
+    "HandRenderMixin",
+    "HudLayersMixin",
+    "EntityNameHooksMixin",
+    "LivingRenderHooksMixin",
+    "FireOverlayMixin",
     "EquipmentRenderStateMixin",
     "EquipmentExtractionMixin",
-    "UnoRendererDispatchMixin",
+    "DeferredAvatarModelMixin",
+    "MysteryStackModelMixin",
+    "ClientInputVectors",
+    "ShipRenderTypeAccess",
+    "EditBoxFilterMixin",
     "GuiDrawScissorAccessor",
-    "GuiClippedDrawMixin"
+    "GuiClippedDrawMixin",
+    "GuiScissorStackAccessor"
   ],
   "minVersion": "0.8"
 }

@@ -25,7 +25,7 @@
           "type": "minecraft:entity_properties",
           "entity": "this",
           "predicate": {
-            "minecraft:location": {
+            "location": {
               "dimension": "minecraft:overworld"
             }
           }

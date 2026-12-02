@@ -34,6 +34,7 @@ import net.minecraft.server.level.ServerLevel;
 
 /** Portable backpack, or compact remote terminal backed by the existing persistent memory core. */
 public final class CollectorBackpackMenu extends AbstractContainerMenu {
+    private static final int SKIN_DATA = 14 + 27 * 4;
     private static final int CAPACITY = 45;
     private static final int UPGRADE_START = 45;
     private static final int UPGRADE_COUNT = 5;
@@ -93,7 +94,7 @@ public final class CollectorBackpackMenu extends AbstractContainerMenu {
         this.playerInventory = inv;
         backpack = equipped ? CollectorEquipmentData.backpack(inv.player) : inv.getItem(inv.getSelectedSlot());
         remote = CollectorBackpackData.linked(backpack);
-        memory = remote && com.mdk.cosmetic.platform.ServerAccess.get(inv.player) != null ? CollectorBackpackData.remoteCore(backpack, com.mdk.cosmetic.platform.ServerAccess.get(inv.player)) : null;
+        memory = remote && com.mdk.cosmetic.platform.ServerAccess.get(inv.player) != null ? CollectorBackpackData.accessibleCore(backpack, inv.player) : null;
         contents = new SimpleContainer(CAPACITY) {
             @Override public void setChanged() {
                 super.setChanged();
@@ -107,11 +108,12 @@ public final class CollectorBackpackMenu extends AbstractContainerMenu {
             }
         };
         if (backpack.getItem() instanceof CollectorBackpackItem) {
+            // Loading upgrades can recover an old filter into the backpack storage.
+            List<ItemStack> upgrades = CollectorBackpackData.upgradeItems(backpack, inv.player.registryAccess());
             if (!remote) {
                 List<ItemStack> loaded = CollectorBackpackData.items(backpack, inv.player.registryAccess());
                 for (int i = 0; i < Math.min(loaded.size(), CAPACITY); i++) contents.setItem(i, loaded.get(i));
             }
-            List<ItemStack> upgrades = CollectorBackpackData.upgradeItems(backpack, inv.player.registryAccess());
             for (int i = 0; i < Math.min(upgrades.size(), UPGRADE_COUNT); i++) upgradeSlots.setItem(i, upgrades.get(i));
             refreshFilterSlots();
         }
@@ -179,7 +181,7 @@ public final class CollectorBackpackMenu extends AbstractContainerMenu {
         });
         addSlot(new Slot(portableFurnace, 1, 294, 119) {
             @Override public boolean isActive() { return furnaceVisible(); }
-            @Override public boolean mayPlace(ItemStack stack) { return furnaceVisible() && com.mdk.cosmetic.platform.FurnaceFuel.burnTime(playerInventory.player.level(),stack) > 0; }
+            @Override public boolean mayPlace(ItemStack stack) { return furnaceVisible() && com.mdk.cosmetic.platform.FurnaceFuel.burnTime(playerInventory.player.level(), stack) > 0; }
             @Override public boolean mayPickup(Player player) { return furnaceVisible(); }
         });
         addSlot(new Slot(portableFurnace, 2, 391, 80) {
@@ -200,8 +202,11 @@ public final class CollectorBackpackMenu extends AbstractContainerMenu {
             });
         }
 
-        synced = inv.player.level().isClientSide() ? new SimpleContainerData(14 + 27 * 4) : new ContainerData() {
+        synced = inv.player.level().isClientSide() ? new SimpleContainerData(SKIN_DATA + 3) : new ContainerData() {
             @Override public int get(int index) {
+                if (index == SKIN_DATA) return CollectorBackpackSkins.selected(inv.player);
+                if (index == SKIN_DATA + 1) return CollectorBackpackSkins.unlockedMask(inv.player);
+                if (index == SKIN_DATA + 2) return CollectorEquipmentData.get(inv.player, "BackpackSkinError");
                 if (index == 0) return remote ? 1 : 0;
                 if (index == 1) return page;
                 if (index == 2) return Math.max(1, (filtered.size() + 26) / 27);
@@ -223,7 +228,7 @@ public final class CollectorBackpackMenu extends AbstractContainerMenu {
                 return (int) ((count >>> (((index - 14) % 4) * 16)) & 0xFFFFL);
             }
             @Override public void set(int index, int value) {}
-            @Override public int getCount() { return 14 + 27 * 4; }
+            @Override public int getCount() { return SKIN_DATA + 3; }
         };
         if (inv.player.level().isClientSide()) {
             synced.set(0, remote ? 1 : 0);
@@ -251,6 +256,9 @@ public final class CollectorBackpackMenu extends AbstractContainerMenu {
             CollectorEquipmentData.setBackpack(playerInventory.player, backpack);
     }
 
+    public int backpackSkin() { return synced.get(SKIN_DATA); }
+    public int skinUnlocks() { return synced.get(SKIN_DATA + 1); }
+    public int skinError() { return synced.get(SKIN_DATA + 2); }
     public boolean isRemote() { return synced.get(0) != 0; }
     public int getPage() { return synced.get(1); }
     public int getPages() { return Math.max(1, synced.get(2)); }
@@ -332,7 +340,7 @@ public final class CollectorBackpackMenu extends AbstractContainerMenu {
     @Override public void slotsChanged(net.minecraft.world.Container container) {
         if (container == crafting && playerInventory != null && playerInventory.player.level() instanceof ServerLevel level) {
             CraftingInput input = crafting.asCraftInput();
-            ItemStack output = ((net.minecraft.server.level.ServerLevel)level).recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, level)
+            ItemStack output = level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level)
                     .map(r -> r.value().assemble(input)).orElse(ItemStack.EMPTY);
             craftingResult.setItem(0, output);
         }
@@ -624,6 +632,6 @@ public final class CollectorBackpackMenu extends AbstractContainerMenu {
                     CollectorEquipmentData.backpack(player), backpack)) return false;
         } else if (player.getInventory().getItem(player.getInventory().getSelectedSlot()) != backpack) return false;
         if (!remote) return true;
-        return com.mdk.cosmetic.platform.ServerAccess.get(player) != null && memory != null && CollectorBackpackData.remoteCore(backpack, com.mdk.cosmetic.platform.ServerAccess.get(player)) == memory;
+        return com.mdk.cosmetic.platform.ServerAccess.get(player) != null && memory != null && CollectorBackpackData.accessibleCore(backpack, player) == memory;
     }
 }

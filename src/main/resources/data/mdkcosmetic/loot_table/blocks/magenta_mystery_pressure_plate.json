@@ -1,0 +1,38 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "mdkcosmetic:magenta_mystery_pressure_plate",
+          "modifier": {
+            "source": "block_entity",
+            "ops": [
+              {
+                "source": "MDKMysterySkin",
+                "target": "MDKMysterySkin",
+                "op": "replace"
+              },
+              {
+                "source": "MDKAttachmentRadius",
+                "target": "MDKAttachmentRadius",
+                "op": "replace"
+              },
+              {
+                "source": "MDKStaticAttachment",
+                "target": "MDKStaticAttachment",
+                "op": "replace"
+              }
+            ],
+            "type": "minecraft:copy_custom_data"
+          }
+        }
+      ],
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      }
+    }
+  ]
+}

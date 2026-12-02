@@ -1,18 +1,29 @@
 package com.mdk.cosmetic.mixin;
-import com.mdk.cosmetic.platform.*;
-import net.minecraft.world.item.Item;
-import net.minecraft.core.component.DataComponentMap;
-import org.spongepowered.asm.mixin.*;
+
+import com.mdk.cosmetic.platform.ItemPropertiesAccess;
+import com.mdk.cosmetic.platform.RegistryContext;
 import net.minecraft.core.component.DataComponentType;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import org.spongepowered.asm.mixin.injection.*;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.Item;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-@Mixin(Item.Properties.class) public abstract class ItemPropertiesMixin implements ItemPropertiesAccess {
- // Native properties now defer component construction. Keep the explicitly supplied
- // values so cosmetic armor can restore its configured durability after humanoidArmor.
- @Unique private final DataComponentMap.Builder mdk$explicitComponents=DataComponentMap.builder();
- public DataComponentMap.Builder mdk$getComponents(){return mdk$explicitComponents;}
- @Inject(method="component",at=@At("HEAD"))
- private <T> void mdk$component(DataComponentType<T> type,T value,CallbackInfoReturnable<Item.Properties> ci){mdk$explicitComponents.set(type,value);}
- @Inject(method="<init>",at=@At("RETURN")) private void mdk$id(CallbackInfo ci){RegistryContext.applyItem((Item.Properties)(Object)this);}
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(Item.Properties.class)
+public abstract class ItemPropertiesMixin implements ItemPropertiesAccess {
+    @Unique private Integer mdk$durability;
+
+    @Override public Integer mdk$originalDurability() { return mdk$durability; }
+
+    @Inject(method = "component", at = @At("HEAD"))
+    private void mdk$recordDurability(DataComponentType<?> type, Object value,
+            CallbackInfoReturnable<Item.Properties> callback) {
+        if (type == DataComponents.MAX_DAMAGE) mdk$durability = (Integer) value;
+    }
+
+    @Inject(method = "<init>", at = @At("RETURN"))
+    private void mdk$id(CallbackInfo callback) { RegistryContext.applyItem((Item.Properties) (Object) this); }
 }
