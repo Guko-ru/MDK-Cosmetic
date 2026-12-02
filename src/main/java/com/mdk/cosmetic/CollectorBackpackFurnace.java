@@ -142,7 +142,7 @@ public final class CollectorBackpackFurnace {
             if (burnTime > 0) {
                 burn = burnTime;
                 burnTotal = burnTime;
-                ItemStack remaining = fuel.getRecipeRemainder();
+                ItemStack remaining = ((net.fabricmc.fabric.api.item.v1.FabricItemStack) (Object) fuel).getRecipeRemainder();
                 fuel.shrink(1);
                 if (fuel.isEmpty()) storage.setItem(1, remaining);
             }

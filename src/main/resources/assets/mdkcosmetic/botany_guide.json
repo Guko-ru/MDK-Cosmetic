@@ -1,0 +1,462 @@
+[
+  {
+    "id": "edelweiss",
+    "kind": "flower",
+    "biomes": [
+      "minecraft:jagged_peaks",
+      "minecraft:frozen_peaks",
+      "minecraft:snowy_slopes",
+      "minecraft:stony_peaks"
+    ],
+    "rarity": 4,
+    "attempts": 1,
+    "seed_chances": [
+      0.2,
+      0.2
+    ]
+  },
+  {
+    "id": "moss_campion",
+    "kind": "flower",
+    "biomes": [
+      "minecraft:snowy_slopes",
+      "minecraft:stony_peaks",
+      "minecraft:grove"
+    ],
+    "rarity": 7,
+    "attempts": 1,
+    "seed_chances": [
+      0.2,
+      0.2
+    ]
+  },
+  {
+    "id": "glacier_lily",
+    "kind": "flower",
+    "biomes": [
+      "minecraft:grove",
+      "minecraft:meadow",
+      "minecraft:snowy_slopes"
+    ],
+    "rarity": 7,
+    "attempts": 1,
+    "seed_chances": [
+      0.2,
+      0.2
+    ]
+  },
+  {
+    "id": "arctic_poppy",
+    "kind": "flower",
+    "biomes": [
+      "minecraft:snowy_plains",
+      "minecraft:ice_spikes",
+      "minecraft:snowy_beach"
+    ],
+    "rarity": 8,
+    "attempts": 1,
+    "seed_chances": [
+      0.2,
+      0.2
+    ]
+  },
+  {
+    "id": "fireweed",
+    "kind": "flower",
+    "biomes": [
+      "minecraft:old_growth_pine_taiga",
+      "minecraft:taiga",
+      "minecraft:birch_forest"
+    ],
+    "rarity": 8,
+    "attempts": 1,
+    "seed_chances": [
+      0.2,
+      0.2
+    ]
+  },
+  {
+    "id": "blue_lupine",
+    "kind": "flower",
+    "biomes": [
+      "minecraft:meadow",
+      "minecraft:flower_forest",
+      "minecraft:old_growth_birch_forest"
+    ],
+    "rarity": 6,
+    "attempts": 1,
+    "seed_chances": [
+      0.2,
+      0.2
+    ]
+  },
+  {
+    "id": "purple_coneflower",
+    "kind": "flower",
+    "biomes": [
+      "minecraft:plains",
+      "minecraft:sunflower_plains"
+    ],
+    "rarity": 5,
+    "attempts": 1,
+    "seed_chances": [
+      0.2,
+      0.2
+    ]
+  },
+  {
+    "id": "black_eyed_susan",
+    "kind": "flower",
+    "biomes": [
+      "minecraft:plains",
+      "minecraft:sunflower_plains",
+      "minecraft:meadow"
+    ],
+    "rarity": 8,
+    "attempts": 1,
+    "seed_chances": [
+      0.2,
+      0.2
+    ]
+  },
+  {
+    "id": "wild_bergamot",
+    "kind": "flower",
+    "biomes": [
+      "minecraft:flower_forest",
+      "minecraft:forest",
+      "minecraft:meadow"
+    ],
+    "rarity": 7,
+    "attempts": 1,
+    "seed_chances": [
+      0.2,
+      0.2
+    ]
+  },
+  {
+    "id": "blue_flax",
+    "kind": "flower",
+    "biomes": [
+      "minecraft:windswept_hills",
+      "minecraft:plains",
+      "minecraft:windswept_gravelly_hills"
+    ],
+    "rarity": 7,
+    "attempts": 1,
+    "seed_chances": [
+      0.2,
+      0.2
+    ]
+  },
+  {
+    "id": "marsh_marigold",
+    "kind": "flower",
+    "biomes": [
+      "minecraft:swamp",
+      "minecraft:mangrove_swamp"
+    ],
+    "rarity": 3,
+    "attempts": 1,
+    "seed_chances": [
+      0.2,
+      0.2
+    ]
+  },
+  {
+    "id": "cardinal_flower",
+    "kind": "flower",
+    "biomes": [
+      "minecraft:swamp",
+      "minecraft:river",
+      "minecraft:mangrove_swamp"
+    ],
+    "rarity": 3,
+    "attempts": 1,
+    "seed_chances": [
+      0.2,
+      0.2
+    ]
+  },
+  {
+    "id": "bog_rosemary",
+    "kind": "flower",
+    "biomes": [
+      "minecraft:swamp",
+      "minecraft:snowy_taiga",
+      "minecraft:grove"
+    ],
+    "rarity": 9,
+    "attempts": 1,
+    "seed_chances": [
+      0.2,
+      0.2
+    ]
+  },
+  {
+    "id": "water_lotus",
+    "kind": "flower",
+    "biomes": [
+      "minecraft:river",
+      "minecraft:swamp",
+      "minecraft:mangrove_swamp"
+    ],
+    "rarity": 3,
+    "attempts": 1,
+    "seed_chances": [
+      0.2,
+      0.2
+    ]
+  },
+  {
+    "id": "ghost_orchid",
+    "kind": "flower",
+    "biomes": [
+      "minecraft:mangrove_swamp",
+      "minecraft:swamp"
+    ],
+    "rarity": 4,
+    "attempts": 1,
+    "seed_chances": [
+      0.2,
+      0.2
+    ]
+  },
+  {
+    "id": "jade_vine",
+    "kind": "flower",
+    "biomes": [
+      "minecraft:jungle",
+      "minecraft:bamboo_jungle"
+    ],
+    "rarity": 6,
+    "attempts": 1,
+    "seed_chances": [
+      0.2,
+      0.2
+    ]
+  },
+  {
+    "id": "desert_globemallow",
+    "kind": "flower",
+    "biomes": [
+      "minecraft:desert",
+      "minecraft:badlands",
+      "minecraft:eroded_badlands"
+    ],
+    "rarity": 8,
+    "attempts": 1,
+    "seed_chances": [
+      0.2,
+      0.2
+    ]
+  },
+  {
+    "id": "desert_marigold",
+    "kind": "flower",
+    "biomes": [
+      "minecraft:desert",
+      "minecraft:badlands"
+    ],
+    "rarity": 8,
+    "attempts": 1,
+    "seed_chances": [
+      0.2,
+      0.2
+    ]
+  },
+  {
+    "id": "evening_primrose",
+    "kind": "flower",
+    "biomes": [
+      "minecraft:desert",
+      "minecraft:beach",
+      "minecraft:savanna"
+    ],
+    "rarity": 9,
+    "attempts": 1,
+    "seed_chances": [
+      0.2,
+      0.2
+    ]
+  },
+  {
+    "id": "fire_lily",
+    "kind": "flower",
+    "biomes": [
+      "minecraft:nether_wastes",
+      "minecraft:crimson_forest",
+      "minecraft:warped_forest",
+      "minecraft:soul_sand_valley"
+    ],
+    "rarity": 1,
+    "attempts": 1,
+    "seed_chances": [
+      0.2,
+      0.2
+    ]
+  },
+  {
+    "id": "silver_fir",
+    "kind": "wood",
+    "biomes": [
+      "minecraft:snowy_taiga",
+      "minecraft:grove"
+    ],
+    "rarity": 9,
+    "attempts": 1,
+    "seed_chances": [
+      0.05,
+      0.0625,
+      0.083333336,
+      0.1
+    ]
+  },
+  {
+    "id": "redwood",
+    "kind": "wood",
+    "biomes": [
+      "minecraft:old_growth_spruce_taiga",
+      "minecraft:old_growth_pine_taiga",
+      "minecraft:taiga"
+    ],
+    "rarity": 10,
+    "attempts": 3,
+    "seed_chances": [
+      0.05,
+      0.0625,
+      0.083333336,
+      0.1
+    ]
+  },
+  {
+    "id": "black_mangrove",
+    "kind": "wood",
+    "biomes": [
+      "minecraft:mangrove_swamp",
+      "minecraft:swamp"
+    ],
+    "rarity": 11,
+    "attempts": 1,
+    "seed_chances": [
+      0.05,
+      0.0625,
+      0.083333336,
+      0.1
+    ]
+  },
+  {
+    "id": "baobab",
+    "kind": "wood",
+    "biomes": [
+      "minecraft:savanna",
+      "minecraft:savanna_plateau"
+    ],
+    "rarity": 16,
+    "attempts": 1,
+    "seed_chances": [
+      0.05,
+      0.0625,
+      0.083333336,
+      0.1
+    ]
+  },
+  {
+    "id": "jacaranda",
+    "kind": "wood",
+    "biomes": [
+      "minecraft:sparse_jungle",
+      "minecraft:jungle"
+    ],
+    "rarity": 12,
+    "attempts": 1,
+    "seed_chances": [
+      0.05,
+      0.0625,
+      0.083333336,
+      0.1
+    ]
+  },
+  {
+    "id": "ghaf",
+    "kind": "wood",
+    "biomes": [
+      "minecraft:savanna",
+      "minecraft:windswept_savanna"
+    ],
+    "rarity": 10,
+    "attempts": 1,
+    "seed_chances": [
+      0.05,
+      0.0625,
+      0.083333336,
+      0.1
+    ]
+  },
+  {
+    "id": "tamarack",
+    "kind": "wood",
+    "biomes": [
+      "minecraft:taiga",
+      "minecraft:snowy_taiga"
+    ],
+    "rarity": 9,
+    "attempts": 1,
+    "seed_chances": [
+      0.05,
+      0.0625,
+      0.083333336,
+      0.1
+    ]
+  },
+  {
+    "id": "stone_pine",
+    "kind": "wood",
+    "biomes": [
+      "minecraft:windswept_forest",
+      "minecraft:wooded_badlands"
+    ],
+    "rarity": 12,
+    "attempts": 1,
+    "seed_chances": [
+      0.05,
+      0.0625,
+      0.083333336,
+      0.1
+    ]
+  },
+  {
+    "id": "hornbeam",
+    "kind": "wood",
+    "biomes": [
+      "minecraft:forest",
+      "minecraft:birch_forest",
+      "minecraft:old_growth_birch_forest"
+    ],
+    "rarity": 8,
+    "attempts": 1,
+    "seed_chances": [
+      0.05,
+      0.0625,
+      0.083333336,
+      0.1
+    ]
+  },
+  {
+    "id": "paperbark",
+    "kind": "wood",
+    "biomes": [
+      "minecraft:swamp",
+      "minecraft:mangrove_swamp",
+      "minecraft:sparse_jungle"
+    ],
+    "rarity": 9,
+    "attempts": 1,
+    "seed_chances": [
+      0.05,
+      0.0625,
+      0.083333336,
+      0.1
+    ]
+  }
+]

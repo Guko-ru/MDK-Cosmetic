@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -34,10 +35,16 @@ public final class CollectorLinkMenu extends AbstractContainerMenu {
     public static final int CRAFT_RESULT = CRAFT_START + 9;
     public static final int SMELT_INPUT = CRAFT_RESULT + 1;
     public static final int SMELT_OUTPUT = SMELT_INPUT + 1;
-    public static final int PLAYER_START = SMELT_OUTPUT + 1;
+    public static final int SMELT_VISIBLE_ROWS = 3;
+    public static final int SMELT_ROW_Y = 214, SMELT_ROW_STEP = 23;
+    public static final int SMELT_INPUT_X = 356, SMELT_OUTPUT_X = 431;
+    public static final int SMELT_TOGGLE = 5000, SMELT_ADD = 5001, SMELT_UPGRADE = 5002;
+    public static final int SMELT_SCROLL_UP = 5003, SMELT_SCROLL_DOWN = 5004, SMELT_SEEK = 5100;
+    public static final int PLAYER_START = SMELT_INPUT + SMELT_VISIBLE_ROWS * 2;
     public static final int PLAYER_END = PLAYER_START + 36;
-    // Two metadata values plus four 16-bit words for each long item quantity, plus smelting progress.
-    private static final int MEMORY_DATA_SIZE = 2 + MEMORY_SIZE * 4 + 2;
+    private static final int SMELT_DATA = 2 + MEMORY_SIZE * 4;
+    private static final int SMELT_PROGRESS_DATA = SMELT_DATA + 7;
+    private static final int MEMORY_DATA_SIZE = SMELT_PROGRESS_DATA + SMELT_VISIBLE_ROWS;
 
     private final Container inventory;
     private final ContainerData data;
@@ -45,7 +52,6 @@ public final class CollectorLinkMenu extends AbstractContainerMenu {
     private final CollectorLinkBlockEntity controller;
     private final CollectorMemoryCoreBlockEntity memory;
     private final SimpleContainer visible = new SimpleContainer(MEMORY_SIZE);
-    private final Container furnace;
     private final TransientCraftingContainer craft = new TransientCraftingContainer(this, 3, 3);
     private final ResultContainer craftResult = new ResultContainer();
     private final Player owner;
@@ -53,7 +59,13 @@ public final class CollectorLinkMenu extends AbstractContainerMenu {
     private Set<String> itemMatches = Set.of();
     private String query = "";
     private int rowOffset;
+    private boolean smelterViewing;
+    private int smelterRow;
     private long seenRevision = -1;
+    private boolean rouletteViewing;
+    private int lastRouletteRequest;
+    private int syncedRegular=-1,syncedBoosted=-1;
+    private long syncedCoins=-1;
 
     public CollectorLinkMenu(int id, Inventory inv) {
         this(id, inv, new SimpleContainer(3), new SimpleContainerData(5), null);
@@ -68,35 +80,46 @@ public final class CollectorLinkMenu extends AbstractContainerMenu {
         this.data = data;
         this.controller = controller;
         this.owner = playerInv.player;
-        this.memory = controller == null ? null : controller.memoryCore();
-        this.furnace = memory == null ? new SimpleContainer(3) : memory;
+        if(controller!=null)controller.startViewing(owner);
+        var connected = controller == null ? null : controller.memoryCore();
+        this.memory = connected != null && connected.access().permits(owner,CollectorMemoryAccess.STORAGE) ? connected : null;
+        if(this.memory!=null)ArchonEffects.bindMemory(owner,this.memory);
         this.memoryData = memory == null ? new SimpleContainerData(MEMORY_DATA_SIZE) : new ContainerData() {
             @Override public int get(int index) {
                 if (index == 0) return rowOffset;
                 if (index == 1) return filtered.size();
-                if (index >= 2 && index < 2 + MEMORY_SIZE * 4) {
+                if (index >= 2 && index < SMELT_DATA) {
                     int cell = (index - 2) / 4;
                     int word = (index - 2) % 4;
                     int indexInMemory = cellIndex(cell);
                     long count = indexInMemory < 0 ? 0 : memory.countAt(indexInMemory);
                     return (int)((count >>> (word * 16)) & 0xFFFF);
                 }
-                if (index == 2 + MEMORY_SIZE * 4) return memory.furnaceData.get(2);
-                if (index == 3 + MEMORY_SIZE * 4) return CollectorMemoryCoreBlockEntity.SMELT_TICKS;
-                return 0;
+                var smelter = memory.smelter();
+                if (index >= SMELT_PROGRESS_DATA) return smelter.visibleProgress(smelterRow + index - SMELT_PROGRESS_DATA);
+                return switch (index - SMELT_DATA) {
+                    case 0 -> smelterViewing ? 1 : 0;
+                    case 1 -> smelter.count() & 0xFFFF;
+                    case 2 -> smelter.count() >>> 16;
+                    case 3 -> smelter.level();
+                    case 4 -> smelterRow & 0xFFFF;
+                    case 5 -> smelterRow >>> 16;
+                    case 6 -> smelterLocks(smelter);
+                    default -> 0;
+                };
             }
             @Override public void set(int index, int value) { }
             @Override public int getCount() { return MEMORY_DATA_SIZE; }
         };
 
         addSlot(new Slot(inventory, 0, 42, 140) {
-            @Override public boolean mayPlace(ItemStack stack) { return stack.is(MDKCosmetic.CHARGED_POWER_ESSENCE.get()); }
+            @Override public boolean mayPlace(ItemStack stack) { return stack.is(MDKCosmetic.POWER_ESSENCE.get())||stack.is(MDKCosmetic.CHARGED_POWER_ESSENCE.get())||stack.is(MDKCosmetic.PURIFIED_COLLECTOR_COIN.get()); }
         });
         addSlot(new Slot(inventory, 1, 222, 140) {
             @Override public boolean mayPlace(ItemStack stack) { return false; }
             @Override public boolean mayPickup(Player player) {
                 if (!isActive() || getProgress() < CollectorLinkBlockEntity.TRADE_TICKS
-                        || !inventory.getItem(0).is(MDKCosmetic.CHARGED_POWER_ESSENCE.get())
+                        || !inventory.getItem(0).is(CollectorOffers.currency(getSelectedOffer()))
                         || inventory.getItem(0).getCount() < CollectorOffers.cost(getSelectedOffer())
                         || !ItemStack.isSameItemSameComponents(inventory.getItem(1), CollectorOffers.preview(getSelectedOffer()))
                         || inventory.getItem(1).getCount() != CollectorOffers.preview(getSelectedOffer()).getCount()) return false;
@@ -121,28 +144,103 @@ public final class CollectorLinkMenu extends AbstractContainerMenu {
         }
         for (int i = 0; i < 9; i++)
             addSlot(new Slot(craft, i, 319 + i % 3 * 18, 207 + i / 3 * 18) {
-                @Override public boolean mayPlace(ItemStack stack) { return controller == null || memoryReadyNow(); }
+                @Override public boolean isActive() { return craftingSlotsVisible(); }
+                @Override public boolean mayPlace(ItemStack stack) { return craftingSlotsVisible(); }
+                @Override public boolean mayPickup(Player player) { return craftingSlotsVisible(); }
             });
         addSlot(new ResultSlot(playerInv.player, craft, craftResult, 0, 393, 225) {
-            @Override public boolean mayPickup(Player player) { return (controller == null || memoryReadyNow()) && super.mayPickup(player); }
+            @Override public boolean isActive() { return craftingSlotsVisible(); }
+            @Override public boolean mayPickup(Player player) { return craftingSlotsVisible() && super.mayPickup(player); }
         });
-        addSlot(new Slot(furnace, 0, 452, 222) {
-            @Override public boolean mayPlace(ItemStack stack) { return controller == null || memoryReadyNow(); }
-        });
-        addSlot(new Slot(furnace, 2, 532, 222) {
-            @Override public boolean mayPlace(ItemStack stack) { return false; }
-            @Override public boolean mayPickup(Player player) { return controller == null || memoryReadyNow(); }
-        });
+        var furnace = furnaceWindow();
+        for (int row = 0; row < SMELT_VISIBLE_ROWS; row++) {
+            int shown = row;
+            int y = SMELT_ROW_Y + row * SMELT_ROW_STEP;
+            addSlot(new Slot(furnace, row * 2, SMELT_INPUT_X, y) {
+                @Override public boolean isActive() { return furnaceRowVisible(shown); }
+                @Override public boolean mayPlace(ItemStack stack) {
+                    return isActive() && !isSmelterRowLocked(shown)
+                            && (memory == null || memory.smelter().accepts(stack, owner.level()));
+                }
+                @Override public boolean mayPickup(Player player) { return isActive() && !isSmelterRowLocked(shown); }
+            });
+            addSlot(new Slot(furnace, row * 2 + 1, SMELT_OUTPUT_X, y) {
+                @Override public boolean isActive() { return furnaceRowVisible(shown); }
+                @Override public boolean mayPlace(ItemStack stack) { return false; }
+                @Override public boolean mayPickup(Player player) { return isActive() && !isSmelterRowLocked(shown); }
+            });
+        }
         for (int r = 0; r < 3; r++) for (int c = 0; c < 9; c++)
             addSlot(new Slot(playerInv, 9 + r * 9 + c, 61 + 18 * c, 211 + 18 * r));
         for (int c = 0; c < 9; c++) addSlot(new Slot(playerInv, c, 61 + 18 * c, 273));
-        addDataSlots(data);
+        addDataSlots(controller == null ? data : new ContainerData() {
+            public int get(int index) {
+                if (index != 4) return data.get(index);
+                if (memory != null && memoryReadyNow()) return memory.access().isOwner(owner) ? 2 : 1;
+                var linked = controller.memoryCore();
+                return linked == null ? 0 : linked.resonance().owner() == null ? 4 : 3;
+            }
+            public void set(int index,int value) {}
+            public int getCount(){return data.getCount();}
+        });
         addDataSlots(memoryData);
         if (memory != null) rebuild();
     }
 
-    private boolean memoryReadyNow() { return controller != null && controller.memoryCore() == memory && memory != null; }
-    public boolean isMemoryReady() { return data.get(4) != 0; }
+    public boolean usesController(CollectorLinkBlockEntity link){return controller==link;}
+    private boolean enabledPhaseTwo() { return owner.level().isClientSide() ? isMemoryReady() : memoryReadyNow(); }
+    private boolean craftingSlotsVisible() { return enabledPhaseTwo() && !smelterOpen(); }
+    private boolean furnaceRowVisible(int row) {
+        return enabledPhaseTwo() && smelterOpen() && (long)getSmelterRow() + row < getFurnaceCount();
+    }
+
+    private int smelterLocks(CollectorMemorySmelter smelter) {
+        int mask = 0;
+        for (int row = 0; row < SMELT_VISIBLE_ROWS; row++)
+            if (smelter.autoLocked(smelterRow + row)) mask |= 1 << row;
+        return mask;
+    }
+
+    public boolean isSmelterRowLocked(int row) {
+        if (row < 0 || row >= SMELT_VISIBLE_ROWS) return false;
+        int lockMask = memory == null ? memoryData.get(SMELT_DATA + 6) : smelterLocks(memory.smelter());
+        return (lockMask & 1 << row) != 0;
+    }
+
+    /** Binds only the visible rows to native slots, including their vanilla transfer semantics. */
+    private SimpleContainer furnaceWindow() {
+        if (memory == null) return new SimpleContainer(SMELT_VISIBLE_ROWS * 2);
+        var smelter = memory.smelter();
+        return new SimpleContainer(SMELT_VISIBLE_ROWS * 2) {
+            @Override public ItemStack getItem(int index) {
+                return smelter.visibleStack(smelterRow + index / 2, index % 2 == 1);
+            }
+            @Override public void setItem(int index, ItemStack stack) {
+                smelter.setStack(smelterRow + index / 2, index % 2 == 1, stack);
+            }
+            @Override public ItemStack removeItem(int index, int amount) {
+                if (isSmelterRowLocked(index / 2)) return ItemStack.EMPTY;
+                var current = getItem(index);
+                var removed = current.split(amount);
+                if (!removed.isEmpty()) setItem(index, current);
+                return removed;
+            }
+            @Override public ItemStack removeItemNoUpdate(int index) {
+                if (isSmelterRowLocked(index / 2)) return ItemStack.EMPTY;
+                var current = getItem(index);
+                setItem(index, ItemStack.EMPTY);
+                return current;
+            }
+            @Override public void setChanged() { memory.smelterChanged(); }
+        };
+    }
+
+    private boolean memoryReadyNow() { return controller != null && memory != null && memory.access().permits(owner,CollectorMemoryAccess.STORAGE) && controller.memoryCore() == memory; }
+    public CollectorMemoryCoreBlockEntity craftingMemory() { return memoryReadyNow() ? memory : null; }
+    public boolean isMemoryReady() { return controller == null ? data.get(4) == 1 || data.get(4) == 2 : memoryReadyNow(); }
+    public boolean isMemoryOwner() { return controller == null ? data.get(4) == 2 : memoryReadyNow() && memory.access().isOwner(owner); }
+    public boolean isPrivateMemory() { return data.get(4) == 3; }
+    public boolean isUnclaimedMemory() { return data.get(4) == 4; }
     public int getStress() { return Math.clamp(data.get(0), 0, 100); }
     public boolean isActive() { return data.get(1) != 0; }
     public int getProgress() { return Math.clamp(data.get(2), 0, CollectorLinkBlockEntity.TRADE_TICKS); }
@@ -150,8 +248,17 @@ public final class CollectorLinkMenu extends AbstractContainerMenu {
     public int getMemoryRow() { return Math.max(0, memoryData.get(0)); }
     public int getMemoryTotal() { return Math.max(0, memoryData.get(1)); }
     public int getMemoryMaxRow() { return Math.max(0, (getMemoryTotal() + MEMORY_COLUMNS - 1) / MEMORY_COLUMNS - MEMORY_ROWS); }
-    public int getSmeltProgress() { return Math.max(0, memoryData.get(2 + MEMORY_SIZE * 4)); }
-    public int getSmeltTime() { return Math.max(1, memoryData.get(3 + MEMORY_SIZE * 4)); }
+    public boolean smelterOpen() { return memoryData.get(SMELT_DATA) != 0 && isMemoryReady(); }
+    public int getFurnaceCount() { return Math.max(1, readSmelterInt(1)); }
+    public int getSmelterLevel() { return Math.max(1, memoryData.get(SMELT_DATA + 3)); }
+    public int getSmelterRow() { return Math.max(0, readSmelterInt(4)); }
+    public int getSmelterMaxRow() { return Math.max(0, getFurnaceCount() - SMELT_VISIBLE_ROWS); }
+    public int getSmeltProgress() { return getSmeltProgress(0); }
+    public int getSmeltProgress(int row) { return Math.max(0, memoryData.get(SMELT_PROGRESS_DATA + row)); }
+    public int getSmeltTime() { return CollectorMemoryCoreBlockEntity.SMELT_TICKS - 5 * (getSmelterLevel() - 1); }
+    private int readSmelterInt(int offset) {
+        return (memoryData.get(SMELT_DATA + offset) & 0xFFFF) | (memoryData.get(SMELT_DATA + offset + 1) & 0xFFFF) << 16;
+    }
     public long getMemoryQuantity(int cell) {
         if (cell < 0 || cell >= MEMORY_SIZE) return 0;
         long count = 0L;
@@ -198,7 +305,10 @@ public final class CollectorLinkMenu extends AbstractContainerMenu {
         broadcastChanges();
     }
     @Override public boolean clickMenuButton(Player player, int id) {
+        if (!stillValid(player))return false;
+        if (id >= SMELT_TOGGLE && id <= SMELT_SEEK + 1000) return smelterAction(player, id);
         if (id >= 0 && id < CollectorOffers.COUNT) {
+            if(!CollectorOffers.purchasable(id)||(CollectorOffers.requiresMemory(id)&&controller!=null&&controller.memoryCore()==null))return false;
             if (controller != null) controller.selectOffer(id);
             return true;
         }
@@ -213,7 +323,107 @@ public final class CollectorLinkMenu extends AbstractContainerMenu {
         }
         return false;
     }
+    private boolean smelterAction(Player player, int id) {
+        if (!(player instanceof ServerPlayer server) || !memoryReadyNow()) return false;
+        if (id == SMELT_TOGGLE) {
+            smelterViewing = !smelterViewing;
+        } else if (!smelterViewing) return false;
+        else if (id == SMELT_ADD || id == SMELT_UPGRADE) {
+            var smelter = memory.smelter();
+            boolean add = id == SMELT_ADD;
+            if (add && !smelter.canExpand()) return false;
+            var price = add ? CollectorMemorySmelter.furnacePrice(smelter.count())
+                    : CollectorMemorySmelter.levelPrice(smelter.level());
+            if (price == null) return false;
+            if (!marketCanPay(server, price.currency(), price.count())) {
+                server.displayClientMessage(Component.translatable("screen.mdkcosmetic.smelter.funds",
+                        price.count(), new ItemStack(price.currency()).getHoverName()), true);
+                return false;
+            }
+            marketPay(server, price.currency(), price.count());
+            if (add) {
+                smelter.addFurnace();
+                smelterRow = getSmelterMaxRow();
+            } else smelter.increaseLevel();
+        } else if (id == SMELT_SCROLL_UP || id == SMELT_SCROLL_DOWN) {
+            smelterRow = Math.clamp(smelterRow + (id == SMELT_SCROLL_DOWN ? 1 : -1), 0, getSmelterMaxRow());
+        } else if (id >= SMELT_SEEK) {
+            smelterRow = (int)Math.round(getSmelterMaxRow() * ((id - SMELT_SEEK) / 1000.0));
+        } else return false;
+        broadcastChanges();
+        return true;
+    }
+    ItemStack marketSource(int slot,int count,ItemStack expected,boolean take,ServerPlayer player){
+        if(slot>=PLAYER_START && slot<PLAYER_END){
+            var source=slots.get(slot);var stack=source.getItem();
+            if(stack.getCount()<count || !ItemStack.isSameItemSameComponents(stack,expected))return ItemStack.EMPTY;
+            return take?source.remove(count):stack.copyWithCount(count);
+        }
+        if(slot<0 || slot>=MEMORY_SIZE || !memoryReadyNow())return ItemStack.EMPTY;
+        if(seenRevision!=memory.revision()){rebuild();broadcastChanges();}
+        int index=cellIndex(slot);
+        if(index<0 || memory.countAt(index)<count || !ItemStack.isSameItemSameComponents(memory.view(index),expected))return ItemStack.EMPTY;
+        return take?memory.withdraw(index,count):expected.copyWithCount(count);
+    }
+    boolean marketCanPay(ServerPlayer p,net.minecraft.world.item.Item currency,int price){
+        int missing=price-p.getInventory().countItem(currency);
+        if(missing<=0)return true;
+        if(!memoryReadyNow())return false;
+        long total=0;
+        for(int i=0;i<memory.types() && total<missing;i++)if(memory.view(i).is(currency))total+=memory.countAt(i);
+        return total>=missing;
+    }
+    void marketPay(ServerPlayer p,net.minecraft.world.item.Item item,int total){
+        int inventory=Math.min(total,p.getInventory().countItem(item));
+        CollectorHelpers.consume(p,item,inventory);
+        if(total>inventory)memory.consumeStored(item,total-inventory);
+        broadcastChanges();
+    }
+    boolean marketDeliver(ServerPlayer p,ItemStack stack){
+        if(memoryReadyNow() && memory.canDeposit(stack)){memory.deposit(stack.copy());broadcastChanges();return true;}
+        var inventory=p.getInventory();int space=0;
+        for(int i=0;i<36 && space<stack.getCount();i++){
+            var existing=inventory.getItem(i);
+            if(existing.isEmpty())space+=stack.getMaxStackSize();
+            else if(ItemStack.isSameItemSameComponents(existing,stack))space+=existing.getMaxStackSize()-existing.getCount();
+        }
+        if(space<stack.getCount())return false;
+        int remaining=stack.getCount();
+        while(remaining>0){
+            int amount=Math.min(remaining,stack.getMaxStackSize());
+            inventory.add(stack.copyWithCount(amount));
+            remaining-=amount;
+        }
+        broadcastChanges();return true;
+    }
+    public void rouletteAction(ServerPlayer player,int requestId,int action){
+        if(player!=owner||player.containerMenu!=this||!stillValid(player))return;
+        if(action==CollectorRoulette.CLOSE){rouletteViewing=false;return;}
+        rouletteViewing=true;
+        if(requestId<=lastRouletteRequest){sendRouletteState(player,requestId,CollectorRoulette.INVALID,List.of());return;}
+        lastRouletteRequest=requestId;
+        if(!isActive()||!memoryReadyNow()){sendRouletteState(player,requestId,CollectorRoulette.MEMORY_REQUIRED,List.of());return;}
+        int status=CollectorRoulette.OK;List<CollectorRoulette.Prize> prizes=List.of();
+        switch(action){
+            case CollectorRoulette.QUERY -> {}
+            case CollectorRoulette.BUY_ONE,CollectorRoulette.BUY_TEN -> status=memory.buyRoulette(player.getUUID(),action==CollectorRoulette.BUY_ONE?1:10);
+            case CollectorRoulette.SPIN_ONE,CollectorRoulette.SPIN_TEN -> {var roll=memory.spinRoulette(player.getUUID(),action==CollectorRoulette.SPIN_ONE?1:10,player.serverLevel().random);status=roll.status();prizes=roll.prizes();}
+            default -> status=CollectorRoulette.INVALID;
+        }
+        sendRouletteState(player,requestId,status,prizes);broadcastChanges();
+    }
+    private void sendRouletteState(ServerPlayer player,int request,int status,List<CollectorRoulette.Prize> prizes){
+        var balance=memoryReadyNow()?memory.rouletteBalance(player.getUUID()):new CollectorRouletteLedger.Balance(0,0);
+        syncedRegular=balance.regular();syncedBoosted=balance.boosted();syncedCoins=memoryReadyNow()?memory.rouletteCoins():0;
+        com.mdk.cosmetic.platform.Networking.sendToPlayer(player,new CollectorRouletteStatePayload(containerId,request,status,syncedRegular,syncedBoosted,syncedCoins,prizes));
+    }
     @Override public void broadcastChanges() {
+        if (memory != null && !memoryReadyNow()) return;
+        if(rouletteViewing&&owner instanceof ServerPlayer player&&player.containerMenu==this){
+            var balance=memoryReadyNow()?memory.rouletteBalance(player.getUUID()):new CollectorRouletteLedger.Balance(0,0);
+            long coins=memoryReadyNow()?memory.rouletteCoins():0;
+            if(balance.regular()!=syncedRegular||balance.boosted()!=syncedBoosted||coins!=syncedCoins)sendRouletteState(player,-1,CollectorRoulette.OK,List.of());
+        }
         if (memory != null && memory.revision() != seenRevision) rebuild();
         super.broadcastChanges();
     }
@@ -269,9 +479,21 @@ public final class CollectorLinkMenu extends AbstractContainerMenu {
     }
 
     @Override public void clicked(int slotId, int mouseButton, ClickType clickType, Player player) {
+        if (!stillValid(player)) return;
         if (slotId == 1) {
             if (clickType != ClickType.PICKUP || !getCarried().isEmpty()) return;
             mouseButton = 0;
+            if(CollectorOffers.bundled(getSelectedOffer())){
+                if(player instanceof ServerPlayer server&&controller!=null&&stillValid(player)&&controller.canCompleteTrade()){
+                    int offer=getSelectedOffer();
+                    var order=CollectorOffers.delivery(offer,server.registryAccess());
+                    if(marketDeliver(server,order)){
+                        controller.completeTrade(player);
+                        broadcastChanges();
+                    }else player.displayClientMessage(Component.translatable("market.mdkcosmetic.shop_no_room"),true);
+                }
+                return;
+            }
         }
         if (slotId >= MEMORY_START && slotId < CRAFT_START) {
             if (clickType == ClickType.QUICK_MOVE && mouseButton == 0) {
@@ -293,23 +515,26 @@ public final class CollectorLinkMenu extends AbstractContainerMenu {
             }
             rebuild(); broadcastChanges(); return;
         }
-        if (slotId >= CRAFT_START && slotId <= SMELT_OUTPUT && controller != null && !memoryReadyNow()) return;
+        if (slotId >= CRAFT_START && slotId < PLAYER_START && !slots.get(slotId).isActive()) return;
+        if (slotId >= SMELT_INPUT && slotId < PLAYER_START && isSmelterRowLocked((slotId-SMELT_INPUT)/2)) return;
         super.clicked(slotId, mouseButton, clickType, player);
     }
-    @Override public boolean stillValid(Player player) { return inventory.stillValid(player); }
+    @Override public boolean stillValid(Player player) { return inventory.stillValid(player) && (memory==null || memoryReadyNow()); }
     @Override public ItemStack quickMoveStack(Player player, int slotIndex) {
-        if (slotIndex < 0 || slotIndex >= slots.size()) return ItemStack.EMPTY;
+        if (!stillValid(player) || slotIndex < 0 || slotIndex >= slots.size()) return ItemStack.EMPTY;
+        if (slotIndex >= SMELT_INPUT && slotIndex < PLAYER_START && isSmelterRowLocked((slotIndex-SMELT_INPUT)/2))
+            return ItemStack.EMPTY;
         if (slotIndex >= MEMORY_START && slotIndex < CRAFT_START)
             return withdrawMemoryToPlayer(player, slotIndex);
         if (slotIndex == 1) return ItemStack.EMPTY;
         Slot slot = slots.get(slotIndex);
-        if (!slot.hasItem()) return ItemStack.EMPTY;
+        if (!slot.isActive() || !slot.hasItem()) return ItemStack.EMPTY;
         ItemStack current = slot.getItem();
         ItemStack original = current.copy();
         if (slotIndex >= PLAYER_START && controller == null && isMemoryReady()) return ItemStack.EMPTY;
         if (slotIndex >= PLAYER_START && memoryReadyNow()) {
             // Keep pre-existing shift-click trading semantics for coins and stress fragments.
-            boolean depositedIntoTrade = current.is(MDKCosmetic.CHARGED_POWER_ESSENCE.get())
+            boolean depositedIntoTrade = (current.is(MDKCosmetic.CHARGED_POWER_ESSENCE.get())||current.is(MDKCosmetic.PURIFIED_COLLECTOR_COIN.get()))
                     && moveItemStackTo(current, 0, 1, false);
             boolean depositedIntoRecovery = !depositedIntoTrade
                     && (current.is(MDKCosmetic.POWER_ESSENCE.get())
@@ -326,14 +551,15 @@ public final class CollectorLinkMenu extends AbstractContainerMenu {
                 rebuild(); return original;
             }
         }
-        if (slotIndex == 0 || slotIndex == 2 || (slotIndex >= CRAFT_START && slotIndex <= SMELT_OUTPUT)) {
+        if (slotIndex == 0 || slotIndex == 2 || (slotIndex >= CRAFT_START && slotIndex < PLAYER_START)) {
             if (slotIndex == CRAFT_RESULT && !memoryReadyNow()) return ItemStack.EMPTY;
-            if (slotIndex == SMELT_OUTPUT && !memoryReadyNow()) return ItemStack.EMPTY;
             if (!moveItemStackTo(current, PLAYER_START, PLAYER_END, true)) return ItemStack.EMPTY;
             if (slotIndex == CRAFT_RESULT) slot.onQuickCraft(current, original);
         } else if (slotIndex >= PLAYER_START) {
             if (current.is(MDKCosmetic.CHARGED_POWER_ESSENCE.get())) {
                 if (!moveItemStackTo(current, 0, 1, false) && !moveItemStackTo(current, 2, 3, false)) return ItemStack.EMPTY;
+            } else if(current.is(MDKCosmetic.PURIFIED_COLLECTOR_COIN.get())){
+                if(!moveItemStackTo(current,0,1,false))return ItemStack.EMPTY;
             } else if (current.is(MDKCosmetic.POWER_ESSENCE.get())) {
                 if (!moveItemStackTo(current, 2, 3, false)) return ItemStack.EMPTY;
             } else return ItemStack.EMPTY;
@@ -345,6 +571,7 @@ public final class CollectorLinkMenu extends AbstractContainerMenu {
     }
     @Override public void removed(Player player) {
         super.removed(player);
+        if(controller!=null)controller.stopViewing(player);
         if (!player.level().isClientSide()) {
             for (int i = 0; i < craft.getContainerSize(); i++) {
                 ItemStack remaining = craft.removeItemNoUpdate(i);

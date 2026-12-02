@@ -1,0 +1,54 @@
+package com.mdk.cosmetic.endcity;
+
+import com.mdk.cosmetic.MDKCosmetic;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
+import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import com.mdk.cosmetic.platform.Dist;
+import com.mdk.cosmetic.platform.SubscribeEvent;
+import com.mdk.cosmetic.platform.EventBusSubscriber;
+import com.mdk.cosmetic.platform.client.ClientEvents.EntityRenderersEvent;
+
+@EventBusSubscriber(modid=MDKCosmetic.MOD_ID,bus=EventBusSubscriber.Bus.MOD,value=Dist.CLIENT)
+public final class ArchonCitizenRenderer extends MobRenderer<ArchonCitizen,ArchonCitizenRenderer.Body> {
+    private static final ResourceLocation SKIN = EndCityRegistry.id("textures/entity/archon_citizen.png");
+
+    @SubscribeEvent
+    public static void register(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(EndCityRegistry.CITIZEN.get(), ArchonCitizenRenderer::new);
+    }
+
+    private ArchonCitizenRenderer(EntityRendererProvider.Context context) {
+        super(context, new Body(context.bakeLayer(ModelLayers.PLAYER)), .48f);
+        addLayer(new HumanoidArmorLayer<>(this,
+                new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
+                new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), context.getModelManager()));
+        addLayer(new ItemInHandLayer<>(this,context.getItemInHandRenderer()));
+    }
+
+    @Override public ResourceLocation getTextureLocation(ArchonCitizen citizen) { return SKIN; }
+
+    static final class Body extends HumanoidModel<ArchonCitizen> {
+        Body(ModelPart root) { super(root); }
+
+        @Override public void setupAnim(ArchonCitizen citizen, float limb, float weight, float age, float yaw, float pitch) {
+            super.setupAnim(citizen,limb,weight,age,yaw,pitch);
+            if (citizen.role().worker() && attackTime > 0) {
+                float contact = Mth.sin(attackTime*Mth.PI);
+                body.xRot += contact*.31f;
+                head.xRot += contact*.13f;
+                rightArm.xRot -= contact*.47f;
+                leftArm.xRot += contact*.26f;
+                rightLeg.xRot -= contact*.12f;
+                leftLeg.xRot -= contact*.12f;
+            }
+            hat.copyFrom(head);
+        }
+    }
+}

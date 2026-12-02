@@ -3,7 +3,7 @@ package com.mdk.cosmetic;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
+import com.mdk.cosmetic.progression.ActorSounds;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.level.Level;
@@ -73,8 +73,8 @@ public final class UnoDragonEncounter {
         if(!level.addFreshEntity(uno)) return;
         com.mdk.cosmetic.platform.PersistentData.of(dragon).putBoolean(TRIGGERED,true);
         uno.markDragonEncounter(target);
-        level.playSound(null,uno.blockPosition(),SoundEvents.WARDEN_ROAR,SoundSource.HOSTILE,2.6F,0.55F);
-        level.playSound(null,uno.blockPosition(),SoundEvents.WITHER_SPAWN,SoundSource.HOSTILE,1.4F,0.55F);
+        level.playSound(null,uno.blockPosition(),ActorSounds.ORDER.get(),SoundSource.HOSTILE,2.6F,0.55F);
+        level.playSound(null,uno.blockPosition(),ActorSounds.RALLY.get(),SoundSource.HOSTILE,1.4F,0.55F);
         // Only players actually present at the End battle see the cinematic.
         for (ServerPlayer viewer:level.players()) {
             if (viewer.distanceToSqr(uno)<128D*128D && viewer.isAlive()) {

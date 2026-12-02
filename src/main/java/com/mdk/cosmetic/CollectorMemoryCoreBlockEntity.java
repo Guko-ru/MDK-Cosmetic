@@ -1,27 +1,44 @@
 package com.mdk.cosmetic;
 
+import com.mdk.cosmetic.platform.VisualBlockEntity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.world.Container;
-import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Persistent catalogue of arbitrary item types + 3-second, fuel-free smelting. */
-public final class CollectorMemoryCoreBlockEntity extends BlockEntity implements Container {
-    private static final long MAX_PER_TYPE=Long.MAX_VALUE / 8;
+/** Persistent catalogue of arbitrary item types + fuel-free smelting. */
+public final class CollectorMemoryCoreBlockEntity extends BlockEntity implements Container, VisualBlockEntity {
+    static final long MAX_PER_TYPE=Long.MAX_VALUE / 8;
+    private final CollectorMemoryStorage transferStorage = new CollectorMemoryStorage(this);
+
+    CollectorMemoryStorage transferStorage() { return transferStorage; }
+
+    void applyTransferChanges(java.util.Map<net.fabricmc.fabric.api.transfer.v1.item.ItemVariant, Long> changes) {
+        for (var entry : changes.entrySet()) {
+            long result = countAt(automationIndex(entry.getKey().toStack())) + entry.getValue();
+            if (result < 0 || result > MAX_PER_TYPE) throw new IllegalStateException("Collector storage changed during a transfer");
+        }
+        for (var entry : changes.entrySet()) {
+            var template = entry.getKey().toStack();
+            int index = lookup(template);
+            long result = countAt(index) + entry.getValue();
+            if (index < 0) stored.add(new Stored(template, result));
+            else if (result == 0) stored.remove(index);
+            else stored.get(index).count = result;
+        }
+        automationIndexSize = -1;
+        setChanged();
+    }
     public static final int SMELT_TICKS=60; // 3 seconds at 20 server ticks per second
     private static final class Stored {
         ItemStack template;
@@ -29,22 +46,61 @@ public final class CollectorMemoryCoreBlockEntity extends BlockEntity implements
         Stored(ItemStack template,long count) {this.template=template;this.count=count;}
     }
     private final List<Stored> stored=new ArrayList<>();
-    private NonNullList<ItemStack> furnace=NonNullList.withSize(3,ItemStack.EMPTY);
-    private int litTime,litDuration,progress;
+    private final CollectorMemorySmelter smelter = new CollectorMemorySmelter(this);
+    public CollectorMemorySmelter smelter() { return smelter; }
+    void smelterChanged() { super.setChanged(); }
     private long revision;
+    private int automationShape=-1,automationIndexSize=-1;
+    private long automationReadyTick=Long.MIN_VALUE;
+    private boolean automationReadyValue;
+    private final java.util.Map<CollectorItemKey,Integer> automationTypes=new java.util.HashMap<>();
+    public int automationIndex(ItemStack stack){
+        if(automationIndexSize!=stored.size()){automationTypes.clear();for(int i=0;i<stored.size();i++)automationTypes.put(CollectorItemKey.of(stored.get(i).template),i);automationIndexSize=stored.size();}
+        return automationTypes.getOrDefault(CollectorItemKey.of(stack),-1);
+    }
+    public boolean automationReady(){
+        if(level==null||level.isClientSide()||!resonance.powered())return false;
+        if(!(level.getBlockEntity(worldPosition.above(2)) instanceof CollectorSoulStorageBlockEntity soul)||!soul.isAssembled()||soul.getStress()>=100)return false;
+        if(automationReadyTick!=level.getGameTime()){automationReadyTick=level.getGameTime();automationReadyValue=CollectorMemoryStructure.ready(level,worldPosition.above(2));}
+        return automationReadyValue;
+    }
+    private final CollectorRouletteLedger rouletteLedger=new CollectorRouletteLedger();
     private UUID identity = UUID.randomUUID();
+    private final CollectorMeteorAssembly assembly=new CollectorMeteorAssembly(this);
+    public CollectorMeteorAssembly assembly(){return assembly;}
+    private final CollectorAutocraft autocraft=new CollectorAutocraft(this);
+    public CollectorAutocraft autocraft(){return autocraft;}
+    private final CollectorResonanceData resonance=new CollectorResonanceData(this);
+    public CollectorResonanceData resonance(){return resonance;}
+    private final CollectorMemoryAccess access = new CollectorMemoryAccess(this);
+    public CollectorMemoryAccess access() { return access; }
     public UUID identity() { return identity; }
     public long revision() { return revision; }
-    @Override public void setChanged() { super.setChanged(); revision++; }
+    @Override public void setChanged() {super.setChanged();revision++;
+        if(automationShape!=stored.size()){automationShape=stored.size();automationIndexSize=-1;}
+    }
     public final ContainerData furnaceData=new ContainerData() {
         @Override public int get(int i) {return switch(i) {
-            case 0->litTime;case 1->litDuration;case 2->progress;case 3->SMELT_TICKS;default->0;};}
-        @Override public void set(int i,int v) {switch(i) {
-            case 0->litTime=v;case 1->litDuration=v;case 2->progress=v;default->{}}}
+            case 2->smelter.progress(0);case 3->smelter.ticksPerItem();default->0;};}
+        @Override public void set(int i,int v) {if(i==2)smelter.legacyProgress(v);}
         @Override public int getCount() {return 4;}
     };
     public CollectorMemoryCoreBlockEntity(BlockPos pos, BlockState state) {
         super(MDKCosmetic.COLLECTOR_MEMORY_CORE_BE.get(),pos,state);
+    }
+
+    @Override public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket(){return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);}
+    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries){var tag=new CompoundTag();tag.put("VisualResonance",resonance.save());tag.putBoolean("MemoryPowered",resonance.powered());tag.put("AssemblyVisible",assembly.visual(registries));return VisualBlockEntity.mark(tag);}
+    @Override public void handleUpdateTag(CompoundTag tag,HolderLookup.Provider registries){resonance.load(tag.getCompound("VisualResonance"));resonance.clientPower(tag.getBoolean("MemoryPowered"));assembly.clientLoad(tag.getCompound("AssemblyVisible"),registries);}
+
+
+    /** All-or-nothing server payment; the caller never supplies a price through a packet. */
+    public boolean consumeStored(net.minecraft.world.item.Item item,int amount){
+        if(level==null||level.isClientSide()||amount<1)return false;
+        long total=0;for(var entry:stored)if(entry.template.is(item)){total+=Math.min(amount,entry.count);if(total>=amount)break;}
+        if(total<amount)return false;
+        int remaining=amount;for(int i=stored.size()-1;i>=0&&remaining>0;i--){var entry=stored.get(i);if(!entry.template.is(item))continue;int n=(int)Math.min(remaining,entry.count);entry.count-=n;remaining-=n;if(entry.count==0)stored.remove(i);}
+        setChanged();return true;
     }
     public int types() { return stored.size(); }
     public int pages() { return Math.max(1,(types()+26)/27); }
@@ -99,6 +155,38 @@ public final class CollectorMemoryCoreBlockEntity extends BlockEntity implements
         else stored.get(i).count+=accepted;
         setChanged();return accepted;
     }
+
+    /** Commits one recipe as a single mutation. Indices refer to the current storage snapshot. */
+    boolean craftStored(java.util.Map<Integer,Integer> inputs,List<ItemStack> products){
+        if(level==null||level.isClientSide()||inputs.isEmpty())return false;
+        for(var take:inputs.entrySet()){
+            if(take.getValue()<=0||countAt(take.getKey())<take.getValue())return false;
+        }
+        var outputs=new java.util.LinkedHashMap<CollectorItemKey,ItemStack>();
+        for(var stack:products){
+            if(stack.isEmpty())continue;
+            var existing=outputs.putIfAbsent(CollectorItemKey.of(stack),stack.copy());
+            if(existing!=null)existing.grow(stack.getCount());
+        }
+        var destinations=new java.util.LinkedHashMap<Integer,ItemStack>();
+        var newTypes=new ArrayList<ItemStack>();
+        for(var stack:outputs.values()){
+            int index=automationIndex(stack);
+            if(index<0)newTypes.add(stack);
+            else{
+                if(countAt(index)-inputs.getOrDefault(index,0)>MAX_PER_TYPE-stack.getCount())return false;
+                destinations.put(index,stack);
+            }
+        }
+        inputs.forEach((index,count)->stored.get(index).count-=count);
+        destinations.forEach((index,stack)->stored.get(index).count+=stack.getCount());
+        int previousSize=stored.size();
+        boolean removed=stored.removeIf(entry->entry.count==0);
+        for(var stack:newTypes)stored.add(new Stored(stack.copyWithCount(1),stack.getCount()));
+        automationIndexSize=-1;
+        setChanged();
+        return true;
+    }
     public ItemStack withdraw(int index,int requested) {
         if(level==null||level.isClientSide()||index<0||index>=stored.size())return ItemStack.EMPTY;
         Stored e=stored.get(index);
@@ -108,7 +196,34 @@ public final class CollectorMemoryCoreBlockEntity extends BlockEntity implements
         if(e.count==0)stored.remove(index);
         setChanged();return output;
     }
-    public boolean isEmptyMemory() { return stored.isEmpty() && furnace.stream().allMatch(ItemStack::isEmpty); }
+    public CollectorRouletteLedger.Balance rouletteBalance(UUID player){return rouletteLedger.balance(player);}
+    public long rouletteCoins(){
+        long total=0;for(Stored entry:stored)if(entry.template.is(MDKCosmetic.CHARGED_POWER_ESSENCE.get()))total+=Math.min(Long.MAX_VALUE-total,entry.count);return total;
+    }
+    public int buyRoulette(UUID player,int amount){
+        if(level==null||level.isClientSide()||(amount!=1&&amount!=10))return CollectorRoulette.INVALID;
+        if(!rouletteLedger.canBuy(player,amount))return CollectorRoulette.CREDIT_LIMIT;
+        if(rouletteCoins()<amount)return CollectorRoulette.NO_COINS;
+        int remaining=amount;
+        for(int i=0;i<stored.size()&&remaining>0;){
+            var entry=stored.get(i);
+            if(!entry.template.is(MDKCosmetic.CHARGED_POWER_ESSENCE.get())){i++;continue;}
+            int removed=(int)Math.min(entry.count,remaining);entry.count-=removed;remaining-=removed;
+            if(entry.count==0)stored.remove(i);else i++;
+        }
+        rouletteLedger.add(player,amount);setChanged();return CollectorRoulette.OK;
+    }
+    public record RouletteRoll(int status,List<CollectorRoulette.Prize> prizes){}
+    public RouletteRoll spinRoulette(UUID player,int amount,net.minecraft.util.RandomSource random){
+        if(level==null||level.isClientSide()||(amount!=1&&amount!=10))return new RouletteRoll(CollectorRoulette.INVALID,List.of());
+        var balance=rouletteLedger.balance(player);
+        if(balance.total()<amount)return new RouletteRoll(CollectorRoulette.NO_SPINS,List.of());
+        if(rouletteLedger.busy(player,level.getGameTime()))return new RouletteRoll(CollectorRoulette.BUSY,List.of());
+        var prizes=CollectorRoulette.roll(random,amount,Math.min(amount,balance.boosted()));
+        if(!depositBatch(prizes.stream().flatMap(prize->prize.stacks(level.registryAccess()).stream()).toList()))return new RouletteRoll(CollectorRoulette.MEMORY_FULL,List.of());
+        rouletteLedger.spend(player,amount,level.getGameTime());setChanged();return new RouletteRoll(CollectorRoulette.OK,prizes);
+    }
+    public boolean isEmptyMemory() { return assembly.isEmpty() && autocraft.isEmpty() && stored.isEmpty() && smelter.untouched() && rouletteLedger.isEmpty(); }
 
     @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider provider) {
         super.saveAdditional(tag,provider);
@@ -125,13 +240,21 @@ public final class CollectorMemoryCoreBlockEntity extends BlockEntity implements
             list.add(entry);
         }
         out.put("Entries",list);
+        out.put("VisualResonance",resonance.save());
+        out.put("Access",access.save());
+        out.put("MeteorAssembly",assembly.save(provider));
+        out.put("Autocraft",autocraft.save());
+        out.put("RouletteAccounts",rouletteLedger.save());
         out.putUUID("MemoryIdentity",identity);
-        ContainerHelper.saveAllItems(out,furnace,provider);
-        out.putInt("Burn",litTime);out.putInt("BurnTotal",litDuration);out.putInt("Cook",progress);
+        smelter.save(out,provider);
         return out;
     }
     public void importMemory(CompoundTag tag,HolderLookup.Provider provider) {
-        stored.clear();
+        stored.clear();automationIndexSize=-1;automationReadyTick=Long.MIN_VALUE;
+        resonance.load(tag.getCompound("VisualResonance"));
+        access.load(tag.getCompound("Access"));
+        assembly.load(tag.getCompound("MeteorAssembly"),provider);
+        rouletteLedger.load(tag.getList("RouletteAccounts",10));
         if(tag.hasUUID("MemoryIdentity"))identity=tag.getUUID("MemoryIdentity");
         ListTag list=tag.getList("Entries",10);
         for(int i=0;i<list.size();i++) {
@@ -144,11 +267,10 @@ public final class CollectorMemoryCoreBlockEntity extends BlockEntity implements
             if(old>=0)stored.get(old).count=Math.min(MAX_PER_TYPE,stored.get(old).count+count);
             else stored.add(new Stored(stack,count));
         }
-        furnace=NonNullList.withSize(3,ItemStack.EMPTY);
-        ContainerHelper.loadAllItems(tag,furnace,provider);
-        litTime=Math.max(0,tag.getInt("Burn"));litDuration=Math.max(0,tag.getInt("BurnTotal"));
-        progress=Math.clamp(tag.getInt("Cook"),0,SMELT_TICKS);
+        smelter.load(tag,provider);
+        autocraft.load(tag.getCompound("Autocraft"));
         setChanged();
+        CollectorResonanceData.sync(this);
     }
     @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider provider) {
         super.loadAdditional(tag,provider);
@@ -156,55 +278,49 @@ public final class CollectorMemoryCoreBlockEntity extends BlockEntity implements
     }
 
     @Override public int getContainerSize(){return 3;}
-    @Override public boolean isEmpty(){return furnace.stream().allMatch(ItemStack::isEmpty);}
-    @Override public ItemStack getItem(int slot){return slot>=0&&slot<3?furnace.get(slot):ItemStack.EMPTY;}
-    @Override public ItemStack removeItem(int slot,int count){
-        ItemStack removed=ContainerHelper.removeItem(furnace,slot,count);
-        if(!removed.isEmpty())setChanged();return removed;
+    @Override public boolean isEmpty(){return getItem(0).isEmpty() && getItem(1).isEmpty() && getItem(2).isEmpty();}
+    @Override public ItemStack getItem(int slot){
+        return switch(slot){
+            case 0 -> smelter.stack(0,false);
+            case 1 -> smelter.legacyFuel();
+            case 2 -> smelter.stack(0,true);
+            default -> ItemStack.EMPTY;
+        };
     }
-    @Override public ItemStack removeItemNoUpdate(int slot){return ContainerHelper.takeItem(furnace,slot);}
+    @Override public ItemStack removeItem(int slot,int count){
+        ItemStack current=getItem(slot);
+        ItemStack removed=current.split(count);
+        if(!removed.isEmpty())setItem(slot,current.isEmpty()?ItemStack.EMPTY:current);
+        return removed;
+    }
+    @Override public ItemStack removeItemNoUpdate(int slot){
+        ItemStack current=getItem(slot);
+        setItem(slot,ItemStack.EMPTY);
+        return current;
+    }
     @Override public void setItem(int slot,ItemStack stack){
-        if(slot<0||slot>=3)return;
-        furnace.set(slot,stack);
         if(stack.getCount()>getMaxStackSize())stack.setCount(getMaxStackSize());
-        setChanged();
+        switch(slot){
+            case 0 -> smelter.setStack(0,false,stack);
+            case 1 -> smelter.setLegacyFuel(stack);
+            case 2 -> smelter.setStack(0,true,stack);
+        }
     }
     @Override public boolean canPlaceItem(int slot,ItemStack stack) {return slot!=2;}
     @Override public boolean stillValid(Player player){
-        return level!=null && level.getBlockEntity(worldPosition)==this
+        return access.permits(player, CollectorMemoryAccess.STORAGE) && level!=null && level.getBlockEntity(worldPosition)==this
                 && player.distanceToSqr(worldPosition.getX()+0.5,worldPosition.getY()+0.5,worldPosition.getZ()+0.5)<100.0D;
     }
-    @Override public void clearContent(){for(int i=0;i<3;i++)furnace.set(i,ItemStack.EMPTY);setChanged();}
+    @Override public void clearContent(){for(int i=0;i<3;i++)setItem(i,ItemStack.EMPTY);}
     public static void serverTick(Level level,BlockPos pos,CollectorMemoryCoreBlockEntity core) {
         if(level.isClientSide())return;
+        core.resonance.tick();
+        core.assembly.tick();
+        core.autocraft.tick();
         if (level instanceof net.minecraft.server.level.ServerLevel server && (level.getGameTime() & 15L) == 0)
             CollectorVoidPortalController.tickCore(server, pos, core);
-        // Legacy fuel from pre-upgrade worlds is never discarded. Move it into memory.
-        ItemStack oldFuel=core.furnace.get(1);
-        if(!oldFuel.isEmpty()) {
-            int accepted=core.deposit(oldFuel);
-            if(accepted>0){oldFuel.shrink(accepted);if(oldFuel.isEmpty())core.furnace.set(1,ItemStack.EMPTY);core.setChanged();}
-        }
-        if(!CollectorMemoryStructure.ready(level,CollectorMemoryStructure.soulCenter(pos)))return;
-        ItemStack input=core.furnace.get(0);
-        var match=input.isEmpty()?java.util.Optional.<net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.SmeltingRecipe>>empty():
-                level.getRecipeManager().getRecipeFor(RecipeType.SMELTING,new SingleRecipeInput(input),level);
-        ItemStack result=match.isPresent()?match.get().value().getResultItem(level.registryAccess()):ItemStack.EMPTY;
-        ItemStack output=core.furnace.get(2);
-        boolean canCook=!result.isEmpty() && (output.isEmpty() ||
-                (ItemStack.isSameItemSameComponents(output,result) && output.getCount()+result.getCount()<=output.getMaxStackSize()));
-        boolean changed=false;
-        if(canCook) {
-            core.progress++;
-            changed=true;
-            if(core.progress>=SMELT_TICKS){
-                core.progress=0;
-                input.shrink(1);
-                if(output.isEmpty())core.furnace.set(2,result.copy()); else output.grow(result.getCount());
-            }
-        } else if(core.progress>0) {core.progress=0;changed=true;}
-        // Burn counters remain in old NBT for safe world migration, but no fuel is consumed.
-        if(core.litTime!=0 || core.litDuration!=0){core.litTime=0;core.litDuration=0;changed=true;}
-        if(changed)core.setChanged();
+        core.smelter.migrateLegacyFuel();
+        if(core.smelter.hasInput() && CollectorMemoryStructure.ready(level,CollectorMemoryStructure.soulCenter(pos)))
+            core.smelter.tick(level);
     }
 }

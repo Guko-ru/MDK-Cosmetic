@@ -1,48 +1,81 @@
 package com.mdk.cosmetic.client;
 
-import com.mdk.cosmetic.EssenceWorktableBlockEntity;
 import com.mdk.cosmetic.EssenceWorktableMenu;
+import com.mdk.cosmetic.EssenceWorktableBlockEntity;
 import com.mdk.cosmetic.MDKCosmetic;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 
-/** Pixel-art IC2-like reservoir: 64 essence units become one charged power essence. */
+/** Fixed native slot coordinates; two independently animated extractor lanes. */
 public final class EssenceWorktableScreen extends AbstractContainerScreen<EssenceWorktableMenu> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
-            MDKCosmetic.MOD_ID, "textures/gui/essence_worktable.png");
-
-    public EssenceWorktableScreen(EssenceWorktableMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title);
-        imageWidth = 176;
-        imageHeight = 166;
-        inventoryLabelY = 72;
+    public EssenceWorktableScreen(EssenceWorktableMenu menu, Inventory inv, Component title) {
+        super(menu, inv, title); imageWidth = 176; imageHeight = 218; inventoryLabelY = 124;
     }
-
-    @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        graphics.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
-        int width = Math.round((menu.getProgress() / (float) EssenceWorktableBlockEntity.COST) * 64);
-        if (width > 0) graphics.blit(TEXTURE, leftPos + 58, topPos + 41, 0, 176, width, 10, 256, 256);
+    private void slot(GuiGraphics g, int x, int y, int accent) {
+        g.fill(x-1, y-1, x+17, y+17, 0xFF344A59);
+        g.fill(x, y, x+16, y+16, 0xFF080F19);
+        g.fill(x-1, y-1, x+6, y, accent);
     }
-
-    @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawCenteredString(font, title, imageWidth / 2, 8, 0xFFE4CE);
-        graphics.drawCenteredString(font,
-                Component.literal(menu.getProgress() + " / " + EssenceWorktableBlockEntity.COST),
-                imageWidth / 2, 62, 0x35203C);
-        graphics.drawString(font, Component.translatable("gui.mdkcosmetic.essence.input"), 12, 26, 0x452B53, false);
-        graphics.drawString(font, Component.translatable("gui.mdkcosmetic.essence.output"), 128, 26, 0x452B53, false);
-        // The compact 176x166 layout intentionally omits the normal inventory label above slot row.
+    private void ghost(GuiGraphics g, ItemStack icon, int x, int y) {
+        g.renderItem(icon, x, y);
+        g.pose().pushPose(); g.pose().translate(0, 0, 250);
+        g.fill(x, y, x+16, y+16, 0xBB101A29);
+        g.pose().popPose();
     }
-
-    @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
-        super.render(graphics, mouseX, mouseY, partialTick);
-        renderTooltip(graphics, mouseX, mouseY);
+    @Override protected void renderBg(GuiGraphics g, float partial, int mx, int my) {
+        int x = leftPos, y = topPos;
+        g.fill(x-1, y-1, x+177, y+219, 0xFF52616D);
+        g.fillGradient(x, y, x+176, y+218, 0xFF1C2031, 0xFF0B1420);
+        g.fill(x+5, y+20, x+171, y+21, 0xFF41405C);
+        long time = System.currentTimeMillis();
+        int sweep = (int)((time / 22) % 148);
+        g.fill(x+6+sweep, y, x+24+sweep, y+1, 0xFFE4C8FF);
+        for (int lane = 0; lane < 2; lane++) {
+            int row = y+24+lane*58, sy = y+39+lane*58;
+            int color = lane == 0 ? 0xFFBE8FF1 : 0xFFFFD27A;
+            g.fill(x+6, row, x+170, row+41, 0xFF121B2A);
+            g.fill(x+6, row, x+8, row+41, color);
+            slot(g, x+27, sy, color); slot(g, x+132, sy, color);
+            if (menu.getSlot(lane*2).getItem().isEmpty()) {
+                var icon = new ItemStack(lane==0?MDKCosmetic.CHARGED_POWER_ESSENCE.get():MDKCosmetic.PURIFIED_COLLECTOR_COIN.get());
+                ghost(g, icon, x+27, sy);
+            }
+            if (menu.getSlot(lane*2+1).getItem().isEmpty()) {
+                var icon = new ItemStack(lane==0?MDKCosmetic.POWER_ESSENCE.get():MDKCosmetic.CHARGED_POWER_ESSENCE.get());
+                ghost(g, icon, x+132, sy);
+            }
+            int fill = menu.getProgress(lane);
+            g.fill(x+56, sy+4, x+120, sy+10, 0xFF080D17);
+            if (fill > 0) g.fillGradient(x+56, sy+4, x+56+fill, sy+10, color, 0xFF494364);
+            g.fill(x+121, sy+5, x+124, sy+9, color);
+            g.fill(x+124, sy+6, x+126, sy+8, color);
+            if (fill > 0) {
+                int pulse = (int)((time / 38) % fill);
+                g.fill(x+56+pulse, sy+4, x+57+pulse, sy+10, 0xAAFFFFFF);
+            }
+        }
+        g.drawString(font,Component.translatable("gui.mdkcosmetic.essence."+(menu.connected()?"network":"fuel")),x+9,y+70,menu.connected()?0xFF82E5C2:0xFFACBFD0,false);
+        if(!menu.connected()){slot(g,x+146,y+67,0xFFCBA4F2);if(menu.getSlot(4).getItem().isEmpty())ghost(g,new ItemStack(MDKCosmetic.POWER_ESSENCE.get()),x+146,y+67);}
+        for (var s : menu.slots) if (s.index >= EssenceWorktableMenu.PLAYER_START)
+            slot(g, x+s.x, y+s.y, 0xFF516374);
+    }
+    @Override protected void renderLabels(GuiGraphics g, int mx, int my) {
+        g.drawCenteredString(font, title, 88, 7, 0xFFE6DDF0);
+        for (int lane = 0; lane < 2; lane++) {
+            g.drawCenteredString(font, Component.translatable("gui.mdkcosmetic.essence.channel_"+lane), 88, 27+lane*58, lane == 0 ? 0xFFCCA7EF : 0xFFFFD98D);
+            g.drawCenteredString(font, "1 → " + (lane==0?EssenceWorktableBlockEntity.SHARD_PAYOUT:EssenceWorktableBlockEntity.PAYOUT), 88, 53+lane*58, 0xFFA2B5C8);
+        }
+        g.drawString(font, playerInventoryTitle, 8, 124, 0xFF9BB1C1, false);
+    }
+    @Override public void render(GuiGraphics g, int mx, int my, float partial) {
+        renderBackground(g, mx, my, partial); super.render(g, mx, my, partial); renderTooltip(g, mx, my);
+        if(hoveredSlot!=null&&hoveredSlot.index==4&&!menu.connected())g.renderTooltip(font,Component.translatable("gui.mdkcosmetic.essence.fuel_desc"),mx,my);
+        if (hoveredSlot != null && hoveredSlot.index < 4 && !hoveredSlot.hasItem()) {
+            int lane = hoveredSlot.index/2;
+            g.renderTooltip(font, Component.translatable("gui.mdkcosmetic.essence.recipe_"+lane), mx, my);
+        }
     }
 }

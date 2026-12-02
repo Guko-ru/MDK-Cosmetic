@@ -1,0 +1,13 @@
+{
+  "parent": "mdkcosmetic:progression/archon_city",
+  "display": {
+    "icon": { "id": "mdkcosmetic:purified_collector_coin" },
+    "title": { "translate": "advancements.mdkcosmetic.progression/archon_market.title" },
+    "description": { "translate": "advancements.mdkcosmetic.progression/archon_market.description" },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": { "done": { "trigger": "minecraft:impossible" } }
+}

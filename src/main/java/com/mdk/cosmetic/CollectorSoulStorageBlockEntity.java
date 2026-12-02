@@ -1,5 +1,6 @@
 package com.mdk.cosmetic;
 
+import com.mdk.cosmetic.platform.VisualBlockEntity;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -27,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
  * incomplete to complete, not on every tick. The SavedData mirror prevents
  * loss of stress if the player breaks/replaces the storage at this position.
  */
-public final class CollectorSoulStorageBlockEntity extends BlockEntity {
+public final class CollectorSoulStorageBlockEntity extends BlockEntity implements VisualBlockEntity {
     private static final int WAVE_TICKS = 20;
     private static final double WAVE_RADIUS = 20.0;
     private int stress;
@@ -40,7 +41,17 @@ public final class CollectorSoulStorageBlockEntity extends BlockEntity {
         super(MDKCosmetic.COLLECTOR_SOUL_STORAGE_BE.get(), pos, state);
     }
 
+    @Override public void setChanged(){super.setChanged();CollectorResonanceData.sync(this);}
+    @Override public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket(){return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);}
+    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries){var t=new CompoundTag();t.putInt("CollectorStress",stress);t.putBoolean("CollectorAssembled",assembled);t.putBoolean("CollectorEverActivated",everActivated);return VisualBlockEntity.mark(t);}
+    @Override public void handleUpdateTag(CompoundTag t,HolderLookup.Provider registries){stress=t.getInt("CollectorStress");assembled=t.getBoolean("CollectorAssembled");everActivated=t.getBoolean("CollectorEverActivated");}
+
+
     public int getStress() { return stress; }
+    /** Detached hull failure is committed by its flight controller, never by an explosion in the workshop. */
+    public void addShipStress(int amount){
+        if(level instanceof ServerLevel && amount>0){stress=Math.clamp(stress+amount,0,100);setChanged();}
+    }
     public boolean everActivated() { return everActivated; }
     public boolean isAssembled() { return assembled; }
     public void setFromItem(int value, boolean activated) {
@@ -203,6 +214,7 @@ public final class CollectorSoulStorageBlockEntity extends BlockEntity {
     }
 
     private void meltdown(ServerLevel level) {
+        if(CollectorShip.soulFailure(this))return;
         if (!assembled) return;
         assembled = false;
         setChanged();

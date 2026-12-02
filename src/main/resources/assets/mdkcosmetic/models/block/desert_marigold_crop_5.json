@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/crop",
+  "textures": {
+    "crop": "mdkcosmetic:block/desert_marigold_crop_5"
+  },
+  "render_type": "minecraft:cutout"
+}

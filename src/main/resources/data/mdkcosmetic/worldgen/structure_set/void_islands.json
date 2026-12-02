@@ -1,0 +1,18 @@
+{
+  "structures": [
+    {
+      "structure": "mdkcosmetic:void_island",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 625,
+    "separation": 590,
+    "salt": 714572138,
+    "exclusion_zone": {
+      "other_set": "mdkcosmetic:void_arenas",
+      "chunk_count": 6
+    }
+  }
+}

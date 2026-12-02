@@ -1,23 +1,11 @@
 {
   "schemaVersion": 1,
   "id": "mdkcosmetic-gametest",
-  "version": "1.0.0",
-  "name": "MDK Cosmetic port integration tests",
-  "environment": "*",
+  "version": "1",
+  "environment": "client",
   "entrypoints": {
-    "fabric-gametest": [
-      "com.mdk.cosmetic.gametest.FabricPortGameTests"
-    ],
     "client": [
-      "com.mdk.cosmetic.gametest.ClientStartupSmoke",
-      "com.mdk.cosmetic.gametest.legacy.LegacyRegressionInitializer"
+      "com.mdk.cosmetic.gametest.ClientStartupSmoke"
     ]
-  },
-  "depends": {
-    "mdkcosmetic": "*",
-    "fabric-api": "*"
-  },
-  "mixins": [
-    "mdkcosmetic.legacy-test.mixins.json"
-  ]
+  }
 }

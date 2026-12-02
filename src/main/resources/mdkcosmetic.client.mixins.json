@@ -6,7 +6,18 @@
     "defaultRequire": 1
   },
   "client": [
-    "CameraEffectsMixin"
+    "CameraEffectsMixin",
+    "ModelBakingMixin",
+    "ClientInteractionMixin",
+    "InputHooksMixin",
+    "MouseHooksMixin",
+    "FogHooksMixin",
+    "RenderFrameMixin",
+    "HandRenderMixin",
+    "HudLayersMixin",
+    "PlayerRenderHooksMixin",
+    "LivingRenderHooksMixin",
+    "FireOverlayMixin"
   ],
   "minVersion": "0.8"
 }
