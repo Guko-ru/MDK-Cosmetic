@@ -3,7 +3,7 @@ package com.mdk.cosmetic.client;
 import com.mdk.cosmetic.MDKCosmetic;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import com.mdk.cosmetic.client.ClientEvents.RenderGuiEvent;
+import com.mdk.cosmetic.platform.client.ClientEvents.RenderGuiEvent;
 
 /** Very subtle (about ten percent) blood-red screen vignette while Greed is active. */
 public final class GreedVignetteOverlay {

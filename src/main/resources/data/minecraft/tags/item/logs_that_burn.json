@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "#mdkcosmetic:silver_fir_logs",
+    "#mdkcosmetic:redwood_logs",
+    "#mdkcosmetic:black_mangrove_logs",
+    "#mdkcosmetic:baobab_logs",
+    "#mdkcosmetic:jacaranda_logs",
+    "#mdkcosmetic:ghaf_logs",
+    "#mdkcosmetic:tamarack_logs",
+    "#mdkcosmetic:stone_pine_logs",
+    "#mdkcosmetic:hornbeam_logs",
+    "#mdkcosmetic:paperbark_logs"
+  ]
+}

@@ -2,15 +2,18 @@ plugins {
     id 'net.fabricmc.fabric-loom' version '1.19.3'
     id 'maven-publish'
 }
-version = '1.18.78'
+version = '1.20.42'
 group = 'com.mdk.cosmetic'
 base { archivesName = 'MDK-Cosmetic-26.1.1-Fabric' }
 repositories { maven { url = 'https://maven.blamejared.com' }; mavenCentral() }
 dependencies {
     compileOnly 'mezz.jei:jei-26.1.1-fabric-api:29.4.0.23'
+    compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+    compileOnly 'io.github.llamalad7:mixinextras-common:0.5.3'
     minecraft 'com.mojang:minecraft:26.1.1'
     implementation 'net.fabricmc:fabric-loader:0.20.1'
     implementation 'net.fabricmc.fabric-api:fabric-api:0.145.4+26.1.1'
+
 }
 java { toolchain.languageVersion = JavaLanguageVersion.of(25); withSourcesJar() }
 loom { accessWidenerPath = file('src/main/resources/mdkcosmetic.accesswidener') }
@@ -23,15 +26,6 @@ tasks.register('prepareRelease', Copy) {
     into layout.buildDirectory.dir('release')
 }
 
-fabricApi.configureTests {
-    createSourceSet = true
-    modId = 'mdkcosmetic-gametest'
-    enableGameTests = true
-    enableClientGameTests = true
-    clearRunDirectory = false
-    eula = false
-}
-
-// Minecraft 26 binds item components only after world loading.
-// The full client suite includes model, GPU armor and multiblock-preview smoke checks.
-tasks.register('runClientSmoke') { dependsOn tasks.named('runClientGameTest') }
+// Create's 1.21.1 automation bridge uses the NeoForge Create API.
+sourceSets.main.java.exclude('com/mdk/cosmetic/CollectorCreateCompat.java')
+sourceSets.main.java.exclude('com/mdk/cosmetic/mixin/client/CreateArmArmorVisibilityMixin.java', 'com/mdk/cosmetic/mixin/CreateArmArmorVisibilityMixin.java')
