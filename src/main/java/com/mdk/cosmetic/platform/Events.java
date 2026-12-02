@@ -2,7 +2,23 @@ package com.mdk.cosmetic.platform;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.mojang.brigadier.CommandDispatcher;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.piston.PistonStructureResolver;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.Holder;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.InteractionHand;
@@ -45,6 +61,13 @@ public final class Events {
             public Clone(Player player,Player original){super(player);this.original=original;}
             public Player getOriginal(){return original;}
         }
+        public static final class PlayerLoggedOutEvent extends PlayerEvent { public PlayerLoggedOutEvent(Player player) { super(player); } }
+        public static final class PlayerChangedDimensionEvent extends PlayerEvent { public PlayerChangedDimensionEvent(Player player) { super(player); } }
+        public static final class StartTracking extends PlayerEvent {
+            private final Entity target;
+            public StartTracking(Player player, Entity target) { super(player); this.target = target; }
+            public Entity getTarget() { return target; }
+        }
         public static final class PlayerLoggedInEvent extends PlayerEvent { public PlayerLoggedInEvent(Player p){super(p);} }
         public static final class PlayerRespawnEvent extends PlayerEvent { public PlayerRespawnEvent(Player p){super(p);} }
         public static final class ItemCraftedEvent extends PlayerEvent {
@@ -62,7 +85,10 @@ public final class Events {
         }
     }
     public static final class EntityJoinLevelEvent extends EntityEvent {
-        public EntityJoinLevelEvent(Entity e){super(e);}
+        private final boolean fromDisk;
+        public EntityJoinLevelEvent(Entity e) { this(e, false); }
+        public EntityJoinLevelEvent(Entity e, boolean fromDisk) { super(e); this.fromDisk = fromDisk; }
+        public boolean loadedFromDisk() { return fromDisk; }
         public Level getLevel(){return getEntity().level();}
     }
     public static class EntityTickEvent extends EntityEvent {
@@ -77,6 +103,42 @@ public final class Events {
         public record Post(MinecraftServer getServer) {}
     }
     public static final class PlayerInteractEvent {
+        public static final class RightClickBlock extends PlayerEvent {
+            private final InteractionHand hand;
+            private final BlockHitResult hit;
+            private InteractionResult result = InteractionResult.PASS;
+            private TriState useBlock = TriState.DEFAULT;
+            private TriState useItem = TriState.DEFAULT;
+            public RightClickBlock(Player player, InteractionHand hand, BlockHitResult hit) { super(player); this.hand = hand; this.hit = hit; }
+            public InteractionHand getHand() { return hand; }
+            public Level getLevel() { return getEntity().level(); }
+            public BlockPos getPos() { return hit.getBlockPos(); }
+            public Direction getFace() { return hit.getDirection(); }
+            public BlockHitResult getHitVec() { return hit; }
+            public ItemStack getItemStack() { return getEntity().getItemInHand(hand); }
+            public InteractionResult getCancellationResult() { return result; }
+            public void setCancellationResult(InteractionResult result) { this.result = result; }
+            public TriState getUseItem() { return useItem; }
+            public void setUseItem(TriState value) { this.useItem = value; }
+            public TriState getUseBlock() { return useBlock; }
+            public void setUseBlock(TriState value) { this.useBlock = value; }
+        }
+        public static final class LeftClickBlock extends PlayerEvent {
+            public enum Action { START, STOP, ABORT, CLIENT_HOLD }
+            private final BlockPos pos;
+            private final Direction face;
+            private final Action action;
+            public LeftClickBlock(Player player, BlockPos pos, Direction face, Action action) {
+                super(player);
+                this.pos = pos;
+                this.face = face;
+                this.action = action;
+            }
+            public BlockPos getPos() { return pos; }
+            public Direction getFace() { return face; }
+            public Action getAction() { return action; }
+            public Level getLevel() { return getEntity().level(); }
+        }
         public static final class EntityInteract extends PlayerEvent {
             private final Entity target;
             private final InteractionHand hand;
@@ -102,11 +164,23 @@ public final class Events {
     }
     public static final class LivingFallEvent extends LivingEvent { public LivingFallEvent(LivingEntity e){super(e);} }
     public static final class LivingChangeTargetEvent extends LivingEvent {
-        private final LivingEntity target;
+        private LivingEntity target;
         public LivingChangeTargetEvent(LivingEntity e,LivingEntity target){super(e);this.target=target;}
         public LivingEntity getNewAboutToBeSetTarget(){return target;}
+        public void setNewAboutToBeSetTarget(LivingEntity value) { target = value; }
     }
     public static final class LivingDamageEvent {
+        public static final class Post extends LivingEvent {
+            private final DamageSource source;
+            private final float damage;
+            public Post(LivingEntity entity, DamageSource source, float damage) {
+                super(entity);
+                this.source = source;
+                this.damage = damage;
+            }
+            public DamageSource getSource() { return source; }
+            public float getNewDamage() { return damage; }
+        }
         public static final class Pre extends LivingEvent {
             private final DamageSource source; private float amount;
             public Pre(LivingEntity e,DamageSource source,float amount){super(e);this.source=source;this.amount=amount;}
@@ -127,13 +201,63 @@ public final class Events {
     }
     public static final class BlockEvent {
         public static final class BreakEvent extends Event {
-            private final Player player;private final BlockState state;
-            public BreakEvent(Player player,BlockState state){this.player=player;this.state=state;}
+            private final Player player;
+            private final BlockState state;
+            private final LevelAccessor level;
+            private final BlockPos pos;
+            public BreakEvent(LevelAccessor level, BlockPos pos, BlockState state, Player player) {
+                this.level = level;
+                this.pos = pos;
+                this.state = state;
+                this.player = player;
+            }
+            public LevelAccessor getLevel() { return level; }
+            public BlockPos getPos() { return pos; }
             public Player getPlayer(){return player;}
             public BlockState getState(){return state;}
         }
+        public static final class EntityPlaceEvent extends Event {
+            private final LevelAccessor level;
+            private final BlockPos pos;
+            public EntityPlaceEvent(LevelAccessor level, BlockPos pos) {
+                this.level = level;
+                this.pos = pos;
+            }
+            public LevelAccessor getLevel() { return level; }
+            public BlockPos getPos() { return pos; }
+        }
     }
-    public record BlockDropsEvent(BlockState getState,Entity getBreaker,ItemStack getTool,BlockPos getPos,List<ItemEntity> getDrops) {}
+    public static final class BlockDropsEvent extends Event {
+        private final net.minecraft.server.level.ServerLevel getLevel;
+        private final BlockState getState;
+        private final Entity getBreaker;
+        private final ItemStack getTool;
+        private final BlockPos getPos;
+        private final BlockEntity getBlockEntity;
+        private final List<ItemEntity> getDrops;
+        private int droppedExperience;
+
+        public BlockDropsEvent(net.minecraft.server.level.ServerLevel level, BlockState state, BlockEntity blockEntity, Entity breaker,
+                               ItemStack tool, BlockPos pos, List<ItemEntity> drops, int droppedExperience) {
+            this.getLevel = level;
+            this.getState = state;
+            this.getBreaker = breaker;
+            this.getTool = tool;
+            this.getPos = pos;
+            this.getBlockEntity = blockEntity;
+            this.getDrops = drops;
+            this.droppedExperience = droppedExperience;
+        }
+        public net.minecraft.server.level.ServerLevel getLevel() { return getLevel; }
+        public BlockState getState() { return getState; }
+        public Entity getBreaker() { return getBreaker; }
+        public ItemStack getTool() { return getTool; }
+        public BlockPos getPos() { return getPos; }
+        public BlockEntity getBlockEntity() { return getBlockEntity; }
+        public List<ItemEntity> getDrops() { return getDrops; }
+        public int getDroppedExperience() { return droppedExperience; }
+        public void setDroppedExperience(int value) { droppedExperience = value; }
+    }
     public static final class ItemEntityPickupEvent {
         public record Post(Player getPlayer,ItemStack getOriginalStack,ItemStack getCurrentStack) {}
     }
@@ -144,127 +268,207 @@ public final class Events {
         public void addModifier(Holder<Attribute> attribute,AttributeModifier modifier,EquipmentSlotGroup slot){entries.add(new ItemAttributeModifiers.Entry(attribute,modifier,slot));}
         public ItemAttributeModifiers result(boolean show){return new ItemAttributeModifiers(List.copyOf(entries),show);}
     }
-    public static void dispatch(Object event){
-        if(event instanceof EntityJoinLevelEvent value){
-            com.mdk.cosmetic.CollectorProtection.onItemSpawn(value);
-            com.mdk.cosmetic.AnimalHatAttraction.onEntityJoin(value);
-            com.mdk.cosmetic.HostileHatSpawns.onJoin(value);
-            com.mdk.cosmetic.CollectorArmorFear.onMobJoin(value);
+
+    public record ItemTooltipEvent(ItemStack getItemStack, List<net.minecraft.network.chat.Component> getToolTip) {}
+
+    public record BuildCreativeModeTabContentsEvent(ResourceKey<net.minecraft.world.item.CreativeModeTab> getTabKey,
+            java.util.function.Consumer<net.minecraft.world.level.ItemLike> output) {
+        public void accept(net.minecraft.world.level.ItemLike item) { output.accept(item); }
+    }
+
+    public static final FabricEventBus BUS = new FabricEventBus();
+
+    public static <E> E dispatch(E event) {
+        return BUS.post(event);
+    }
+
+    public record RegisterCommandsEvent(CommandDispatcher<CommandSourceStack> getDispatcher) {}
+
+    public static final class EntityLeaveLevelEvent extends EntityEvent {
+        public EntityLeaveLevelEvent(Entity entity) { super(entity); }
+        public Level getLevel() { return getEntity().level(); }
+    }
+
+    public static final class EntityTravelToDimensionEvent extends EntityEvent {
+        private final ResourceKey<Level> dimension;
+        public EntityTravelToDimensionEvent(Entity entity, ResourceKey<Level> dimension) {
+            super(entity);
+            this.dimension = dimension;
         }
-        if(event instanceof EntityInvulnerabilityCheckEvent value){
-            com.mdk.cosmetic.CollectorProtection.onInvulnerabilityCheck(value);
+        public ResourceKey<Level> getDimension() { return dimension; }
+    }
+
+    public static final class LivingIncomingDamageEvent extends LivingEvent {
+        private final DamageSource source;
+        private float amount;
+        public LivingIncomingDamageEvent(LivingEntity entity, DamageSource source, float amount) {
+            super(entity);
+            this.source = source;
+            this.amount = amount;
         }
-        if(event instanceof ExplosionEvent.Detonate value){
-            com.mdk.cosmetic.CollectorProtection.onExplosion(value);
+        public DamageSource getSource() { return source; }
+        public float getAmount() { return amount; }
+        public void setAmount(float amount) { this.amount = amount; }
+    }
+
+    public static final class LivingKnockBackEvent extends LivingEvent {
+        public LivingKnockBackEvent(LivingEntity entity) { super(entity); }
+    }
+
+    public static final class LivingExperienceDropEvent extends LivingEvent {
+        private int amount;
+        public LivingExperienceDropEvent(LivingEntity entity, int amount) {
+            super(entity);
+            this.amount = amount;
         }
-        if(event instanceof BlockEvent.BreakEvent value){
-            if(!value.isCanceled()) com.mdk.cosmetic.CollectorMeteorBlock.onBreak(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.CollectorVoidAchievements.onBlockBreak(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.CollectorOres.onBreak(value);
+        public int getDroppedExperience() { return amount; }
+        public void setDroppedExperience(int value) { this.amount = value; }
+    }
+
+    public static final class LivingEquipmentChangeEvent extends LivingEvent {
+        private final EquipmentSlot slot;
+        private final ItemStack from, to;
+        public LivingEquipmentChangeEvent(LivingEntity entity, EquipmentSlot slot, ItemStack from, ItemStack to) {
+            super(entity);
+            this.slot = slot;
+            this.from = from;
+            this.to = to;
         }
-        if(event instanceof PlayerTickEvent.Post value){
-            com.mdk.cosmetic.CollectorEquipmentEffects.onTick(value);
-            com.mdk.cosmetic.CollectorBackpackMagnet.onTick(value);
-            com.mdk.cosmetic.CollectorBackpackFurnace.onTick(value);
-            com.mdk.cosmetic.CollectorAdvancementEvents.onTick(value);
-            com.mdk.cosmetic.RareTraderHatEffects.onPlayerTick(value);
-            com.mdk.cosmetic.CollectorSwordWave.onPlayerTick(value);
-            com.mdk.cosmetic.AllayHatGlow.onPlayerTick(value);
-            com.mdk.cosmetic.AxolotlHatBubbles.onPlayerTick(value);
-            com.mdk.cosmetic.GlowSquidHatGlow.onPlayerTick(value);
+        public EquipmentSlot getSlot() { return slot; }
+        public ItemStack getFrom() { return from; }
+        public ItemStack getTo() { return to; }
+    }
+
+    public static final class LivingConversionEvent {
+        private LivingConversionEvent() {}
+        public static final class Pre extends LivingEvent {
+            public Pre(LivingEntity entity) { super(entity); }
         }
-        if(event instanceof LivingFallEvent value){
-            com.mdk.cosmetic.CollectorEquipmentEffects.onFall(value);
+    }
+
+    public static final class MobDespawnEvent extends LivingEvent {
+        public enum Result { DEFAULT, DENY, ALLOW }
+        private Result result = Result.DEFAULT;
+        public MobDespawnEvent(Mob mob) { super(mob); }
+        @Override public Mob getEntity() { return (Mob) super.getEntity(); }
+        public Result getResult() { return result; }
+        public void setResult(Result value) { result = value; }
+    }
+
+    public static final class AttackEntityEvent extends PlayerEvent {
+        private final Entity target;
+        public AttackEntityEvent(Player player, Entity target) {
+            super(player);
+            this.target = target;
         }
-        if(event instanceof PlayerEvent.Clone value){
-            com.mdk.cosmetic.CollectorEquipmentEffects.onClone(value);
+        public Entity getTarget() { return target; }
+    }
+
+    public static final class SweepAttackEvent extends PlayerEvent {
+        private final Entity target;
+        private boolean sweeping;
+        public SweepAttackEvent(Player player, Entity target, boolean sweeping) {
+            super(player);
+            this.target = target;
+            this.sweeping = sweeping;
         }
-        if(event instanceof PlayerEvent.PlayerLoggedInEvent value){
-            com.mdk.cosmetic.CollectorEquipmentEffects.onLogin(value);
+        public Entity getTarget() { return target; }
+        public boolean isSweeping() { return sweeping; }
+        public void setSweeping(boolean value) { sweeping = value; }
+    }
+
+    public static class PlayerContainerEvent extends PlayerEvent {
+        private final AbstractContainerMenu container;
+        private PlayerContainerEvent(Player player, AbstractContainerMenu container) {
+            super(player);
+            this.container = container;
         }
-        if(event instanceof PlayerEvent.PlayerRespawnEvent value){
-            com.mdk.cosmetic.CollectorEquipmentEffects.onRespawn(value);
+        public AbstractContainerMenu getContainer() { return container; }
+        public static final class Open extends PlayerContainerEvent {
+            public Open(Player player, AbstractContainerMenu container) { super(player, container); }
         }
-        if(event instanceof LivingDropsEvent value){
-            if(!value.isCanceled()) com.mdk.cosmetic.CollectorEquipmentEffects.onDrops(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.CollectorBackpackDeathVault.onDrops(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.FoxFurShearing.onFoxDrops(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.PandaFurShearing.onPandaDrops(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.CatFurShearing.onCatDrops(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.CollectorEssenceDrops.onDrops(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.UnoMemoryDrops.onDrops(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.AllayFiberHarvest.onDrops(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.AxolotlSkinHarvest.onDrops(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.RabbitFurShearing.onRabbitDrops(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.SquidInkHarvest.onDrops(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.GlowSquidInkHarvest.onDrops(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.WolfFurShearing.onWolfDrops(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.HorseFurShearing.onDrops(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.DonkeyFurShearing.onDrops(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.CamelFurShearing.onCamelDrops(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.CowFurShearing.onCowDrops(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.MooshroomFurShearing.onDrops(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.PolarBearFurShearing.onDrops(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.LlamaFurShearing.onDrops(value);
+        public static final class Close extends PlayerContainerEvent {
+            public Close(Player player, AbstractContainerMenu container) { super(player, container); }
         }
-        if(event instanceof LivingDeathEvent value){
-            if(!value.isCanceled()) com.mdk.cosmetic.CollectorBackpackTotem.onDeath(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.CollectorAdvancementEvents.onKill(value);
+    }
+
+    public static final class PlayerRespawnPositionEvent extends PlayerEvent {
+        private TeleportTransition transition;
+        public PlayerRespawnPositionEvent(Player player, TeleportTransition transition) {
+            super(player);
+            this.transition = transition;
         }
-        if(event instanceof EntityTickEvent.Post value){
-            com.mdk.cosmetic.CollectorHeartWorldEvents.onEntityTick(value);
-            com.mdk.cosmetic.UnoDragonEncounter.onEntityTick(value);
-            com.mdk.cosmetic.CollectorSoulWorldEvents.onWardenTick(value);
-            com.mdk.cosmetic.CollectorArmorFear.onMobTick(value);
-            com.mdk.cosmetic.AllayHatAttraction.onAllayTick(value);
-            com.mdk.cosmetic.AxolotlHatAttraction.onAxolotlTick(value);
-            com.mdk.cosmetic.SquidHatAttraction.onSquidTick(value);
-            com.mdk.cosmetic.GlowSquidHatAttraction.onGlowSquidTick(value);
-            com.mdk.cosmetic.CamelHatAttraction.onCamelTick(value);
+        public TeleportTransition getDimensionTransition() { return transition; }
+        public void setDimensionTransition(TeleportTransition value) { this.transition = value; }
+    }
+
+    public static final class LevelTickEvent {
+        private LevelTickEvent() {}
+        public record Post(Level getLevel) {}
+    }
+
+    public static final class LevelEvent {
+        private LevelEvent() {}
+        public record Unload(Level getLevel) {}
+    }
+
+    public record ServerStoppingEvent(MinecraftServer getServer) {}
+    public record ServerStoppedEvent(MinecraftServer getServer) {}
+
+    public static class ChunkEvent {
+        private final LevelAccessor level;
+        private final ChunkAccess chunk;
+        protected ChunkEvent(LevelAccessor level, ChunkAccess chunk) { this.level = level; this.chunk = chunk; }
+        public LevelAccessor getLevel() { return level; }
+        public ChunkAccess getChunk() { return chunk; }
+        public static final class Load extends ChunkEvent {
+            private final boolean newChunk;
+            public Load(LevelAccessor level, ChunkAccess chunk, boolean newChunk) {
+                super(level, chunk);
+                this.newChunk = newChunk;
+            }
+            public boolean isNewChunk() { return newChunk; }
         }
-        if(event instanceof LivingDamageEvent.Pre value){
-            com.mdk.cosmetic.CollectorHeartWorldEvents.onHurt(value);
+        public static final class Unload extends ChunkEvent {
+            public Unload(LevelAccessor level, ChunkAccess chunk) { super(level, chunk); }
         }
-        if(event instanceof ServerTickEvent.Post value){
-            com.mdk.cosmetic.CollectorSoulWorldEvents.onServerTick(value);
+    }
+
+    public static class ChunkDataEvent extends ChunkEvent {
+        private final CompoundTag data;
+        protected ChunkDataEvent(LevelAccessor level, ChunkAccess chunk, CompoundTag data) {
+            super(level, chunk);
+            this.data = data;
         }
-        if(event instanceof LivingChangeTargetEvent value){
-            if(!value.isCanceled()) com.mdk.cosmetic.CollectorSoulWorldEvents.onWardenChangeTarget(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.CollectorArmorFear.onTargetChange(value);
+        public CompoundTag getData() { return data; }
+        public static final class Load extends ChunkDataEvent {
+            public Load(LevelAccessor level, ChunkAccess chunk, CompoundTag data) { super(level, chunk, data); }
         }
-        if(event instanceof PlayerInteractEvent.EntityInteract value){
-            if(!value.isCanceled()) com.mdk.cosmetic.FoxFurShearing.onInteract(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.PandaFurShearing.onInteract(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.CatFurShearing.onInteract(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.CollectorWanderingTrader.onInteract(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.AllayFiberHarvest.onInteract(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.AxolotlSkinHarvest.onInteract(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.RabbitFurShearing.onInteract(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.SquidInkHarvest.onInteract(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.GlowSquidInkHarvest.onInteract(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.WolfFurShearing.onInteract(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.HorseFurShearing.onInteract(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.DonkeyFurShearing.onInteract(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.CamelFurShearing.onInteract(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.CowFurShearing.onInteract(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.MooshroomFurShearing.onInteract(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.PolarBearFurShearing.onInteract(value);
-            if(!value.isCanceled()) com.mdk.cosmetic.LlamaFurShearing.onInteract(value);
+        public static final class Save extends ChunkDataEvent {
+            public Save(LevelAccessor level, ChunkAccess chunk, CompoundTag data) { super(level, chunk, data); }
         }
-        if(event instanceof ItemEntityPickupEvent.Post value){
-            com.mdk.cosmetic.CollectorAdvancementEvents.onPickup(value);
-        }
-        if(event instanceof PlayerEvent.ItemCraftedEvent value){
-            com.mdk.cosmetic.CollectorAdvancementEvents.onCraft(value);
-        }
-        if(event instanceof ItemAttributeModifierEvent value){
-            com.mdk.cosmetic.RareTraderHatEffects.onAttributeModifiers(value);
-        }
-        if(event instanceof PlayerEvent.BreakSpeed value){
-            com.mdk.cosmetic.CollectorOres.onBreakSpeed(value);
-        }
-        if(event instanceof BlockDropsEvent value){
-            com.mdk.cosmetic.CollectorOres.onDrops(value);
+    }
+
+    public record VanillaGameEvent(Level getLevel, Holder<GameEvent> getVanillaEvent, Vec3 getEventPosition, Entity getCause) {}
+    public record SleepFinishedTimeEvent(Level getLevel, long getNewTime) {}
+
+    public static final class PistonEvent {
+        private PistonEvent() {}
+        public static final class Pre extends Event {
+            private final Level level;
+            private final BlockPos pos;
+            private final Direction direction;
+            private final PistonStructureResolver resolver;
+            public Pre(Level level, BlockPos pos, Direction direction, PistonStructureResolver resolver) {
+                this.level = level;
+                this.pos = pos;
+                this.direction = direction;
+                this.resolver = resolver;
+            }
+            public Level getLevel() { return level; }
+            public BlockPos getPos() { return pos; }
+            public Direction getDirection() { return direction; }
+            public PistonStructureResolver getStructureHelper() { return resolver; }
         }
     }
 

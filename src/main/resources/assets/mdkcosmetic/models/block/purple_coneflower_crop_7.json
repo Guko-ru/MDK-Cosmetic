@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/crop",
+  "textures": {
+    "crop": "mdkcosmetic:block/purple_coneflower_crop_7"
+  },
+  "render_type": "minecraft:cutout"
+}

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "#"
+  ],
+  "key": {
+    "#": "mdkcosmetic:lime_mystery_block"
+  },
+  "result": {
+    "id": "mdkcosmetic:lime_mystery_button",
+    "count": 1
+  }
+}

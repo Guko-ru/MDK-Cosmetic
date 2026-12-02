@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "mdkcosmetic:block/silver_fir_slab"
+    },
+    "type=double": {
+      "model": "mdkcosmetic:block/silver_fir_planks"
+    },
+    "type=top": {
+      "model": "mdkcosmetic:block/silver_fir_slab_top"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "mdkcosmetic:item/cinder_helmet",
+    "model": {
+      "type": "mdkcosmetic:collector_equipment",
+      "item": "mdkcosmetic:cinder_helmet"
+    }
+  }
+}

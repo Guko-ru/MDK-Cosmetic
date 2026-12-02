@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "mdkcosmetic:block/tamarack_log_top",
+    "side": "mdkcosmetic:block/tamarack_log"
+  }
+}
