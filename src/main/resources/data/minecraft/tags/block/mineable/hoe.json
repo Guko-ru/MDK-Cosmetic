@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "mdkcosmetic:silver_fir_leaves",
+    "mdkcosmetic:redwood_leaves",
+    "mdkcosmetic:black_mangrove_leaves",
+    "mdkcosmetic:baobab_leaves",
+    "mdkcosmetic:jacaranda_leaves",
+    "mdkcosmetic:ghaf_leaves",
+    "mdkcosmetic:tamarack_leaves",
+    "mdkcosmetic:stone_pine_leaves",
+    "mdkcosmetic:hornbeam_leaves",
+    "mdkcosmetic:paperbark_leaves"
+  ]
+}
