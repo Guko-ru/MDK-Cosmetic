@@ -1,19 +1,33 @@
 package com.mdk.cosmetic.mixin.client;
+
+import com.mdk.cosmetic.client.ArmorRendering;
+import com.mdk.cosmetic.client.EquipmentRenderData;
 import com.mdk.cosmetic.client.ForgeArmorExtensions;
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.*;
-import net.minecraft.client.renderer.entity.layers.*;
+import net.minecraft.client.model.Model;
+import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
-import org.spongepowered.asm.mixin.*;
-import org.spongepowered.asm.mixin.injection.*;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
 @Mixin(HumanoidArmorLayer.class)
-public abstract class ForgeArmorLayerMixin extends RenderLayer<HumanoidRenderState,HumanoidModel<HumanoidRenderState>> {
- protected ForgeArmorLayerMixin(RenderLayerParent<HumanoidRenderState,HumanoidModel<HumanoidRenderState>> parent){super(parent);}
- @Inject(method="renderArmorPiece",at=@At("HEAD"),cancellable=true)
- private void mdk$customArmor(PoseStack pose,MultiBufferSource buffers,ItemStack stack,EquipmentSlot slot,int light,HumanoidModel<?> original,HumanoidRenderState state,CallbackInfo ci){var renderer=ForgeArmorExtensions.RENDERERS.get(stack.getItem());if(renderer!=null){renderer.render(pose,buffers,stack,state,slot,light,getParentModel());ci.cancel();}}
+public abstract class ForgeArmorLayerMixin {
+    @Inject(method = "getArmorModel(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/client/model/HumanoidModel;)Lnet/minecraft/client/model/Model;", at = @At("RETURN"), cancellable = true)
+    private void mdk$customArmor(HumanoidRenderState state, EquipmentSlot slot, ItemStack stack,
+                                 HumanoidModel<?> original, CallbackInfoReturnable<Model> result) {
+        var appearance = ForgeArmorExtensions.RENDERERS.get(stack.getItem());
+        if (appearance == null || !(result.getReturnValue() instanceof HumanoidModel<?> context)) return;
+        var actor = EquipmentRenderData.actor(state);
+        var model = appearance.getGenericArmorModel(actor, stack, slot, context);
+        if (actor != null) {
+            float partial = ArmorRendering.partialTick();
+            appearance.setupModelAnimations(actor, stack, slot, model, actor.walkAnimation.position(partial),
+                    actor.walkAnimation.speed(partial), partial, state.ageInTicks, state.yRot, state.xRot);
+        }
+        result.setReturnValue(model);
+    }
 }

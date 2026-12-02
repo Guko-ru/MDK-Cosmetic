@@ -2,27 +2,36 @@
   "loader": "Forge",
   "minecraft": "1.21.5",
   "loader_build": "55.1.18",
-  "mod_version": "1.18.79",
+  "version": "1.20.42",
   "java": 21,
-  "artifact": "MDK-Cosmetic-1.21.5-Forge-1.18.79.jar",
-  "sha256": "e33d6a7d9afdea6cfbf44b411011f9a05abaf798911c2e79d4b789ff2f3edda2",
-  "fabric_api": null,
+  "file": "MDK-Cosmetic-1.21.5-Forge-1.20.42.jar",
+  "sha256": "4076c4ee307c3c0c0c36ce291ff6ca002777dfc52906f8cf8844975d378035eb",
+  "source_archive": "MDK-Cosmetic-1.21.5-Forge-1.20.42-source.zip",
+  "source_sha256": "b1b7cccf927a528029bef9bc3939290bbf6f559e9cea83aef23406e7628e0fa5",
+  "status": "verified",
   "validation": {
-    "required_game_tests_passed": 9,
-    "client_item_models_checked": 1208,
-    "native_slot_hits": true,
-    "machine_tiers": [
-      1,
-      2
-    ],
-    "gui_configurations": 4,
-    "creative_tabs": true,
-    "boss_phases": "black first phase with black effects; opponent skin and equipment in second phase",
-    "fabric_class_references": 0,
-    "native_armor_render": "3 equipped actors, custom hats, dye, glint and diamond trim, visually verified",
-    "native_non_dyeable_layer_tints": true,
-    "custom_hats_without_vanilla_helmet_cube": true,
-    "native_chest_loot": "9 native modifiers loaded; seeded mineshaft rolls produce the Collector enchantment book"
-  },
-  "license": "MDK Cosmetic Non-Commercial License 1.1"
+    "packaged_jar_loaded_from_mods": true,
+    "required_gametests_passed": 3,
+    "mod_gametests_passed": 2,
+    "crusher_block_removal_drops_retained": true,
+    "client_item_models": 557,
+    "wiki_catalog_loaded": true,
+    "recipe_files": 324,
+    "loaded_recipes": 1697,
+    "loaded_advancements": 1829,
+    "integrated_server_world_loaded": true,
+    "client_server_armor_preference_roundtrip": true,
+    "control_defaults": {
+      "first_person_body": false,
+      "saved_body_preferences_preserved": true,
+      "backpack": "V",
+      "helpers": "H",
+      "backpack_hint_displays_bound_key": true,
+      "client_item_models": 557,
+      "dedicated_required_tests": 3,
+      "integrated_armor_preferences_roundtrip": true,
+      "previously_verified_runtime_sha256": "aab1572744d09c781929cae71eb8f8d41e7aae471935ef5891e262790b625b91",
+      "changed_jar_entries": 138
+    }
+  }
 }

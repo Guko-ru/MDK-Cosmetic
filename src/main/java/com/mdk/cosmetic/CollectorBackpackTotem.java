@@ -20,10 +20,10 @@ public final class CollectorBackpackTotem {
                     : player.getInventory().getItem(inv);
             if (!(backpack.getItem() instanceof CollectorBackpackItem)) continue;
             if (!CollectorBackpackData.hasUpgradeItem(backpack, MDKCosmetic.COLLECTOR_BACKPACK_TOTEM.get(), player.registryAccess())) continue;
-            if (CollectorBackpackData.read(backpack).getBooleanOr("TotemDisabled",false)) continue;
+            if (CollectorBackpackData.read(backpack).getBooleanOr("TotemDisabled", false)) continue;
             boolean consumed = false;
             if (CollectorBackpackData.linked(backpack)) {
-                CollectorMemoryCoreBlockEntity memory = CollectorBackpackData.remoteCore(backpack, player.getServer());
+                CollectorMemoryCoreBlockEntity memory = CollectorBackpackData.accessibleCore(backpack, player);
                 if (memory == null) continue;
                 for (int i = 0; i < memory.types(); i++) {
                     if (!memory.view(i).is(Items.TOTEM_OF_UNDYING)) continue;
