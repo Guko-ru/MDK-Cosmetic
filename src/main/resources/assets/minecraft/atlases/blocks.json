@@ -1,0 +1,109 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:single",
+      "resource": "mdkcosmetic:item/archon_forged_gold",
+      "sprite": "mdkcosmetic:block/baked_items/archon_forged_gold"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "mdkcosmetic:item/charged_power_essence",
+      "sprite": "mdkcosmetic:block/baked_items/charged_power_essence"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "mdkcosmetic:item/collector_backpack_link_key",
+      "sprite": "mdkcosmetic:block/baked_items/collector_backpack_link_key"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "mdkcosmetic:item/collector_caged_soul",
+      "sprite": "mdkcosmetic:block/baked_items/collector_caged_soul"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "mdkcosmetic:item/collector_memory",
+      "sprite": "mdkcosmetic:block/baked_items/collector_memory"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "mdkcosmetic:item/collector_soul",
+      "sprite": "mdkcosmetic:block/baked_items/collector_soul"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "mdkcosmetic:item/power_essence",
+      "sprite": "mdkcosmetic:block/baked_items/power_essence"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "mdkcosmetic:item/relics/charged_power_essence",
+      "sprite": "mdkcosmetic:block/baked_items/relics/charged_power_essence"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "mdkcosmetic:item/relics/collector_backpack_link_key",
+      "sprite": "mdkcosmetic:block/baked_items/relics/collector_backpack_link_key"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "mdkcosmetic:item/relics/collector_memory",
+      "sprite": "mdkcosmetic:block/baked_items/relics/collector_memory"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "mdkcosmetic:item/relics/collector_soul",
+      "sprite": "mdkcosmetic:block/baked_items/relics/collector_soul"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "mdkcosmetic:item/relics/power_essence",
+      "sprite": "mdkcosmetic:block/baked_items/relics/power_essence"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "mdkcosmetic:item/relics/purified_collector_coin",
+      "sprite": "mdkcosmetic:block/baked_items/relics/purified_collector_coin"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "mdkcosmetic:item/swords/t1_blade",
+      "sprite": "mdkcosmetic:block/baked_items/swords/t1_blade"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "mdkcosmetic:item/swords/t1_hilt",
+      "sprite": "mdkcosmetic:block/baked_items/swords/t1_hilt"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "mdkcosmetic:item/swords/t2_blade",
+      "sprite": "mdkcosmetic:block/baked_items/swords/t2_blade"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "mdkcosmetic:item/swords/t2_hilt",
+      "sprite": "mdkcosmetic:block/baked_items/swords/t2_hilt"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "mdkcosmetic:item/swords/t3_blade",
+      "sprite": "mdkcosmetic:block/baked_items/swords/t3_blade"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "mdkcosmetic:item/swords/t3_hilt",
+      "sprite": "mdkcosmetic:block/baked_items/swords/t3_hilt"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "mdkcosmetic:item/swords/t4_blade",
+      "sprite": "mdkcosmetic:block/baked_items/swords/t4_blade"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "mdkcosmetic:item/swords/t4_hilt",
+      "sprite": "mdkcosmetic:block/baked_items/swords/t4_hilt"
+    }
+  ]
+}

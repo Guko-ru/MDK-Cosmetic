@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mdkcosmetic:item/essence_bucket_arctic_poppy"
+  }
+}

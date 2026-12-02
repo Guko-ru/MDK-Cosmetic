@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#c:is_overworld",
+  "features": "mdkcosmetic:geology/astral_beryl",
+  "step": "underground_ores"
+}

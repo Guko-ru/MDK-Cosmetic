@@ -1,6 +1,6 @@
 package com.mdk.cosmetic;
 
-import org.jetbrains.annotations.Nullable;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** The core of the 3x3x3 machine, responsible for persistent stress. */
-public final class CollectorSoulStorageBlock extends Block implements EntityBlock {
+public final class CollectorSoulStorageBlock extends Block implements EntityBlock, com.mdk.cosmetic.platform.ForgeLegacyRemoval {
     @Override public java.util.List<net.minecraft.world.item.ItemStack> getDrops(BlockState state,
             net.minecraft.world.level.storage.loot.LootParams.Builder params) {
         net.minecraft.world.item.ItemStack result=new net.minecraft.world.item.ItemStack(MDKCosmetic.COLLECTOR_SOUL_STORAGE_ITEM.get());
@@ -20,6 +20,8 @@ public final class CollectorSoulStorageBlock extends Block implements EntityBloc
             CollectorStorageItem.setStress(result,storage.getStress(),storage.everActivated());
         return java.util.List.of(result);
     }
+
+    @Override public void mdk$onRemoval(BlockState s,Level l,BlockPos p,BlockState next,boolean moving){if(!s.is(next.getBlock())&&!l.isClientSide())CollectorResonanceData.invalidateNearby(l,p);}
 
     public CollectorSoulStorageBlock(Properties properties) { super(properties); }
 

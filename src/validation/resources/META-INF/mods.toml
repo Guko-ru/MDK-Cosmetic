@@ -1,7 +1,0 @@
-modLoader="javafml"
-loaderVersion="[53,)"
-license="Test-only"
-[[mods]]
-modId="mdkcosmetic_validation"
-version="1.0.0"
-displayName="MDK local validation"

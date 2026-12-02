@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SHS",
+    "SFS",
+    "III"
+  ],
+  "key": {
+    "S": "mdkcosmetic:power_essence",
+    "H": "minecraft:hopper",
+    "F": "minecraft:rotten_flesh",
+    "I": "minecraft:iron_block"
+  },
+  "result": {
+    "id": "mdkcosmetic:collector_recycler",
+    "count": 1
+  }
+}
