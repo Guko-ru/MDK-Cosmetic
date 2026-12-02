@@ -12,7 +12,7 @@ public final class CollectorBackpackDeathVault {
     private CollectorBackpackDeathVault() {}
 
     public static void onDrops(LivingDropsEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || event.isCanceled()) return;
+        if (!(event.getEntity() instanceof ServerPlayer player) || false) return;
         List<ItemEntity> drops = new ArrayList<>(event.getDrops());
         if (drops.isEmpty()) return; // keepInventory: nothing to transfer, never duplicate.
         CollectorMemoryCoreBlockEntity target = null;
@@ -21,7 +21,7 @@ public final class CollectorBackpackDeathVault {
             if (!(bag.getItem() instanceof CollectorBackpackItem) || !CollectorBackpackData.linked(bag)) continue;
             if (!CollectorBackpackData.hasUpgradeItem(bag, MDKCosmetic.COLLECTOR_BACKPACK_DEATH_VAULT.get(), player.registryAccess())) continue;
             if (!CollectorBackpackData.deathVaultEnabled(bag)) continue;
-            target = CollectorBackpackData.remoteCore(bag, player.getServer());
+            target = CollectorBackpackData.accessibleCore(bag, player);
             if (target != null) break;
         }
         if (target == null) return;

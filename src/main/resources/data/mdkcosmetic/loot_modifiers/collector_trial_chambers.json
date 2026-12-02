@@ -1,5 +1,5 @@
 {
-  "type": "neoforge:add_table",
+  "type": "mdkcosmetic:add_chest_table",
   "conditions": [
     {
       "condition": "neoforge:loot_table_id",

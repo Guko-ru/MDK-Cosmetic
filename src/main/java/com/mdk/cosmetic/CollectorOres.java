@@ -36,7 +36,7 @@ public final class CollectorOres {
             return;
         }
 
-        if (!player.hasEffect(MDKCosmetic.PRODUCTIVITY_AURA.holder())) return;
+        if (!player.hasEffect(MDKCosmetic.PRODUCTIVITY_AURA)) return;
         for (var entity : event.getDrops()) {
             if (entity.getItem().is(MDKCosmetic.POWER_ESSENCE.get()))
                 entity.getItem().setCount(Math.min(64,entity.getItem().getCount()*2));

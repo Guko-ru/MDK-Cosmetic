@@ -3,11 +3,11 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.148'
 }
 
-version = '1.18.79'
+version = '1.20.42'
 group = 'com.mdk.cosmetic'
 
 base {
-    archivesName = 'MDK-Cosmetic-1.21.8-NeoForge'
+    archivesName = 'MDK-Cosmetic-1.21.8-NeoForge-21.8.57'
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
@@ -72,8 +72,9 @@ neoForge {
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
-// JEI does not publish an API for Minecraft 1.21.8; integration sources are retained.
 
 tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xmaxerrs','500'] }
 
 dependencies { compileOnly 'mezz.jei:jei-1.21.8-common-api:24.2.0.6'; compileOnly 'mezz.jei:jei-1.21.8-neoforge-api:24.2.0.6' }
+
+sourceSets.main.java.exclude('com/mdk/cosmetic/CollectorCreateCompat.java')

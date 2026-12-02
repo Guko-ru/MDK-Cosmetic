@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "ABC",
+    "DOE",
+    "FGH"
+  ],
+  "key": {
+    "A": "mdkcosmetic:element_hemalite",
+    "B": "mdkcosmetic:element_zephyrite",
+    "C": "mdkcosmetic:element_emberstone",
+    "D": "mdkcosmetic:element_sunamber",
+    "O": "minecraft:obsidian",
+    "E": "mdkcosmetic:element_windglass",
+    "F": "mdkcosmetic:element_mirestone",
+    "G": "mdkcosmetic:element_tidepearl",
+    "H": "mdkcosmetic:element_dune_glass"
+  },
+  "result": {
+    "id": "mdkcosmetic:collector_meteor_block",
+    "count": 1
+  }
+}

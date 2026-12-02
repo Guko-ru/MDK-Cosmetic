@@ -1,0 +1,26 @@
+{
+  "parent": "mdkcosmetic:expeditions/void_sight",
+  "display": {
+    "icon": {
+      "id": "mdkcosmetic:rune_t4"
+    },
+    "title": {
+      "translate": "advancements.mdkcosmetic.expeditions.arena_victory.title"
+    },
+    "description": {
+      "translate": "advancements.mdkcosmetic.expeditions.arena_victory.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 100
+  }
+}

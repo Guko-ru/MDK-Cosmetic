@@ -29,12 +29,14 @@ public final class CollectorMemoryCoreItem extends BlockItem {
         var pos=ctx.getClickedPos();
         InteractionResult result=super.place(ctx);
         if(result.consumesAction() && !ctx.getLevel().isClientSide()
-                && ctx.getLevel().getBlockEntity(pos) instanceof CollectorMemoryCoreBlockEntity core)
+                && ctx.getLevel().getBlockEntity(pos) instanceof CollectorMemoryCoreBlockEntity core) {
             core.importMemory(stored,ctx.getLevel().registryAccess());
+            if (ctx.getPlayer()!=null) core.access().placedBy(ctx.getPlayer());
+        }
         return result;
     }
-    @Override public void appendHoverText(ItemStack stack,Item.TooltipContext context,net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltip,TooltipFlag flag) {
-        super.appendHoverText(stack,context,display,tooltip,flag);
+    @Override public void appendHoverText(ItemStack stack,Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<net.minecraft.network.chat.Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, display, tooltip, flag);
         CustomData data=stack.get(DataComponents.CUSTOM_DATA);
         if(data!=null) {
             var tag=data.copyTag().getCompoundOrEmpty("MDKMemory");

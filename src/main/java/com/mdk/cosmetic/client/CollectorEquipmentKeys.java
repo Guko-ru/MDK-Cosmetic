@@ -9,22 +9,47 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
-/** Two configurable native key mappings. B is valid only with an equipped backpack. */
+/** Two configurable native key mappings. The backpack shortcut requires an equipped backpack. */
 public final class CollectorEquipmentKeys {
     private static final String CATEGORY = "key.categories.mdkcosmetic";
     public static final KeyMapping EQUIPMENT = new KeyMapping("key.mdkcosmetic.equipment",
-            InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_V,CATEGORY);
+            InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_C,CATEGORY);
     public static final KeyMapping BACKPACK = new KeyMapping("key.mdkcosmetic.equipped_backpack",
-            InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_B,CATEGORY);
+            InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_V,CATEGORY);
+    public static final KeyMapping SWORD_WHEEL = new KeyMapping("key.mdkcosmetic.sword_wheel",
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, CATEGORY);
+    private static boolean upgraded, equipmentHeld, backpackHeld;
     private CollectorEquipmentKeys() {}
+    private static void upgradePreviousDefault(Minecraft mc){
+        if(upgraded)return;upgraded=true;
+        var marker=mc.gameDirectory.toPath().resolve("config/mdkcosmetic-keymap-v2.properties");
+        if(java.nio.file.Files.exists(marker))return;
+        try{
+            String previous=EQUIPMENT.saveString();
+            // Migrate only the previous unmodified V binding. Keep other custom bindings and modifiers.
+            if(EQUIPMENT.matches(GLFW.GLFW_KEY_V,0)&&EQUIPMENT.getKeyModifier()==net.neoforged.neoforge.client.settings.KeyModifier.NONE){
+                EQUIPMENT.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_C));KeyMapping.resetMapping();mc.options.save();
+            }
+            java.nio.file.Files.createDirectories(marker.getParent());
+            java.nio.file.Files.writeString(marker,"equipment_default=c\nprevious_binding="+previous+"\n");
+        }catch(java.io.IOException error){org.slf4j.LoggerFactory.getLogger("mdkcosmetic").warn("Unable to record equipment key upgrade",error);}
+    }
     public static void register(RegisterKeyMappingsEvent event) {
         event.register(EQUIPMENT);
         event.register(BACKPACK);
+        event.register(SWORD_WHEEL);
     }
     public static void onTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.screen != null) return;
-        while (EQUIPMENT.consumeClick()) net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new CollectorEquipmentActionPayload(0));
-        while (BACKPACK.consumeClick()) net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new CollectorEquipmentActionPayload(1));
+        upgradePreviousDefault(mc);
+        boolean equipment=EQUIPMENT.isDown(), backpack=BACKPACK.isDown();
+        boolean clicked=EQUIPMENT.consumeClick(), bagClicked=BACKPACK.consumeClick();
+        boolean openEquipment=(equipment||clicked)&&!equipmentHeld, openBackpack=(backpack||bagClicked)&&!backpackHeld;
+        equipmentHeld=equipment;backpackHeld=backpack;
+        while(EQUIPMENT.consumeClick()) {}
+        while(BACKPACK.consumeClick()) {}
+        if (mc.player == null || mc.screen != null || !mc.isWindowActive()) return;
+        if (openEquipment) net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new CollectorEquipmentActionPayload(0));
+        if (openBackpack) net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new CollectorEquipmentActionPayload(1));
     }
 }

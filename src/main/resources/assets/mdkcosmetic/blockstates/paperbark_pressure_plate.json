@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "mdkcosmetic:block/paperbark_pressure_plate"
+    },
+    "powered=true": {
+      "model": "mdkcosmetic:block/paperbark_pressure_plate_down"
+    }
+  }
+}

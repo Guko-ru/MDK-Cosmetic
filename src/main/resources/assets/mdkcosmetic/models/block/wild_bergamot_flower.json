@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "mdkcosmetic:block/wild_bergamot_flower"
+  },
+  "render_type": "minecraft:cutout"
+}

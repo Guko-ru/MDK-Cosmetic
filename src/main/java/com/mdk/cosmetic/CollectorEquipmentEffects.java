@@ -22,67 +22,77 @@ public final class CollectorEquipmentEffects {
 
     public static void onTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        int skin=CollectorBackpackSkins.resolve(player,CollectorBackpackSkins.selected(player));
+        if(player.tickCount%10==0&&skin!=CollectorEquipmentData.get(player,"LastBackpackSkin")){CollectorEquipmentData.set(player,"LastBackpackSkin",skin);CollectorEquipmentData.syncVisual(player);}
         if (player.tickCount % 60 == 0) CollectorEquipmentData.syncVisual(player);
-        boolean helmet = player.getItemBySlot(EquipmentSlot.HEAD).is(MDKCosmetic.COLLECTOR_HELMET.get());
-        boolean chest = player.getItemBySlot(EquipmentSlot.CHEST).is(MDKCosmetic.COLLECTOR_CHESTPLATE.get());
-        boolean pants = player.getItemBySlot(EquipmentSlot.LEGS).is(MDKCosmetic.COLLECTOR_LEGGINGS.get());
-
-        if (player.tickCount % 20 == 0) {
-            boolean nv = helmet && CollectorEquipmentData.flag(player,"NightVision");
-            if (nv) {
+        CollectorArmorFuel.tick(player);
+        ShardGuardEffects.update(player);
+        ArchonEffects.update(player);
+        CinderEffects.update(player);
+        boolean nightVision = CollectorArmorTiers.equipped(player,EquipmentSlot.HEAD)
+                && CollectorArmorFuel.powered(player,EquipmentSlot.HEAD)
+                && CollectorEquipmentData.flag(player,ArchonEffects.wears(player,EquipmentSlot.HEAD)
+                        ? ArchonEffects.setting(player,"NightVision") : "NightVision");
+        if (nightVision) {
+            var current = player.getEffect(MobEffects.NIGHT_VISION);
+            if (current == null || current.getDuration() < 220 && armorPotion(current)
+                    && player.tickCount % 20 == 0) {
                 player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION,240,0,false,false,false));
                 CollectorEquipmentData.flag(player,"NVApplied",true);
-            } else if (CollectorEquipmentData.flag(player,"NVApplied")) {
-                player.removeEffect(MobEffects.NIGHT_VISION);
-                CollectorEquipmentData.flag(player,"NVApplied",false);
             }
-            var move = player.getAttribute(Attributes.MOVEMENT_SPEED);
-            if (move != null) {
-                move.removeModifier(SPEED_ID);
-                if (pants) {
-                    int setting = Math.clamp(CollectorEquipmentData.get(player,"Speed"),0,10);
-                    if (setting > 0) move.addTransientModifier(new AttributeModifier(SPEED_ID,setting/10.0D,
-                            AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-                }
+        } else if (CollectorEquipmentData.flag(player,"NVApplied")) {
+            var current = player.getEffect(MobEffects.NIGHT_VISION);
+            if (armorPotion(current)) player.removeEffect(MobEffects.NIGHT_VISION);
+            CollectorEquipmentData.flag(player,"NVApplied",false);
+        }
+        var movement = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (movement != null) {
+            int tier = CollectorArmorTiers.tier(player,EquipmentSlot.LEGS);
+            double speed = CollectorArmorFuel.powered(player,tier) ? switch (tier) {
+                case 1 -> CollectorEquipmentData.t1Speed(player) / 50.0;
+                case 2 -> Math.clamp(CollectorEquipmentData.get(player,"Speed"),0,10) / 10.0;
+                default -> ArchonEffects.value(player,"Speed",ArchonEffects.maxSpeed(player,EquipmentSlot.LEGS)) / 10.0;
+            } : 0;
+            var old = movement.getModifier(SPEED_ID);
+            if (old != null && old.amount() != speed) movement.removeModifier(SPEED_ID);
+            if (speed > 0 && !movement.hasModifier(SPEED_ID)) movement.addTransientModifier(
+                    new AttributeModifier(SPEED_ID,speed,AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+        boolean advanced = ArchonEffects.wears(player,EquipmentSlot.CHEST);
+        boolean powered = CollectorArmorFuel.powered(player,EquipmentSlot.CHEST);
+        float flyingSpeed = .05F*(advanced && powered
+                ? 1+ArchonEffects.value(player,"FlightSpeed",ArchonEffects.maxSpeed(player,EquipmentSlot.CHEST))/10F : 1);
+        var abilities = player.getAbilities();
+        boolean changed = Math.abs(abilities.getFlyingSpeed()-flyingSpeed)>1e-6;
+        if (changed) abilities.setFlyingSpeed(flyingSpeed);
+        if (!player.isCreative() && !player.isSpectator()) {
+            boolean allowed = powered && CollectorArmorTiers.equipped(player,EquipmentSlot.CHEST)
+                    && CollectorEquipmentData.flag(player,advanced?ArchonEffects.setting(player,"Flight"):"Flight");
+            if (abilities.mayfly != allowed) {
+                abilities.mayfly = allowed;
+                if (!allowed) abilities.flying = false;
+                changed = true;
             }
         }
-        if (player.isCreative() || player.isSpectator()) return;
-        boolean requested = chest && CollectorEquipmentData.flag(player,"Flight");
-        int remaining = CollectorEquipmentData.get(player,"FlightRemaining");
-        CollectorEquipmentMenu menu = player.containerMenu instanceof CollectorEquipmentMenu open ? open : null;
-        ItemStack fuel = menu == null ? CollectorEquipmentData.fuel(player) : menu.fuelStack();
-        boolean allowed = requested && (remaining>0 || !fuel.isEmpty());
-        if (player.getAbilities().mayfly != allowed) {
-            player.getAbilities().mayfly = allowed;
-            if (!allowed) player.getAbilities().flying = false;
-            player.onUpdateAbilities();
-        }
-        if (allowed && player.getAbilities().flying) {
-            if (remaining<=0) {
-                if (fuel.isEmpty()) return;
-                if (menu != null) {
-                    if (!menu.consumeFuel()) return;
-                } else {
-                    fuel.shrink(1);
-                    CollectorEquipmentData.setFuel(player,fuel);
-                }
-                remaining = 3600;
-            }
-            remaining--;
-            CollectorEquipmentData.set(player,"FlightRemaining",remaining);
-        }
+        if (changed) player.onUpdateAbilities();
+    }
+
+    static boolean armorPotion(MobEffectInstance effect) {
+        return effect != null && !effect.isInfiniteDuration() && effect.getDuration() <= 240
+                && effect.getAmplifier() == 0 && !effect.isVisible() && !effect.showIcon();
     }
 
     public static void onFall(LivingFallEvent event) {
         if (event.getEntity() instanceof ServerPlayer player
-                && player.getItemBySlot(EquipmentSlot.FEET).is(MDKCosmetic.COLLECTOR_BOOTS.get())
-                && CollectorEquipmentData.flag(player,"NoFall")) event.setCanceled(true);
+                && CollectorArmorTiers.equipped(player,EquipmentSlot.FEET)
+                && CollectorArmorFuel.powered(player,EquipmentSlot.FEET)
+                && CollectorEquipmentData.flag(player,ArchonEffects.wears(player,EquipmentSlot.FEET)?ArchonEffects.setting(player,"NoFall"):"NoFall")) event.setCanceled(true);
     }
 
     /** Equipment is dropped with other drops, so existing death-insurance can transfer all at once. */
     public static void onDrops(LivingDropsEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || event.isCanceled()) return;
-        if (((net.minecraft.server.level.ServerLevel)player.level()).getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) return;
+        if (player.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) return;
         ItemStack backpack = CollectorEquipmentData.backpack(player);
         if (backpack.isEmpty()) return;
         event.getDrops().add(new ItemEntity(player.level(), player.getX(),player.getY()+0.4D,player.getZ(),backpack.copy()));
