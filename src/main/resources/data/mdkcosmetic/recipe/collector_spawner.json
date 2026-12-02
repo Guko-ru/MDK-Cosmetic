@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    "SMS",
+    " S "
+  ],
+  "key": {
+    "S": "minecraft:spawner",
+    "M": "mdkcosmetic:power_essence"
+  },
+  "result": {
+    "id": "mdkcosmetic:collector_spawner"
+  }
+}

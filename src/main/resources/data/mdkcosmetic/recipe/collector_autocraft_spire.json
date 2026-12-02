@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NNN",
+    "NCN",
+    "NNN"
+  ],
+  "key": {
+    "N": "minecraft:netherite_ingot",
+    "C": "mdkcosmetic:purified_collector_coin"
+  },
+  "result": {
+    "id": "mdkcosmetic:collector_autocraft_spire",
+    "count": 1
+  }
+}

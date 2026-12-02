@@ -74,7 +74,7 @@ public final class CollectorHeartEntity extends Guardian {
                 }
                 for (Player p : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(30),
                         p -> p.isAlive() && !p.isSpectator() && p.distanceToSqr(this) <= 900)) {
-                    p.hurt(damageSources().magic(), 2.0f); // 1 heart per second
+                    p.hurtOrSimulate(damageSources().magic(), 2.0f); // 1 heart per second
                 }
             }
             dischargeTicks--;
@@ -110,7 +110,7 @@ public final class CollectorHeartEntity extends Guardian {
             level.playSound(null, blockPosition(), SoundEvents.GUARDIAN_ATTACK, SoundSource.HOSTILE, 1.5f, 0.65f);
             for (Player p : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(2),
                     p -> p.isAlive() && !p.isSpectator() && p.distanceToSqr(this) <= 4)) {
-                p.hurt(damageSources().mobAttack(this), 8.0f);
+                p.hurtOrSimulate(damageSources().mobAttack(this), 8.0f);
                 Vec3 away = p.position().subtract(position()).normalize().scale(1.35);
                 p.push(away.x, 0.45, away.z);
             }
@@ -145,7 +145,7 @@ public final class CollectorHeartEntity extends Guardian {
     @Override public void die(DamageSource source) {
         if (!level().isClientSide() && !decoy && !droppedKey && getHealth() <= 0) {
             droppedKey = true;
-            com.mdk.cosmetic.platform.EntityDrops.spawn(this,new ItemStack(MDKCosmetic.COLLECTOR_MEMORY.get()));
+            com.mdk.cosmetic.platform.EntityDrops.spawn(this, new ItemStack(MDKCosmetic.COLLECTOR_MEMORY.get()));
         }
         super.die(source);
     }

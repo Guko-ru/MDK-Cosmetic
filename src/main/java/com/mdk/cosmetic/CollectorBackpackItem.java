@@ -6,7 +6,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -24,12 +23,13 @@ public final class CollectorBackpackItem extends Item {
     @Override public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
-        if (level.isClientSide()) return InteractionResult.SUCCESS;
+        if (level.isClientSide()) return (true ? InteractionResult.SUCCESS : InteractionResult.CONSUME);
         if (!(player instanceof ServerPlayer server)) return InteractionResult.FAIL;
-        if (CollectorBackpackData.linked(stack) && CollectorBackpackData.remoteCore(stack, server.getServer()) == null) {
+        if (CollectorBackpackData.linked(stack) && CollectorBackpackData.accessibleCore(stack, server) == null) {
             server.sendSystemMessage(Component.translatable("message.mdkcosmetic.backpack_memory_unavailable"));
             return InteractionResult.FAIL;
         }
+        if(CollectorBackpackData.linked(stack)){var core=CollectorBackpackData.accessibleCore(stack, server);if(core!=null&&!core.resonance().linked())core.resonance().bind(server);}
         server.openMenu(new SimpleMenuProvider((id, inventory, p) -> new CollectorBackpackMenu(id, inventory),
                 Component.translatable(CollectorBackpackData.linked(stack)
                         ? "menu.mdkcosmetic.collector_memory_terminal"
@@ -56,14 +56,15 @@ public final class CollectorBackpackItem extends Item {
             player.displayClientMessage(Component.translatable("message.mdkcosmetic.backpack_memory_not_ready"), true);
             return InteractionResult.FAIL;
         }
+        if (!core.access().permits(player, CollectorMemoryAccess.STORAGE)) { CollectorMemoryAccess.denied(player); return InteractionResult.FAIL; }
         List<ItemStack> stored = CollectorBackpackData.items(backpack, level.registryAccess());
         if (!core.depositBatch(stored)) {
             player.displayClientMessage(Component.translatable("message.mdkcosmetic.backpack_memory_full"), true);
             return InteractionResult.FAIL;
         }
         CollectorBackpackData.link(backpack, core, level);
+        core.resonance().bind(player);
         if (player instanceof ServerPlayer serverPlayer) CollectorAdvancementEvents.onBackpackLink(serverPlayer);
-        if (!player.getAbilities().instabuild) key.shrink(1);
         player.displayClientMessage(Component.translatable("message.mdkcosmetic.backpack_linked"), true);
         return InteractionResult.SUCCESS;
     }

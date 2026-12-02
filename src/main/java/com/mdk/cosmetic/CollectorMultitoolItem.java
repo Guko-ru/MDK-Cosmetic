@@ -18,6 +18,14 @@ public final class CollectorMultitoolItem extends Item {
 
 
 
+    @Override
+    public void appendHoverText(net.minecraft.world.item.ItemStack stack, TooltipContext context,
+                                List<net.minecraft.network.chat.Component> lines, net.minecraft.world.item.TooltipFlag flag) {
+        super.appendHoverText(stack, context, lines, flag);
+        int size = MultitoolExcavation.selectedSize(stack);
+        lines.add(MultitoolGeology.label("tip", size, size).copy().withStyle(net.minecraft.ChatFormatting.GRAY));
+    }
+
     public static Tool createToolComponent() {
         return new Tool(List.of(
             new Tool.Rule(BuiltInRegistries.acquireBootstrapRegistrationLookup(BuiltInRegistries.BLOCK).getOrThrow(BlockTags.INCORRECT_FOR_NETHERITE_TOOL), Optional.empty(), Optional.of(false)),

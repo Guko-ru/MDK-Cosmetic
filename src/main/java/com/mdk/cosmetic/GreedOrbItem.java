@@ -29,14 +29,17 @@ public final class GreedOrbItem extends Item {
         player.startUsingItem(hand);
         return InteractionResult.CONSUME;
     }
+    static void applyGreed(LivingEntity consumer,int duration) {
+            consumer.addEffect(new MobEffectInstance(MobEffects.REGENERATION, duration, 1));
+            consumer.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, duration, 1));
+            consumer.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, duration, 1));
+            consumer.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, duration, 1));
+            consumer.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, duration, 1));
+            consumer.addEffect(new MobEffectInstance(MDKCosmetic.GREED_AURA, duration, 0, false, false, true));
+    }
     @Override public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity consumer) {
         if (!level.isClientSide()) {
-            consumer.addEffect(new MobEffectInstance(MobEffects.REGENERATION, DURATION, 1));
-            consumer.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, DURATION, 1));
-            consumer.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, DURATION, 1));
-            consumer.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, DURATION, 1));
-            consumer.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, DURATION, 1));
-            consumer.addEffect(new MobEffectInstance(MDKCosmetic.GREED_AURA.holder(), DURATION, 0, false, false, true));
+            applyGreed(consumer,DURATION);
             level.playSound(null,consumer.blockPosition(),SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.PLAYERS,1F,0.75F);
             if (!(consumer instanceof Player player) || !player.getAbilities().instabuild) stack.shrink(1);
         }

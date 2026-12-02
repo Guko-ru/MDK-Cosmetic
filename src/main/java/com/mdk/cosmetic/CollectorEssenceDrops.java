@@ -32,6 +32,8 @@ public final class CollectorEssenceDrops {
     public static void onDrops(LivingDropsEvent event) {
         LivingEntity victim = event.getEntity();
         if (victim.level().isClientSide()) return;
+        if (victim instanceof com.mdk.cosmetic.progression.AshSoldier
+                || victim.getType() == com.mdk.cosmetic.progression.EncounterActors.ASH_COLOSSUS.get()) return;
         Entity attacker = event.getSource().getEntity();
         if (!(attacker instanceof LivingEntity holder) || attacker == victim) return;
         ItemStack weapon = event.getSource().getDirectEntity() instanceof ThrownTrident trident
@@ -41,17 +43,22 @@ public final class CollectorEssenceDrops {
                 .getOrThrow(COLLECTOR);
         if (EnchantmentHelper.getItemEnchantmentLevel(enchantment, weapon) <= 0) return;
 
-        int count = 1;
+        if (victim instanceof com.mdk.cosmetic.city.CityHumanoid guard && guard.assignedCity()
+                || victim instanceof com.mdk.cosmetic.endcity.ArchonCitizen citizen && citizen.city()!=null
+                || victim.getPersistentData().getBoolean("CityRuneVictory")) return;
+        boolean sentinel = victim instanceof com.mdk.cosmetic.city.CityHumanoid city && !city.isCityBoss();
+        int count = sentinel ? 2 : 1;
         double chance;
-        if (victim instanceof WitherBoss || victim instanceof EnderDragon) { chance = 1.0; count = 4; }
+        if (sentinel) chance = 1.0;
+        else if (victim instanceof WitherBoss || victim instanceof EnderDragon) { chance = 1.0; count = 4; }
         else if (victim instanceof ElderGuardian || victim instanceof Ravager || victim instanceof Evoker
                 || victim instanceof Vindicator || victim instanceof PiglinBrute) chance = 0.65;
         else if (victim instanceof Monster) chance = 0.35;
         else chance = 0.10;
         if (victim.getRandom().nextDouble() >= chance) return;
         // Greed affects only shards dropped by this enchantment, not normal mob loot.
-        if (holder instanceof net.minecraft.world.entity.player.Player player
-                && player.hasEffect(MDKCosmetic.GREED_AURA.holder())) count *= 2;
+        if (!sentinel && holder instanceof net.minecraft.world.entity.player.Player player
+                && player.hasEffect(MDKCosmetic.GREED_AURA)) count *= 2;
         event.getDrops().add(new ItemEntity(victim.level(), victim.getX(), victim.getY()+0.20, victim.getZ(),
                 new ItemStack(MDKCosmetic.POWER_ESSENCE.get(), count)));
         if (victim.level() instanceof ServerLevel server) {

@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#mdkcosmetic:botany/marsh_marigold_flower",
+  "features": "mdkcosmetic:marsh_marigold_flower",
+  "step": "vegetal_decoration"
+}

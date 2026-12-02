@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CPC",
+    "ALA",
+    "CSC"
+  ],
+  "key": {
+    "C": "mdkcosmetic:collector_geology_casing",
+    "P": "minecraft:piston",
+    "A": "minecraft:amethyst_shard",
+    "L": "minecraft:lava_bucket",
+    "S": "mdkcosmetic:power_essence"
+  },
+  "result": {
+    "id": "mdkcosmetic:collector_geology_generator",
+    "count": 1
+  }
+}

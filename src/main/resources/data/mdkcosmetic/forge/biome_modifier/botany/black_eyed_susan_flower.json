@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#mdkcosmetic:botany/black_eyed_susan_flower",
+  "features": "mdkcosmetic:black_eyed_susan_flower",
+  "step": "vegetal_decoration"
+}

@@ -8,7 +8,7 @@
   ],
   "key": {
     "S": "mdkcosmetic:power_essence",
-    "C": "mdkcosmetic:charged_power_essence"
+    "C": "minecraft:amethyst_shard"
   },
   "result": {
     "id": "mdkcosmetic:collector_casing",

@@ -8,7 +8,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -35,7 +34,7 @@ public final class CollectorLinkBlock extends HorizontalDirectionalBlock impleme
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
     public static final MapCodec<CollectorLinkBlock> CODEC = simpleCodec(CollectorLinkBlock::new);
     private static final DustParticleOptions PURPLE_SPARK =
-            new DustParticleOptions(net.minecraft.util.ARGB.colorFromFloat(1F,0.70F, 0.35F, 0.98F), 0.85F);
+            new DustParticleOptions(net.minecraft.util.ARGB.colorFromFloat(1, 0.70F, 0.35F, 0.98F), 0.85F);
 
     public CollectorLinkBlock(Properties properties) {
         super(properties);
@@ -70,8 +69,9 @@ public final class CollectorLinkBlock extends HorizontalDirectionalBlock impleme
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos,
             BlockState newState, boolean movedByPiston) {
-        if (!state.is(newState.getBlock()) && !level.isClientSide()) {
+        if (!state.is(newState.getBlock()) && !level.isClientSide() && !CollectorShip.moving()) {
             CollectorSoulStorageBlockEntity.disassembleNear(level, pos);
+            CollectorResonanceData.invalidateNearby(level,pos);
             if (level.getBlockEntity(pos) instanceof CollectorLinkBlockEntity link) link.dropInputs();
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
@@ -86,7 +86,8 @@ public final class CollectorLinkBlock extends HorizontalDirectionalBlock impleme
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state,
             BlockEntityType<T> type) {
-        if (level.isClientSide() || type != MDKCosmetic.COLLECTOR_LINK_BE.get()) return null;
+        if (type != MDKCosmetic.COLLECTOR_LINK_BE.get()) return null;
+        if(level.isClientSide())return (world,pos,current,entity)->{if(entity instanceof CollectorLinkBlockEntity link)CollectorLinkBlockEntity.clientTick(link);};
         return (world, pos, currentState, entity) -> {
             if (entity instanceof CollectorLinkBlockEntity link)
                 CollectorLinkBlockEntity.serverTick(world, pos, currentState, link);
@@ -118,13 +119,5 @@ public final class CollectorLinkBlock extends HorizontalDirectionalBlock impleme
         }
     }
 
-    @Override
-    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        if (!state.getValue(ACTIVE) || random.nextInt(3) != 0) return;
-        level.addParticle(PURPLE_SPARK, pos.getX()+0.20+random.nextDouble()*0.6,
-                pos.getY()+0.3+random.nextDouble()*0.5,
-                pos.getZ()+0.20+random.nextDouble()*0.6,
-                (random.nextDouble()-0.5)*0.015, 0.012,
-                (random.nextDouble()-0.5)*0.015);
-    }
+    @Override public void animateTick(BlockState state,Level level,BlockPos pos,RandomSource random) { }
 }

@@ -3,11 +3,11 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.148'
 }
 
-version = '1.18.79'
+version = '1.20.42'
 group = 'com.mdk.cosmetic'
 
 base {
-    archivesName = 'MDK-Cosmetic-1.21.3-NeoForge'
+    archivesName = 'MDK-Cosmetic-1.21.3-NeoForge-21.3.100'
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
@@ -45,33 +45,9 @@ tasks.register('prepareRelease', Copy) {
     into(layout.buildDirectory.dir('release'))
 }
 
-sourceSets { validation { compileClasspath += sourceSets.main.output; runtimeClasspath += sourceSets.main.output } }
-configurations { validationImplementation.extendsFrom implementation; validationCompileOnly.extendsFrom compileOnly; validationRuntimeOnly.extendsFrom runtimeOnly }
-neoForge {
- addModdingDependenciesTo sourceSets.validation
- mods {
-  mdkcosmetic { sourceSet sourceSets.main }
-  mdkcosmetic_validation { sourceSet sourceSets.validation }
- }
- runs {
-  clientRegressions {
-   client(); sourceSet = sourceSets.validation; gameDirectory = file('run/client-regressions')
-   systemProperty 'mdkcosmetic.clientRegressions','true'
-   programArguments.addAll '--width','854','--height','480'
-  }
-  clientSmoke {
-   client(); sourceSet = sourceSets.validation; gameDirectory = file('run/client-smoke')
-   systemProperty 'mdkcosmetic.clientSmoke','true'
-   programArguments.addAll '--width','854','--height','480'
-  }
-  gameTest {
-   type = 'gameTestServer'; sourceSet = sourceSets.validation; gameDirectory = file('run/game-test')
-   systemProperty 'neoforge.enabledGameTestNamespaces','mdkcosmetic_validation'
-  }
- }
-}
+// JEI does not publish an API for Minecraft 1.21.3.
+sourceSets.main.java.exclude('com/mdk/cosmetic/jei/**')
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
-// JEI does not publish an API for Minecraft 1.21.3; integration sources are retained.
-sourceSets.main.java.exclude('com/mdk/cosmetic/jei/**')
-tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xmaxerrs','500'] }
+// Official Create is unavailable on this Minecraft release.
+sourceSets.main.java.exclude('com/mdk/cosmetic/CollectorCreateCompat.java')

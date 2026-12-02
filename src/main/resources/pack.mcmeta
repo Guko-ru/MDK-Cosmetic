@@ -1,0 +1,10 @@
+{
+  "pack": {
+    "pack_format": 57,
+    "supported_formats": [
+      42,
+      57
+    ],
+    "description": "MDK Cosmetic resources"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#mdkcosmetic:botany/water_lotus_flower",
+  "features": "mdkcosmetic:water_lotus_flower",
+  "step": "vegetal_decoration"
+}

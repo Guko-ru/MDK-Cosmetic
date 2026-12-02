@@ -20,7 +20,7 @@ public final class CollectorSoulModel extends EntityModel<net.minecraft.client.r
             ResourceLocation.fromNamespaceAndPath("mdkcosmetic","collector_soul"),"main");
     private final ModelPart root,core,ring,orbit;
     public CollectorSoulModel(ModelPart root) {
-        super(root,RenderType::entityTranslucentEmissive);
+        super(root, RenderType::entityTranslucentEmissive);
         this.root=root;
         this.core=root.getChild("core");
         this.ring=root.getChild("ring");

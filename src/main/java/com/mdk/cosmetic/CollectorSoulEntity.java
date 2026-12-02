@@ -38,7 +38,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.SculkShriekerBlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
+import javax.annotation.Nullable;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -105,8 +105,6 @@ public final class CollectorSoulEntity extends PathfinderMob {
     @Override protected void registerGoals() {
         // Bat-like drift is controlled by custom server tick, not vanilla ground pathing.
     }
-
-
 
     /** No body-to-body push contact that could make a Warden suspicious. */
     @Override public boolean isPushable() { return false; }
@@ -292,7 +290,7 @@ public final class CollectorSoulEntity extends PathfinderMob {
 
     /** Throw a real splash poison potion, complete with vanilla bottle trajectory and impact. */
     private void throwPoison(ServerLevel level,ServerPlayer target) {
-        ThrownPotion potion=new ThrownPotion(level,this, PotionContents.createItemStack(Items.SPLASH_POTION,Potions.POISON));
+        ThrownPotion potion=new ThrownPotion(level, this, new ItemStack(Items.SPLASH_POTION));
         potion.setItem(PotionContents.createItemStack(Items.SPLASH_POTION,Potions.POISON));
         potion.setPos(getX(),getY()+0.55,getZ());
         Vec3 aim=target.position().add(0.0,1.0,0.0).subtract(potion.position());
@@ -314,7 +312,7 @@ public final class CollectorSoulEntity extends PathfinderMob {
         }
         level.playSound(null,blockPosition(),SoundEvents.WARDEN_SONIC_BOOM,
                 SoundSource.HOSTILE,2.0F,1.02F);
-        target.hurt(level.damageSources().sonicBoom(this),10.0F); // 5 hearts base damage
+        target.hurtOrSimulate(level.damageSources().sonicBoom(this),10.0F); // 5 hearts base damage
         Vec3 push=delta.normalize().scale(1.2);
         target.push(push.x,0.25,push.z);
         target.hurtMarked=true;
@@ -328,18 +326,18 @@ public final class CollectorSoulEntity extends PathfinderMob {
             bolt.setVisualOnly(true);
             level.addFreshEntity(bolt);
         }
-        target.hurt(level.damageSources().magic(),10.0F);
+        target.hurtOrSimulate(level.damageSources().magic(),10.0F);
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK,target.getX(),target.getY()+1.0,
                 target.getZ(),45,0.8,1.1,0.8,0.20);
     }
 
     /** Every successful hit opens a visible radial wave (not a passive periodic aura). */
-    @Override public boolean hurtServer(ServerLevel damageLevel,DamageSource source,float amount) {
+    @Override public boolean hurtServer(net.minecraft.server.level.ServerLevel serverWorld, DamageSource source,float amount) {
         // The Warden must never damage the soul, including sonic boom attacks.
         // Keep all other damage sources intact so players can still hunt it.
         if (source.getEntity() instanceof Warden
                 || source.getDirectEntity() instanceof Warden) return false;
-        boolean damaged=super.hurtServer(damageLevel,source,amount);
+        boolean damaged=super.hurtServer(serverWorld, source,amount);
         if (damaged && this.level() instanceof ServerLevel level) {
             sayInjuryLine(level);
         }

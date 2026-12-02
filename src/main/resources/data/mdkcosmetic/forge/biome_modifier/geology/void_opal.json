@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#c:is_end",
+  "features": "mdkcosmetic:geology/void_opal",
+  "step": "underground_ores"
+}

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "#"
+  ],
+  "key": {
+    "#": "mdkcosmetic:orange_mystery_block"
+  },
+  "result": {
+    "id": "mdkcosmetic:orange_mystery_button",
+    "count": 1
+  }
+}

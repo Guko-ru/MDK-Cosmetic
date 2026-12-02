@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    "#mdkcosmetic:silver_fir_logs"
+  ],
+  "result": {
+    "count": 4,
+    "id": "mdkcosmetic:silver_fir_planks"
+  }
+}

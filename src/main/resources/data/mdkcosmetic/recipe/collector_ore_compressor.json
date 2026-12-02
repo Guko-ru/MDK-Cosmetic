@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CPC",
+    "IFI",
+    "CSC"
+  ],
+  "key": {
+    "C": "mdkcosmetic:collector_geology_casing",
+    "P": "minecraft:sticky_piston",
+    "I": "minecraft:copper_block",
+    "F": "minecraft:blast_furnace",
+    "S": "mdkcosmetic:power_essence"
+  },
+  "result": {
+    "id": "mdkcosmetic:collector_ore_compressor",
+    "count": 1
+  }
+}
