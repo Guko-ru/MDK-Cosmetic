@@ -1,0 +1,14 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:directory",
+      "source": "item/swords",
+      "prefix": "item/swords/"
+    },
+    {
+      "type": "minecraft:directory",
+      "source": "item/relics",
+      "prefix": "item/relics/"
+    }
+  ]
+}

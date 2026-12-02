@@ -2,26 +2,23 @@
   "loader": "NeoForge",
   "minecraft": "1.21.5",
   "loader_build": "21.5.101",
-  "mod_version": "1.18.79",
+  "version": "1.20.42",
   "java": 21,
-  "artifact": "MDK-Cosmetic-1.21.5-NeoForge-1.18.79.jar",
-  "sha256": "472b1d04539eb9041eb12eb2b440931b907d48ce7e8cf1349e4483d2c3dbb8a2",
-  "fabric_api": null,
+  "file": "MDK-Cosmetic-1.21.5-NeoForge-21.5.101-1.20.42.jar",
+  "sha256": "300ad23356bb7378009e0c39062a51b91a81f279a410e7f64571a7d470a79bab",
+  "source_archive": "MDK-Cosmetic-1.21.5-NeoForge-21.5.101-1.20.42-source.zip",
+  "source_sha256": "fbd6dd88ee173d4910f8303d3d8c425f9dc30282a2a2484a04ab66f12aa51fd8",
+  "status": "verified",
   "validation": {
-    "required_game_tests_passed": 9,
-    "client_item_models_checked": 1208,
-    "native_slot_hits": true,
-    "machine_tiers": [
-      1,
-      2
-    ],
-    "gui_configurations": 4,
-    "creative_tabs": true,
-    "boss_phases": "black first phase with black effects; opponent skin and equipment in second phase",
-    "fabric_class_references": 0,
-    "native_armor_render": "3 equipped actors, custom hats, dye, glint and diamond trim, visually verified",
-    "native_non_dyeable_layer_tints": true,
-    "custom_hats_without_vanilla_helmet_cube": true
-  },
-  "license": "MDK Cosmetic Non-Commercial License 1.1"
+    "required_gametests_passed": 4,
+    "client_baked_item_models": 557,
+    "integrated_server_body_payload": true,
+    "client_obj_face_sprites": 10,
+    "client_defaults": {
+      "first_person_body": false,
+      "backpack": "V",
+      "assistants": "H",
+      "explicit_saved_preferences_preserved": true
+    }
+  }
 }

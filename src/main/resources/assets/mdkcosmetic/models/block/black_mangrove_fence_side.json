@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/fence_side",
+  "textures": {
+    "texture": "mdkcosmetic:block/black_mangrove_planks"
+  }
+}

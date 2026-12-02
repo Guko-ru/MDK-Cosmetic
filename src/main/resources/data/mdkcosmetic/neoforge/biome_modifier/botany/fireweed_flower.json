@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#mdkcosmetic:botany/fireweed_flower",
+  "features": "mdkcosmetic:fireweed_flower",
+  "step": "vegetal_decoration"
+}

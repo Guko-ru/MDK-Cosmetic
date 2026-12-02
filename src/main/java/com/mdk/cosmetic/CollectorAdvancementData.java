@@ -17,8 +17,7 @@ import net.minecraft.world.level.saveddata.SavedData;
  */
 public final class CollectorAdvancementData extends SavedData implements com.mdk.cosmetic.platform.LegacySavedData {
     private static final String SAVE_ID = "mdkcosmetic_collector_advancement_counters";
-    private static final net.minecraft.world.level.saveddata.SavedDataType<CollectorAdvancementData> FACTORY =
-            com.mdk.cosmetic.platform.SavedDataTypes.create(SAVE_ID, CollectorAdvancementData::new, CollectorAdvancementData::load);
+    private static final net.minecraft.world.level.saveddata.SavedDataType<CollectorAdvancementData> FACTORY = com.mdk.cosmetic.platform.SavedDataTypes.create(SAVE_ID, CollectorAdvancementData::new, CollectorAdvancementData::load);
     private final Map<UUID, Map<String, Long>> byPlayer = new HashMap<>();
 
     private static CollectorAdvancementData load(CompoundTag nbt, HolderLookup.Provider registries) {
@@ -26,12 +25,12 @@ public final class CollectorAdvancementData extends SavedData implements com.mdk
         ListTag list = nbt.getListOrEmpty("Players");
         for (int i = 0; i < list.size(); i++) {
             CompoundTag row = list.getCompoundOrEmpty(i);
-            if (!row.read("Id",net.minecraft.core.UUIDUtil.CODEC).isPresent()) continue;
-            UUID id = row.read("Id",net.minecraft.core.UUIDUtil.CODEC).orElseThrow();
+            if (!row.read("Id", net.minecraft.core.UUIDUtil.CODEC).isPresent()) continue;
+            UUID id = row.read("Id", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
             CompoundTag values = row.getCompoundOrEmpty("Counters");
             Map<String, Long> counts = new HashMap<>();
             for (String key : values.keySet()) {
-                if (values.getLong(key).isPresent()) counts.put(key, Math.max(0L, values.getLongOr(key,0L)));
+                if ((values.get(key) instanceof net.minecraft.nbt.LongTag)) counts.put(key, Math.max(0L, values.getLongOr(key, 0L)));
             }
             data.byPlayer.put(id, counts);
         }
@@ -61,7 +60,7 @@ public final class CollectorAdvancementData extends SavedData implements com.mdk
         ListTag list = new ListTag();
         for (var user : byPlayer.entrySet()) {
             CompoundTag row = new CompoundTag();
-            row.store("Id",net.minecraft.core.UUIDUtil.CODEC,user.getKey());
+            row.store("Id", net.minecraft.core.UUIDUtil.CODEC, user.getKey());
             CompoundTag counts = new CompoundTag();
             for (var entry : user.getValue().entrySet()) counts.putLong(entry.getKey(), entry.getValue());
             row.put("Counters", counts);

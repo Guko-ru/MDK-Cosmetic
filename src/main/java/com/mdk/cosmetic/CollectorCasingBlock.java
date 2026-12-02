@@ -13,6 +13,7 @@ public final class CollectorCasingBlock extends Block {
     protected void affectNeighborsAfterRemoval(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, boolean movedByPiston) {
         if (!level.isClientSide()) {
             CollectorSoulStorageBlockEntity.disassembleNear(level, pos);
+            CollectorResonanceData.invalidateNearby(level,pos);
         }
         super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
     }

@@ -12,12 +12,12 @@ import net.minecraft.server.level.ServerLevel;
 
 /** Durable per-dimension record: killing the boss will not create another one on chunk reload. */
 public final class CollectorHeartSpawnData extends SavedData implements com.mdk.cosmetic.platform.LegacySavedData {
+    private static final net.minecraft.world.level.saveddata.SavedDataType<CollectorHeartSpawnData> DATA_TYPE = com.mdk.cosmetic.platform.SavedDataTypes.create(CollectorHeartSpawnData.ID, CollectorHeartSpawnData::new, CollectorHeartSpawnData::load);
     private static final String ID = "mdk_collector_heart_monuments";
     private final List<BlockPos> monuments = new ArrayList<>();
 
     public static CollectorHeartSpawnData get(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(
-                com.mdk.cosmetic.platform.SavedDataTypes.create(ID, CollectorHeartSpawnData::new, CollectorHeartSpawnData::load));
+        return level.getDataStorage().computeIfAbsent(DATA_TYPE);
     }
     public boolean registered(BlockPos pos) {
         for (BlockPos existing : monuments)
@@ -32,7 +32,7 @@ public final class CollectorHeartSpawnData extends SavedData implements com.mdk.
     private static CollectorHeartSpawnData load(CompoundTag tag, HolderLookup.Provider registries) {
         CollectorHeartSpawnData saved = new CollectorHeartSpawnData();
         ListTag list = tag.getListOrEmpty("Monuments"); // NBT long
-        for (int i = 0; i < list.size(); i++) saved.monuments.add(BlockPos.of(((LongTag)list.get(i)).longValue()));
+        for (int i = 0; i < list.size(); i++) saved.monuments.add(BlockPos.of(list.get(i) instanceof LongTag value ? value.longValue() : 0L));
         return saved;
     }
     @Override public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {

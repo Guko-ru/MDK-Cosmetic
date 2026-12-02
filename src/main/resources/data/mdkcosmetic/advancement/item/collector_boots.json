@@ -34,7 +34,7 @@
       }
     }
   },
-  "parent": "mdkcosmetic:wardrobe",
+  "parent": "mdkcosmetic:root",
   "rewards": {
     "experience": 15
   }
