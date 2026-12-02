@@ -1,5 +1,10 @@
 package com.mdk.cosmetic;
 
+import com.mdk.cosmetic.platform.ArmorDefinition;
+import com.mdk.cosmetic.platform.CosmeticArmorItem;
+import net.minecraft.world.item.equipment.ArmorType;
+
+
 import java.util.EnumMap;
 import java.util.List;
 import net.minecraft.Util;
@@ -7,7 +12,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import com.mdk.cosmetic.platform.LifecycleEvents.EntityAttributeCreationEvent;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
@@ -17,9 +22,6 @@ import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.tags.TagKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
-import com.mdk.cosmetic.platform.CosmeticArmorItem;
-import net.minecraft.world.item.equipment.ArmorType;
-import com.mdk.cosmetic.platform.ArmorDefinition;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
@@ -27,8 +29,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.ToolMaterial;
-import net.minecraft.world.item.Item;
-
 import net.minecraft.world.item.Items;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.SoundType;
@@ -41,6 +41,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.item.crafting.Ingredient;
+import com.mdk.cosmetic.platform.FabricLifecycle;
+import com.mdk.cosmetic.platform.Events;
 import com.mdk.cosmetic.platform.RegistryEntry;
 import com.mdk.cosmetic.platform.RegistryBatch;
 
@@ -51,8 +53,6 @@ public final class MDKCosmetic implements net.fabricmc.api.ModInitializer {
             ResourceLocation.fromNamespaceAndPath(MOD_ID, "collector");
     public static final TagKey<Item> COLLECTOR_WEAPONS = TagKey.create(Registries.ITEM,
             ResourceLocation.fromNamespaceAndPath(MOD_ID, "collector_weapons"));
-    private static final RegistryBatch<ArmorDefinition> ARMOR_MATERIALS =
-            RegistryBatch.createValues(MOD_ID);
     private static final RegistryBatch<MobEffect> MOB_EFFECTS =
             RegistryBatch.create(Registries.MOB_EFFECT, MOD_ID);
     public static final RegistryEntry<MobEffect, GreedAuraEffect> GREED_AURA =
@@ -68,7 +68,7 @@ public final class MDKCosmetic implements net.fabricmc.api.ModInitializer {
     public static final RegistryEntry<StructurePieceType, StructurePieceType> COLLECTOR_ORIGIN_PIECE_TYPE =
             STRUCTURE_PIECES.register("collector_origin_piece", () -> (StructurePieceType.ContextlessType) CollectorOriginPiece::new);
     private static final RegistryBatch<Item> ITEMS = RegistryBatch.create(Registries.ITEM, MOD_ID);
-    private static final RegistryBatch<EntityType<?>> ENTITY_TYPES =
+    static final RegistryBatch<EntityType<?>> ENTITY_TYPES =
             RegistryBatch.create(Registries.ENTITY_TYPE, MOD_ID);
     public static final RegistryEntry<EntityType<?>, EntityType<CollectorSoulEntity>> COLLECTOR_SOUL_ENTITY =
             ENTITY_TYPES.register("collector_soul_entity", () -> EntityType.Builder.of(
@@ -86,6 +86,9 @@ public final class MDKCosmetic implements net.fabricmc.api.ModInitializer {
                     CollectorHeartEntity::new, MobCategory.MONSTER)
                     .sized(1.25F, 1.25F).clientTrackingRange(10).updateInterval(2)
                     .build(com.mdk.cosmetic.platform.RegistryContext.entityKey()));
+    public static final RegistryEntry<EntityType<?>, EntityType<CollectorEchoEntity>> COLLECTOR_ECHO =
+            ENTITY_TYPES.register("collector_echo", () -> EntityType.Builder.of(CollectorEchoEntity::new, MobCategory.MISC)
+                    .sized(.6F, 1.8F).noSave().clientTrackingRange(8).updateInterval(2).build(com.mdk.cosmetic.platform.RegistryContext.entityKey()));
 
     private static final RegistryBatch<Block> BLOCKS = RegistryBatch.create(Registries.BLOCK, MOD_ID);
     // All items from the mod appear in one dedicated creative inventory tab.
@@ -96,18 +99,10 @@ public final class MDKCosmetic implements net.fabricmc.api.ModInitializer {
     private static final RegistryBatch<CreativeModeTab> CREATIVE_TABS =
             RegistryBatch.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
 
-    /** Green default item name for every cosmetic hat, including pre-existing item stacks. */
-    private static Item.Properties hatProperties(String registryPath) {
-        return new Item.Properties().stacksTo(1).durability(110)
-                .component(DataComponents.ITEM_NAME,
-                        Component.translatable("item." + MOD_ID + "." + registryPath)
-                                .withStyle(ChatFormatting.GREEN));
-    }
-
     // Collector armor: +2 armor points over corresponding netherite piece.
     // Netherite: helmet 3, chestplate 8, leggings 6, boots 3.
-    public static final RegistryEntry<ArmorDefinition, ArmorDefinition> COLLECTOR_ARMOR_MATERIAL =
-            ARMOR_MATERIALS.register("collector_armor", () -> new ArmorDefinition(
+    public static final ArmorDefinition COLLECTOR_ARMOR_MATERIAL =
+            new ArmorDefinition(
                     Util.make(new EnumMap<>(ArmorType.class), map -> {
                         map.put(ArmorType.HELMET, 5);
                         map.put(ArmorType.CHESTPLATE, 10);
@@ -115,43 +110,27 @@ public final class MDKCosmetic implements net.fabricmc.api.ModInitializer {
                         map.put(ArmorType.BOOTS, 5);
                         map.put(ArmorType.BODY, 0);
                     }), 18, SoundEvents.ARMOR_EQUIP_NETHERITE,
-                    net.minecraft.tags.TagKey.create(Registries.ITEM,ResourceLocation.fromNamespaceAndPath(MOD_ID,"repairs/collector_armor")),
+                    net.minecraft.tags.ItemTags.REPAIRS_NETHERITE_ARMOR,
                     List.of(
                             // Dark Collector armor plate, never recolored.
                             new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "collector_armor")),
                             // Accent-only armor pixels: tinted according to the vanilla smithing trim component.
                             new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "collector_armor"), "_accent", true)
                     ),
-                    5.0F, 0.1F));
+                    5.0F, 0.1F);
     // Equipped Collector helmet uses the actual imported geometry rather than the flat vanilla helmet shell.
     // Same attributes as the ordinary Collector armor. The separate material only changes 3D UV layers.
-    public static final RegistryEntry<ArmorDefinition, ArmorDefinition> COLLECTOR_HELMET_GEO_MATERIAL =
-            ARMOR_MATERIALS.register("collector_helmet_geo", () -> new ArmorDefinition(
+    public static final ArmorDefinition COLLECTOR_HELMET_GEO_MATERIAL =
+            new ArmorDefinition(
                     Util.make(new EnumMap<>(ArmorType.class), map -> {
                         for (ArmorType type : ArmorType.values()) map.put(type, 0);
                         map.put(ArmorType.HELMET, 5);
                     }), 18, SoundEvents.ARMOR_EQUIP_NETHERITE,
-                    net.minecraft.tags.TagKey.create(Registries.ITEM,ResourceLocation.fromNamespaceAndPath(MOD_ID,"repairs/collector_helmet_geo")),
+                    net.minecraft.tags.ItemTags.REPAIRS_NETHERITE_ARMOR,
                     List.of(new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "collector_helmet_geo")),
                             new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "collector_helmet_geo"), "_accent", true)),
-                    5.0F, 0.1F));
+                    5.0F, 0.1F);
 
-
-    // Rare wearable hats traded by wandering merchants.
-    public static final RegistryEntry<ArmorDefinition, ArmorDefinition> SAKURA_THINKER_MATERIAL =
-            ARMOR_MATERIALS.register("sakura_thinker", () -> new ArmorDefinition(
-                    Util.make(new EnumMap<>(ArmorType.class), map -> {
-                        for (ArmorType type : ArmorType.values()) map.put(type, 0);
-                    }), 12, SoundEvents.ARMOR_EQUIP_LEATHER, net.minecraft.tags.TagKey.create(Registries.ITEM,ResourceLocation.fromNamespaceAndPath(MOD_ID,"repairs/sakura_thinker")),
-                    List.of(new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "sakura_thinker"))),
-                    0F, 0F));
-    public static final RegistryEntry<Item, CosmeticArmorItem> SAKURA_THINKER =
-            ITEMS.register("sakura_thinker", () -> new CosmeticArmorItem(SAKURA_THINKER_MATERIAL.get(), ArmorType.HELMET,
-                    new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE)
-                            .durability(ArmorType.HELMET.getDurability(8))
-                            .component(DataComponents.ITEM_NAME,
-                                    Component.translatable("item.mdkcosmetic.sakura_thinker")
-                                            .withStyle(ChatFormatting.AQUA))));
 
     public static final RegistryEntry<Item, SpawnEggItem> COLLECTOR_SOUL_SPAWN_EGG =
             ITEMS.register("collector_soul_spawn_egg", () -> new SpawnEggItem(COLLECTOR_SOUL_ENTITY.get(), new Item.Properties()));
@@ -160,35 +139,87 @@ public final class MDKCosmetic implements net.fabricmc.api.ModInitializer {
 
     public static final RegistryEntry<Item, CosmeticArmorItem> COLLECTOR_HELMET =
             ITEMS.register("collector_helmet", () -> new CosmeticArmorItem(
-                    COLLECTOR_HELMET_GEO_MATERIAL.get(), ArmorType.HELMET,
+                    COLLECTOR_HELMET_GEO_MATERIAL, ArmorType.HELMET,
                     new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).durability(ArmorType.HELMET.getDurability(40))));
     public static final RegistryEntry<Item, CosmeticArmorItem> COLLECTOR_CHESTPLATE =
             ITEMS.register("collector_chestplate", () -> new CosmeticArmorItem(
-                    COLLECTOR_ARMOR_MATERIAL.get(), ArmorType.CHESTPLATE,
+                    COLLECTOR_ARMOR_MATERIAL, ArmorType.CHESTPLATE,
                     new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).durability(ArmorType.CHESTPLATE.getDurability(40))));
     public static final RegistryEntry<Item, CosmeticArmorItem> COLLECTOR_LEGGINGS =
             ITEMS.register("collector_leggings", () -> new CosmeticArmorItem(
-                    COLLECTOR_ARMOR_MATERIAL.get(), ArmorType.LEGGINGS,
+                    COLLECTOR_ARMOR_MATERIAL, ArmorType.LEGGINGS,
                     new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).durability(ArmorType.LEGGINGS.getDurability(40))));
     public static final RegistryEntry<Item, CosmeticArmorItem> COLLECTOR_BOOTS =
             ITEMS.register("collector_boots", () -> new CosmeticArmorItem(
-                    COLLECTOR_ARMOR_MATERIAL.get(), ArmorType.BOOTS,
+                    COLLECTOR_ARMOR_MATERIAL, ArmorType.BOOTS,
                     new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).durability(ArmorType.BOOTS.getDurability(40))));
+
+
+    public static final RegistryEntry<MobEffect, ShardGuardEffects.WaterWalking> SHARD_WATER_WALKING = MOB_EFFECTS.register("shard_guard_water_walking",ShardGuardEffects.WaterWalking::new);
+    public static final RegistryEntry<MobEffect, ShardGuardEffects.Frozen> SHARD_FROZEN = MOB_EFFECTS.register("shard_guard_frozen",ShardGuardEffects.Frozen::new);
+
+    public static final RegistryEntry<MobEffect, ArchonEffects.Unhindered> ARCHON_UNHINDERED = MOB_EFFECTS.register("archon_unhindered",ArchonEffects.Unhindered::new);
+
+    // Shard Guard (T1): diamond-equivalent defense and its own ice/water abilities.
+    public static final ArmorDefinition SHARD_GUARD_ARMOR_MATERIAL =
+            new ArmorDefinition(
+                    Util.make(new EnumMap<>(ArmorType.class), map -> {
+                        map.put(ArmorType.HELMET, 3); map.put(ArmorType.CHESTPLATE, 8);
+                        map.put(ArmorType.LEGGINGS, 6); map.put(ArmorType.BOOTS, 3); map.put(ArmorType.BODY, 0);
+                    }), 10, SoundEvents.ARMOR_EQUIP_DIAMOND, net.minecraft.tags.ItemTags.REPAIRS_DIAMOND_ARMOR,
+                    List.of(new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID,"shard_guard_armor"))), 2.0F, 0.0F);
+    public static final ArmorDefinition SHARD_GUARD_HELMET_MATERIAL =
+            new ArmorDefinition(
+                    Util.make(new EnumMap<>(ArmorType.class), map -> {
+                        for (ArmorType type : ArmorType.values()) map.put(type, 0);
+                        map.put(ArmorType.HELMET, 3);
+                    }), 10, SoundEvents.ARMOR_EQUIP_DIAMOND, net.minecraft.tags.ItemTags.REPAIRS_DIAMOND_ARMOR,
+                    List.of(new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID,"shard_guard_helmet"))), 2.0F, 0.0F);
+    private static Item.Properties shardGuardProperties(String name, ArmorType type) {
+        return new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON).durability(type.getDurability(33))
+                .component(DataComponents.ITEM_NAME, Component.translatable("item.mdkcosmetic."+name).withStyle(ChatFormatting.AQUA));
+    }
+    public static final RegistryEntry<Item, CosmeticArmorItem> SHARD_GUARD_HELMET = ITEMS.register("shard_guard_helmet",
+            () -> new CosmeticArmorItem(SHARD_GUARD_HELMET_MATERIAL, ArmorType.HELMET, shardGuardProperties("shard_guard_helmet",ArmorType.HELMET)));
+    public static final RegistryEntry<Item, CosmeticArmorItem> SHARD_GUARD_CHESTPLATE = ITEMS.register("shard_guard_chestplate",
+            () -> new CosmeticArmorItem(SHARD_GUARD_ARMOR_MATERIAL, ArmorType.CHESTPLATE, shardGuardProperties("shard_guard_chestplate",ArmorType.CHESTPLATE)));
+    public static final RegistryEntry<Item, CosmeticArmorItem> SHARD_GUARD_LEGGINGS = ITEMS.register("shard_guard_leggings",
+            () -> new CosmeticArmorItem(SHARD_GUARD_ARMOR_MATERIAL, ArmorType.LEGGINGS, shardGuardProperties("shard_guard_leggings",ArmorType.LEGGINGS)));
+    public static final RegistryEntry<Item, CosmeticArmorItem> SHARD_GUARD_BOOTS = ITEMS.register("shard_guard_boots",
+            () -> new CosmeticArmorItem(SHARD_GUARD_ARMOR_MATERIAL, ArmorType.BOOTS, shardGuardProperties("shard_guard_boots",ArmorType.BOOTS)));
+
+    // Archon T3: higher total defense, toughness, knockback resistance and durability than T2.
+    public static final ArmorDefinition ARCHON_ARMOR_MATERIAL=new ArmorDefinition(
+            Util.make(new EnumMap<>(ArmorType.class),map->{map.put(ArmorType.HELMET,6);map.put(ArmorType.CHESTPLATE,10);map.put(ArmorType.LEGGINGS,8);map.put(ArmorType.BOOTS,6);map.put(ArmorType.BODY,0);}),
+            20,SoundEvents.ARMOR_EQUIP_NETHERITE,net.minecraft.tags.ItemTags.REPAIRS_NETHERITE_ARMOR,List.of(new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID,"archon_armor"))),6F,.15F);
+    private static Item.Properties archonProperties(String piece,ArmorType type){return new Item.Properties().fireResistant().rarity(net.minecraft.world.item.Rarity.EPIC).durability(type.getDurability(48))
+            .component(DataComponents.ITEM_NAME,Component.translatable("item.mdkcosmetic.archon_"+piece).withStyle(ChatFormatting.GOLD));}
+    public static final RegistryEntry<Item,CosmeticArmorItem> ARCHON_HELMET=ITEMS.register("archon_helmet",()->new CosmeticArmorItem(ARCHON_ARMOR_MATERIAL,ArmorType.HELMET,archonProperties("helmet",ArmorType.HELMET)));
+    public static final RegistryEntry<Item,CosmeticArmorItem> ARCHON_CHESTPLATE=ITEMS.register("archon_chestplate",()->new CosmeticArmorItem(ARCHON_ARMOR_MATERIAL,ArmorType.CHESTPLATE,archonProperties("chestplate",ArmorType.CHESTPLATE)));
+    public static final RegistryEntry<Item,CosmeticArmorItem> ARCHON_LEGGINGS=ITEMS.register("archon_leggings",()->new CosmeticArmorItem(ARCHON_ARMOR_MATERIAL,ArmorType.LEGGINGS,archonProperties("leggings",ArmorType.LEGGINGS)));
+    public static final RegistryEntry<Item,CosmeticArmorItem> ARCHON_BOOTS=ITEMS.register("archon_boots",()->new CosmeticArmorItem(ARCHON_ARMOR_MATERIAL,ArmorType.BOOTS,archonProperties("boots",ArmorType.BOOTS)));
 
     /** Netherite mining speed = 9; collector multitool = 11 (+2). */
     // Minecraft 1.21.1: implement Tier directly rather than depending on SimpleTier.
     // The netherite incorrect-block tag retains full netherite mining capability.
-    public static final ToolMaterial COLLECTOR_TOOL_TIER = new ToolMaterial(BlockTags.INCORRECT_FOR_NETHERITE_TOOL,2600,13.5F,6.0F,20,net.minecraft.tags.ItemTags.REPAIRS_NETHERITE_ARMOR);
+    public static final ToolMaterial COLLECTOR_TOOL_TIER = new ToolMaterial(
+            BlockTags.INCORRECT_FOR_NETHERITE_TOOL, 2600, 13.5F, 6.0F, 20,
+            net.minecraft.tags.ItemTags.REPAIRS_NETHERITE_ARMOR);
     public static final RegistryEntry<Item, CollectorSwordItem> COLLECTOR_SWORD =
             ITEMS.register("collector_sword", () -> new CollectorSwordItem(COLLECTOR_TOOL_TIER,
-                    new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)
-                        ));
+                    new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
     public static final RegistryEntry<Item, CollectorMultitoolItem> COLLECTOR_PICKAXE =
             ITEMS.register("collector_pickaxe", () -> new CollectorMultitoolItem(
                     new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)
                         .durability(COLLECTOR_TOOL_TIER.durability())
                         .component(net.minecraft.core.component.DataComponents.TOOL, CollectorMultitoolItem.createToolComponent())
-                        .attributes(net.minecraft.world.item.component.ItemAttributeModifiers.builder().add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE,new net.minecraft.world.entity.ai.attributes.AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID,7,net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND).add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED,new net.minecraft.world.entity.ai.attributes.AttributeModifier(Item.BASE_ATTACK_SPEED_ID,-2.8,net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND).build())));
+                        .attributes(net.minecraft.world.item.component.ItemAttributeModifiers.builder()
+                            .add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE,
+                                 new net.minecraft.world.entity.ai.attributes.AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 1 + COLLECTOR_TOOL_TIER.attackDamageBonus(), net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),
+                                 net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND)
+                            .add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED,
+                                 new net.minecraft.world.entity.ai.attributes.AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.8F, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),
+                                 net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND).build())));
     public static final RegistryEntry<Item, ProductivityOrbItem> PRODUCTIVITY_ORB =
             ITEMS.register("productivity_orb", () -> new ProductivityOrbItem(new Item.Properties()
                     .stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
@@ -217,235 +248,14 @@ public final class MDKCosmetic implements net.fabricmc.api.ModInitializer {
             ITEMS.register("greed_orb", () -> new GreedOrbItem(new Item.Properties()
                     .stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
 
-    public static final RegistryEntry<ArmorDefinition, ArmorDefinition> FOX_MATERIAL =
-            ARMOR_MATERIALS.register("fox_hat", () -> new ArmorDefinition(
-                    Util.make(new EnumMap<>(ArmorType.class), map -> {
-                        for (ArmorType type : ArmorType.values()) map.put(type, 0);
-                    }), 0, SoundEvents.ARMOR_EQUIP_LEATHER, net.minecraft.tags.TagKey.create(Registries.ITEM,ResourceLocation.fromNamespaceAndPath(MOD_ID,"repairs/fox_hat")),
-                    List.of(new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "fox_hat"))),
-                    0.0F, 0.0F));
-    public static final RegistryEntry<Item, CosmeticArmorItem> FOX_HAT =
-            ITEMS.register("fox_hat", () -> new CosmeticArmorItem(FOX_MATERIAL.get(), ArmorType.HELMET,
-                    hatProperties("fox_hat")));
-    public static final RegistryEntry<ArmorDefinition, ArmorDefinition> PANDA_MATERIAL =
-            ARMOR_MATERIALS.register("panda_hat", () -> new ArmorDefinition(
-                    Util.make(new EnumMap<>(ArmorType.class), map -> {
-                        for (ArmorType type : ArmorType.values()) map.put(type, 0);
-                    }), 0, SoundEvents.ARMOR_EQUIP_LEATHER, net.minecraft.tags.TagKey.create(Registries.ITEM,ResourceLocation.fromNamespaceAndPath(MOD_ID,"repairs/panda_hat")),
-                    List.of(new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "panda_hat"))),
-                    0.0F, 0.0F));
-    public static final RegistryEntry<Item, CosmeticArmorItem> PANDA_HAT =
-            ITEMS.register("panda_hat", () -> new CosmeticArmorItem(PANDA_MATERIAL.get(), ArmorType.HELMET,
-                    hatProperties("panda_hat")));
-    public static final RegistryEntry<Item, Item> PANDA_FUR =
-            ITEMS.register("panda_fur", () -> new Item(new Item.Properties().stacksTo(64)));
-    public static final RegistryEntry<ArmorDefinition, ArmorDefinition> CAT_MATERIAL =
-            ARMOR_MATERIALS.register("cat_ears", () -> new ArmorDefinition(
-                    Util.make(new EnumMap<>(ArmorType.class), map -> {
-                        for (ArmorType type : ArmorType.values()) map.put(type, 0);
-                    }), 0, SoundEvents.ARMOR_EQUIP_LEATHER, net.minecraft.tags.TagKey.create(Registries.ITEM,ResourceLocation.fromNamespaceAndPath(MOD_ID,"repairs/cat_ears")),
-                    List.of(
-                            new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "cat_ears"), "_dyed", true),
-                            new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "cat_ears"), "_fixed", false)),
-                    0.0F, 0.0F));
-    public static final RegistryEntry<Item, CosmeticArmorItem> CAT_EARS =
-            ITEMS.register("cat_ears", () -> new CosmeticArmorItem(CAT_MATERIAL.get(), ArmorType.HELMET,
-                    hatProperties("cat_ears")));
-    public static final RegistryEntry<Item, Item> CAT_FUR =
-            ITEMS.register("cat_fur", () -> new Item(new Item.Properties().stacksTo(64)));
-    public static final RegistryEntry<ArmorDefinition, ArmorDefinition> ALLAY_MATERIAL =
-            ARMOR_MATERIALS.register("allay_hat", () -> new ArmorDefinition(
-                    Util.make(new EnumMap<>(ArmorType.class), map -> {
-                        for (ArmorType type : ArmorType.values()) map.put(type, 0);
-                    }), 0, SoundEvents.ARMOR_EQUIP_LEATHER, net.minecraft.tags.TagKey.create(Registries.ITEM,ResourceLocation.fromNamespaceAndPath(MOD_ID,"repairs/allay_hat")),
-                    List.of(new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "allay_hat"))),
-                    0.0F, 0.0F));
-    public static final RegistryEntry<Item, CosmeticArmorItem> ALLAY_HAT =
-            ITEMS.register("allay_hat", () -> new CosmeticArmorItem(ALLAY_MATERIAL.get(), ArmorType.HELMET,
-                    hatProperties("allay_hat")));
-    public static final RegistryEntry<Item, Item> ALLAY_FIBERS =
-            ITEMS.register("allay_fibers", () -> new Item(new Item.Properties().stacksTo(64)));
-    public static final RegistryEntry<ArmorDefinition, ArmorDefinition> AXOLOTL_MATERIAL =
-            ARMOR_MATERIALS.register("axolotl_hat", () -> new ArmorDefinition(
-                    Util.make(new EnumMap<>(ArmorType.class), map -> {
-                        for (ArmorType type : ArmorType.values()) map.put(type, 0);
-                    }), 0, SoundEvents.ARMOR_EQUIP_LEATHER, net.minecraft.tags.TagKey.create(Registries.ITEM,ResourceLocation.fromNamespaceAndPath(MOD_ID,"repairs/axolotl_hat")),
-                    List.of(
-                            new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "axolotl_hat"), "_dyed", true),
-                            new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "axolotl_hat"), "_fixed", false)),
-                    0.0F, 0.0F));
-    public static final RegistryEntry<Item, CosmeticArmorItem> AXOLOTL_HAT =
-            ITEMS.register("axolotl_hat", () -> new CosmeticArmorItem(AXOLOTL_MATERIAL.get(), ArmorType.HELMET,
-                    hatProperties("axolotl_hat")));
-    public static final RegistryEntry<Item, Item> AXOLOTL_SHED =
-            ITEMS.register("axolotl_shed", () -> new Item(new Item.Properties().stacksTo(64)));
-    public static final RegistryEntry<ArmorDefinition, ArmorDefinition> RABBIT_MATERIAL =
-            ARMOR_MATERIALS.register("rabbit_ears", () -> new ArmorDefinition(
-                    Util.make(new EnumMap<>(ArmorType.class), map -> {
-                        for (ArmorType type : ArmorType.values()) map.put(type, 0);
-                    }), 0, SoundEvents.ARMOR_EQUIP_LEATHER, net.minecraft.tags.TagKey.create(Registries.ITEM,ResourceLocation.fromNamespaceAndPath(MOD_ID,"repairs/rabbit_ears")),
-                    List.of(
-                            new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "rabbit_ears"), "_dyed", true),
-                            new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "rabbit_ears"), "_fixed", false)),
-                    0.0F, 0.0F));
-    public static final RegistryEntry<Item, CosmeticArmorItem> RABBIT_EARS =
-            ITEMS.register("rabbit_ears", () -> new CosmeticArmorItem(RABBIT_MATERIAL.get(), ArmorType.HELMET,
-                    hatProperties("rabbit_ears")));
-    public static final RegistryEntry<Item, Item> RABBIT_FUR =
-            ITEMS.register("rabbit_fur", () -> new Item(new Item.Properties().stacksTo(64)));
-    public static final RegistryEntry<ArmorDefinition, ArmorDefinition> OCTOPUS_MATERIAL =
-            ARMOR_MATERIALS.register("octopus_hat", () -> new ArmorDefinition(
-                    Util.make(new EnumMap<>(ArmorType.class), map -> {
-                        for (ArmorType type : ArmorType.values()) map.put(type, 0);
-                    }), 0, SoundEvents.ARMOR_EQUIP_LEATHER, net.minecraft.tags.TagKey.create(Registries.ITEM,ResourceLocation.fromNamespaceAndPath(MOD_ID,"repairs/octopus_hat")),
-                    List.of(new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "octopus_hat"))),
-                    0.0F, 0.0F));
-    public static final RegistryEntry<Item, CosmeticArmorItem> OCTOPUS_HAT =
-            ITEMS.register("octopus_hat", () -> new CosmeticArmorItem(OCTOPUS_MATERIAL.get(), ArmorType.HELMET,
-                    hatProperties("octopus_hat")));
-    public static final RegistryEntry<Item, Item> SQUID_INK_CLOT =
-            ITEMS.register("squid_ink_clot", () -> new Item(new Item.Properties().stacksTo(64)));
-    public static final RegistryEntry<ArmorDefinition, ArmorDefinition> GLOW_SQUID_MATERIAL =
-            ARMOR_MATERIALS.register("glow_squid_hat", () -> new ArmorDefinition(
-                    Util.make(new EnumMap<>(ArmorType.class), map -> {
-                        for (ArmorType type : ArmorType.values()) map.put(type, 0);
-                    }), 0, SoundEvents.ARMOR_EQUIP_LEATHER, net.minecraft.tags.TagKey.create(Registries.ITEM,ResourceLocation.fromNamespaceAndPath(MOD_ID,"repairs/glow_squid_hat")),
-                    List.of(new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "glow_squid_hat"))),
-                    0.0F, 0.0F));
-    public static final RegistryEntry<Item, CosmeticArmorItem> GLOW_SQUID_HAT =
-            ITEMS.register("glow_squid_hat", () -> new CosmeticArmorItem(GLOW_SQUID_MATERIAL.get(), ArmorType.HELMET,
-                    hatProperties("glow_squid_hat")));
-    public static final RegistryEntry<Item, Item> GLOW_SQUID_INK_CLOT =
-            ITEMS.register("glow_squid_ink_clot", () -> new Item(new Item.Properties().stacksTo(64)));
-    public static final RegistryEntry<ArmorDefinition, ArmorDefinition> CAMEL_MATERIAL =
-            ARMOR_MATERIALS.register("camel_hat", () -> new ArmorDefinition(
-                    Util.make(new EnumMap<>(ArmorType.class), map -> {
-                        for (ArmorType type : ArmorType.values()) map.put(type, 0);
-                    }), 0, SoundEvents.ARMOR_EQUIP_LEATHER, net.minecraft.tags.TagKey.create(Registries.ITEM,ResourceLocation.fromNamespaceAndPath(MOD_ID,"repairs/camel_hat")),
-                    List.of(new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "camel_hat"))),
-                    0.0F, 0.0F));
-    public static final RegistryEntry<Item, CosmeticArmorItem> CAMEL_HAT =
-            ITEMS.register("camel_hat", () -> new CosmeticArmorItem(CAMEL_MATERIAL.get(), ArmorType.HELMET,
-                    hatProperties("camel_hat")));
-    public static final RegistryEntry<Item, Item> CAMEL_FUR =
-            ITEMS.register("camel_fur", () -> new Item(new Item.Properties().stacksTo(64)));
-    public static final RegistryEntry<ArmorDefinition, ArmorDefinition> COW_MATERIAL =
-            ARMOR_MATERIALS.register("cow_hat", () -> new ArmorDefinition(
-                    Util.make(new EnumMap<>(ArmorType.class), map -> {
-                        for (ArmorType type : ArmorType.values()) map.put(type, 0);
-                    }), 0, SoundEvents.ARMOR_EQUIP_LEATHER, net.minecraft.tags.TagKey.create(Registries.ITEM,ResourceLocation.fromNamespaceAndPath(MOD_ID,"repairs/cow_hat")),
-                    List.of(new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "cow_hat"))),
-                    0.0F, 0.0F));
-    public static final RegistryEntry<Item, CosmeticArmorItem> COW_HAT =
-            ITEMS.register("cow_hat", () -> new CosmeticArmorItem(COW_MATERIAL.get(), ArmorType.HELMET,
-                    hatProperties("cow_hat")));
-    public static final RegistryEntry<Item, Item> COW_FUR =
-            ITEMS.register("cow_fur", () -> new Item(new Item.Properties().stacksTo(64)));
-    public static final RegistryEntry<ArmorDefinition, ArmorDefinition> MOOSHROOM_MATERIAL =
-            ARMOR_MATERIALS.register("mooshroom_hat", () -> new ArmorDefinition(
-                    Util.make(new EnumMap<>(ArmorType.class), map -> {
-                        for (ArmorType type : ArmorType.values()) map.put(type, 0);
-                    }), 0, SoundEvents.ARMOR_EQUIP_LEATHER, net.minecraft.tags.TagKey.create(Registries.ITEM,ResourceLocation.fromNamespaceAndPath(MOD_ID,"repairs/mooshroom_hat")),
-                    List.of(new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "mooshroom_hat"))),
-                    0.0F, 0.0F));
-    public static final RegistryEntry<Item, CosmeticArmorItem> MOOSHROOM_HAT =
-            ITEMS.register("mooshroom_hat", () -> new CosmeticArmorItem(MOOSHROOM_MATERIAL.get(), ArmorType.HELMET,
-                    hatProperties("mooshroom_hat")));
-    public static final RegistryEntry<Item, Item> MOOSHROOM_FUR =
-            ITEMS.register("mooshroom_fur", () -> new Item(new Item.Properties().stacksTo(64)));
-    public static final RegistryEntry<ArmorDefinition, ArmorDefinition> POLAR_BEAR_MATERIAL =
-            ARMOR_MATERIALS.register("polar_bear_hat", () -> new ArmorDefinition(
-                    Util.make(new EnumMap<>(ArmorType.class), map -> {
-                        for (ArmorType type : ArmorType.values()) map.put(type, 0);
-                    }), 0, SoundEvents.ARMOR_EQUIP_LEATHER, net.minecraft.tags.TagKey.create(Registries.ITEM,ResourceLocation.fromNamespaceAndPath(MOD_ID,"repairs/polar_bear_hat")),
-                    List.of(new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "polar_bear_hat"))),
-                    0.0F, 0.0F));
-    public static final RegistryEntry<Item, CosmeticArmorItem> POLAR_BEAR_HAT =
-            ITEMS.register("polar_bear_hat", () -> new CosmeticArmorItem(POLAR_BEAR_MATERIAL.get(), ArmorType.HELMET,
-                    hatProperties("polar_bear_hat")));
-    public static final RegistryEntry<Item, Item> POLAR_BEAR_FUR =
-            ITEMS.register("polar_bear_fur", () -> new Item(new Item.Properties().stacksTo(64)));
-    public static final RegistryEntry<ArmorDefinition, ArmorDefinition> LLAMA_MATERIAL =
-            ARMOR_MATERIALS.register("llama_hat", () -> new ArmorDefinition(
-                    Util.make(new EnumMap<>(ArmorType.class), map -> {
-                        for (ArmorType type : ArmorType.values()) map.put(type, 0);
-                    }), 0, SoundEvents.ARMOR_EQUIP_LEATHER, net.minecraft.tags.TagKey.create(Registries.ITEM,ResourceLocation.fromNamespaceAndPath(MOD_ID,"repairs/llama_hat")),
-                    List.of(new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "llama_hat"))),
-                    0.0F, 0.0F));
-    public static final RegistryEntry<Item, CosmeticArmorItem> LLAMA_HAT =
-            ITEMS.register("llama_hat", () -> new CosmeticArmorItem(LLAMA_MATERIAL.get(), ArmorType.HELMET,
-                    hatProperties("llama_hat")));
-    public static final RegistryEntry<Item, Item> LLAMA_FUR =
-            ITEMS.register("llama_fur", () -> new Item(new Item.Properties().stacksTo(64)));
-    public static final RegistryEntry<ArmorDefinition, ArmorDefinition> SHEEP_MATERIAL =
-            ARMOR_MATERIALS.register("sheep_hat", () -> new ArmorDefinition(
-                    Util.make(new EnumMap<>(ArmorType.class), map -> {
-                        for (ArmorType type : ArmorType.values()) map.put(type, 0);
-                    }), 0, SoundEvents.ARMOR_EQUIP_LEATHER, net.minecraft.tags.TagKey.create(Registries.ITEM,ResourceLocation.fromNamespaceAndPath(MOD_ID,"repairs/sheep_hat")),
-                    List.of(
-                            new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "sheep_hat"), "_dyed", true),
-                            new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "sheep_hat"), "_fixed", false)),
-                    0.0F, 0.0F));
-    public static final RegistryEntry<Item, CosmeticArmorItem> SHEEP_HAT =
-            ITEMS.register("sheep_hat", () -> new CosmeticArmorItem(SHEEP_MATERIAL.get(), ArmorType.HELMET,
-                    hatProperties("sheep_hat")));
-    // Legacy item ID retained for old saves; no longer obtainable, traded or shown in Creative.
-    public static final RegistryEntry<Item, Item> SHEEP_FLEECE =
-            ITEMS.register("sheep_fleece", () -> new Item(new Item.Properties().stacksTo(64)));
-    public static final RegistryEntry<ArmorDefinition, ArmorDefinition> WOLF_MATERIAL =
-            ARMOR_MATERIALS.register("wolf_hat", () -> new ArmorDefinition(
-                    Util.make(new EnumMap<>(ArmorType.class), map -> {
-                        for (ArmorType type : ArmorType.values()) map.put(type, 0);
-                    }), 0, SoundEvents.ARMOR_EQUIP_LEATHER, net.minecraft.tags.TagKey.create(Registries.ITEM,ResourceLocation.fromNamespaceAndPath(MOD_ID,"repairs/wolf_hat")),
-                    List.of(new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "wolf_hat"), "_dyed", true),
-                            new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "wolf_hat"), "_fixed", false)),
-                    0.0F, 0.0F));
-    public static final RegistryEntry<Item, CosmeticArmorItem> WOLF_HAT =
-            ITEMS.register("wolf_hat", () -> new CosmeticArmorItem(WOLF_MATERIAL.get(), ArmorType.HELMET,
-                    hatProperties("wolf_hat")));
-    public static final RegistryEntry<Item, Item> WOLF_FUR =
-            ITEMS.register("wolf_fur", () -> new Item(new Item.Properties().stacksTo(64)));
-    public static final RegistryEntry<ArmorDefinition, ArmorDefinition> HORSE_MATERIAL =
-            ARMOR_MATERIALS.register("horse_hat", () -> new ArmorDefinition(
-                    Util.make(new EnumMap<>(ArmorType.class), map -> {
-                        for (ArmorType type : ArmorType.values()) map.put(type, 0);
-                    }), 0, SoundEvents.ARMOR_EQUIP_LEATHER, net.minecraft.tags.TagKey.create(Registries.ITEM,ResourceLocation.fromNamespaceAndPath(MOD_ID,"repairs/horse_hat")),
-                    List.of(
-                        new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "horse_hat"), "_dyed", true),
-                        new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "horse_hat"), "_fixed", false)
-                    ), 0.0F, 0.0F));
-    public static final RegistryEntry<Item, CosmeticArmorItem> HORSE_HAT =
-            ITEMS.register("horse_hat", () -> new CosmeticArmorItem(HORSE_MATERIAL.get(), ArmorType.HELMET,
-                    hatProperties("horse_hat")));
-    public static final RegistryEntry<Item, Item> HORSE_FUR =
-            ITEMS.register("horse_fur", () -> new Item(new Item.Properties().stacksTo(64)));
-    public static final RegistryEntry<ArmorDefinition, ArmorDefinition> DONKEY_MATERIAL =
-            ARMOR_MATERIALS.register("donkey_hat", () -> new ArmorDefinition(
-                    Util.make(new EnumMap<>(ArmorType.class), map -> {
-                        for (ArmorType type : ArmorType.values()) map.put(type, 0);
-                    }), 0, SoundEvents.ARMOR_EQUIP_LEATHER, net.minecraft.tags.TagKey.create(Registries.ITEM,ResourceLocation.fromNamespaceAndPath(MOD_ID,"repairs/donkey_hat")),
-                    List.of(
-                        new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "donkey_hat"), "_dyed", true),
-                        new ArmorDefinition.Layer(ResourceLocation.fromNamespaceAndPath(MOD_ID, "donkey_hat"), "_fixed", false)
-                    ), 0.0F, 0.0F));
-    public static final RegistryEntry<Item, CosmeticArmorItem> DONKEY_HAT =
-            ITEMS.register("donkey_hat", () -> new CosmeticArmorItem(DONKEY_MATERIAL.get(), ArmorType.HELMET,
-                    hatProperties("donkey_hat")));
-    public static final RegistryEntry<Item, Item> DONKEY_FUR =
-            ITEMS.register("donkey_fur", () -> new Item(new Item.Properties().stacksTo(64)));
-    public static final RegistryEntry<Item, Item> FOX_FUR =
-            ITEMS.register("fox_fur", () -> new Item(new Item.Properties().stacksTo(64)));
-    public static final RegistryEntry<Block, TailoringTableBlock> TAILORING_TABLE =
-            BLOCKS.register("tailoring_table", () -> new TailoringTableBlock(
-                    BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.5F)
-                            .requiresCorrectToolForDrops().lightLevel(state -> 6).noOcclusion()));
-    public static final RegistryEntry<Item, BlockItem> TAILORING_TABLE_ITEM =
-            ITEMS.register("tailoring_table", () -> new BlockItem(TAILORING_TABLE.get(), new Item.Properties()));
-
     public static final RegistryEntry<Item, Item> POWER_ESSENCE =
             ITEMS.register("power_essence", () -> new Item(new Item.Properties().stacksTo(64)
                     .component(DataComponents.ITEM_NAME, Component.translatable("item.mdkcosmetic.power_essence")
                             .withStyle(ChatFormatting.AQUA))));
+    public static final RegistryEntry<Item, Item> RUNE_T1 = ITEMS.register("rune_t1", () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)));
+    public static final RegistryEntry<Item, Item> RUNE_T2 = ITEMS.register("rune_t2", () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)));
+    public static final RegistryEntry<Item, Item> RUNE_T3 = ITEMS.register("rune_t3", () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
+    public static final RegistryEntry<Item, Item> RUNE_T4 = ITEMS.register("rune_t4", () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
     public static final RegistryEntry<Item, Item> POWER_CONCENTRATE =
             ITEMS.register("power_concentrate", () -> new Item(new Item.Properties().stacksTo(64)));
     public static final RegistryEntry<Item, Item> CHARGED_POWER_ESSENCE =
@@ -453,6 +263,11 @@ public final class MDKCosmetic implements net.fabricmc.api.ModInitializer {
                     .rarity(net.minecraft.world.item.Rarity.UNCOMMON)
                     .component(DataComponents.ITEM_NAME, Component.translatable("item.mdkcosmetic.charged_power_essence")
                             .withStyle(ChatFormatting.LIGHT_PURPLE))));
+    public static final RegistryEntry<Item, Item> PURIFIED_COLLECTOR_COIN =
+            ITEMS.register("purified_collector_coin", () -> new Item(new Item.Properties().stacksTo(64)
+                    .rarity(net.minecraft.world.item.Rarity.RARE)
+                    .component(DataComponents.ITEM_NAME, Component.translatable("item.mdkcosmetic.purified_collector_coin")
+                            .withStyle(ChatFormatting.GOLD))));
     public static final RegistryEntry<Block, EssenceWorktableBlock> ESSENCE_WORKTABLE =
             BLOCKS.register("essence_worktable", () -> new EssenceWorktableBlock(
                     BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(3.0F)
@@ -472,14 +287,14 @@ public final class MDKCosmetic implements net.fabricmc.api.ModInitializer {
                     .rarity(net.minecraft.world.item.Rarity.RARE)));
     public static final RegistryEntry<Block, CollectorCasingBlock> COLLECTOR_CASING =
             BLOCKS.register("collector_casing", () -> new CollectorCasingBlock(
-                    BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE)
+                    BlockBehaviour.Properties.of().noOcclusion().isViewBlocking((s,l,p)->false).isSuffocating((s,l,p)->false).mapColor(MapColor.COLOR_PURPLE)
                             .strength(3.5F, 8F).requiresCorrectToolForDrops()
                             .sound(net.minecraft.world.level.block.SoundType.METAL)));
     public static final RegistryEntry<Item, BlockItem> COLLECTOR_CASING_ITEM =
             ITEMS.register("collector_casing", () -> new BlockItem(COLLECTOR_CASING.get(), new Item.Properties()));
     public static final RegistryEntry<Block, CollectorSoulStorageBlock> COLLECTOR_SOUL_STORAGE =
             BLOCKS.register("collector_soul_storage", () -> new CollectorSoulStorageBlock(
-                    BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE)
+                    BlockBehaviour.Properties.of().noOcclusion().isViewBlocking((s,l,p)->false).isSuffocating((s,l,p)->false).mapColor(MapColor.COLOR_PURPLE)
                             .strength(3.5F, 8F).requiresCorrectToolForDrops()
                             .sound(net.minecraft.world.level.block.SoundType.AMETHYST)
                             .lightLevel(state -> 6)));
@@ -487,7 +302,7 @@ public final class MDKCosmetic implements net.fabricmc.api.ModInitializer {
             ITEMS.register("collector_soul_storage", () -> new CollectorStorageItem(COLLECTOR_SOUL_STORAGE.get(), new Item.Properties().stacksTo(1)));
     public static final RegistryEntry<Block, CollectorLinkBlock> COLLECTOR_LINK =
             BLOCKS.register("collector_link", () -> new CollectorLinkBlock(
-                    BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE)
+                    BlockBehaviour.Properties.of().noOcclusion().isViewBlocking((s,l,p)->false).isSuffocating((s,l,p)->false).mapColor(MapColor.COLOR_PURPLE)
                             .strength(4.0F, 9F).requiresCorrectToolForDrops()
                             .sound(net.minecraft.world.level.block.SoundType.METAL)
                             .lightLevel(state -> state.getValue(CollectorLinkBlock.ACTIVE) ? 10 : 2)));
@@ -540,11 +355,23 @@ public final class MDKCosmetic implements net.fabricmc.api.ModInitializer {
     // Final tier: meteor material from the Collector's origin, only the Collector pickaxe can mine it.
     public static final RegistryEntry<Block, CollectorMeteorBlock> COLLECTOR_METEOR_BLOCK =
             BLOCKS.register("collector_meteor_block", () -> new CollectorMeteorBlock(
-                    BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
+                    BlockBehaviour.Properties.of().noOcclusion().isViewBlocking((s,l,p)->false).isSuffocating((s,l,p)->false).mapColor(MapColor.COLOR_BLACK)
                             .strength(12.0F, 1200.0F).requiresCorrectToolForDrops()
                             .sound(SoundType.NETHERITE_BLOCK).lightLevel(state -> 8)));
     public static final RegistryEntry<Item, BlockItem> COLLECTOR_METEOR_BLOCK_ITEM =
             ITEMS.register("collector_meteor_block", () -> new BlockItem(COLLECTOR_METEOR_BLOCK.get(), new Item.Properties()));
+    public static final RegistryEntry<Block, CollectorAutocraftSpire> COLLECTOR_AUTOCRAFT_SPIRE =
+            BLOCKS.register("collector_autocraft_spire", () -> new CollectorAutocraftSpire(
+                    BlockBehaviour.Properties.of().noOcclusion().mapColor(MapColor.COLOR_PURPLE)
+                            .strength(6.0F, 15.0F).requiresCorrectToolForDrops().sound(SoundType.AMETHYST)
+                            .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+                            .lightLevel(state -> state.getValue(CollectorAutocraftSpire.ACTIVE)
+                                    ? (state.getValue(CollectorAutocraftSpire.PART) == CollectorAutocraftSpire.Part.CROWN ? 12 : 6) : 0)));
+    public static final RegistryEntry<Item, BlockItem> COLLECTOR_AUTOCRAFT_SPIRE_ITEM =
+            ITEMS.register("collector_autocraft_spire", () -> new BlockItem(COLLECTOR_AUTOCRAFT_SPIRE.get(), new Item.Properties()));
+    public static final RegistryEntry<BlockEntityType<?>, BlockEntityType<CollectorAutocraftSpireBlockEntity>> COLLECTOR_AUTOCRAFT_SPIRE_BE =
+            BLOCK_ENTITIES.register("collector_autocraft_spire", () -> net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(
+                    CollectorAutocraftSpireBlockEntity::new, COLLECTOR_AUTOCRAFT_SPIRE.get()).build());
     public static final RegistryEntry<Block, CollectorVoidPortalBlock> COLLECTOR_VOID_PORTAL =
             BLOCKS.register("collector_void_portal", () -> new CollectorVoidPortalBlock(
                     BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE)
@@ -558,7 +385,7 @@ public final class MDKCosmetic implements net.fabricmc.api.ModInitializer {
 
     public static final RegistryEntry<Block, CollectorMemoryCasingBlock> COLLECTOR_MEMORY_CASING =
             BLOCKS.register("collector_memory_casing", () -> new CollectorMemoryCasingBlock(
-                    BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE)
+                    BlockBehaviour.Properties.of().noOcclusion().isViewBlocking((s,l,p)->false).isSuffocating((s,l,p)->false).mapColor(MapColor.COLOR_PURPLE)
                             .strength(5.0F, 1200.0F).requiresCorrectToolForDrops()
                             .sound(SoundType.METAL)));
     public static final RegistryEntry<Item, BlockItem> COLLECTOR_MEMORY_CASING_ITEM =
@@ -566,7 +393,7 @@ public final class MDKCosmetic implements net.fabricmc.api.ModInitializer {
                     new Item.Properties()));
     public static final RegistryEntry<Block, CollectorMemoryCoreBlock> COLLECTOR_MEMORY_CORE =
             BLOCKS.register("collector_memory_core", () -> new CollectorMemoryCoreBlock(
-                    BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE)
+                    BlockBehaviour.Properties.of().noOcclusion().isViewBlocking((s,l,p)->false).isSuffocating((s,l,p)->false).mapColor(MapColor.COLOR_PURPLE)
                             .strength(6.0F, 1200.0F).requiresCorrectToolForDrops()
                             .sound(SoundType.AMETHYST).lightLevel(state -> 9)));
     public static final RegistryEntry<Item, CollectorMemoryCoreItem> COLLECTOR_MEMORY_CORE_ITEM =
@@ -583,126 +410,227 @@ public final class MDKCosmetic implements net.fabricmc.api.ModInitializer {
     public static final RegistryEntry<CreativeModeTab, CreativeModeTab> COSMETIC_TAB =
             CREATIVE_TABS.register("mdk_cosmetic", () -> net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup.builder()
                     .title(Component.translatable("itemGroup.mdkcosmetic.mdk_cosmetic"))
-                    .icon(() -> new ItemStack(TAILORING_TABLE_ITEM.get()))
+                    
+                    .icon(() -> new ItemStack(ESSENCE_WORKTABLE_ITEM.get()))
                     .displayItems((parameters, output) -> {
-                        // 1. Decorative worktables
-                        output.accept(TAILORING_TABLE_ITEM.get());
-                        output.accept(ESSENCE_WORKTABLE_ITEM.get());
-
-                        // 2. Flat materials and processed resources
-                        output.accept(FOX_FUR.get());
-                        output.accept(PANDA_FUR.get());
-                        output.accept(CAT_FUR.get());
-                        output.accept(ALLAY_FIBERS.get());
-                        output.accept(AXOLOTL_SHED.get());
-                        output.accept(RABBIT_FUR.get());
-                        output.accept(SQUID_INK_CLOT.get());
-                        output.accept(GLOW_SQUID_INK_CLOT.get());
-                        output.accept(CAMEL_FUR.get());
-                        output.accept(COW_FUR.get());
-                        output.accept(MOOSHROOM_FUR.get());
-                        output.accept(POLAR_BEAR_FUR.get());
-                        output.accept(LLAMA_FUR.get());
-                        output.accept(WOLF_FUR.get());
-                        output.accept(HORSE_FUR.get());
-                        output.accept(DONKEY_FUR.get());
-                        output.accept(POWER_ESSENCE.get());
-                        // Legacy concentrate remains registered to preserve old saves, but is no longer produced.
-                        output.accept(CHARGED_POWER_ESSENCE.get());
-                        output.accept(COLLECTOR_SOUL.get());
-                        output.accept(COLLECTOR_CASING_ITEM.get());
-                        output.accept(COLLECTOR_SOUL_STORAGE_ITEM.get());
-                        output.accept(COLLECTOR_LINK_ITEM.get());
-                        output.accept(COLLECTOR_MEMORY.get());
-                        output.accept(COLLECTOR_MEMORY_CASING_ITEM.get());
-                        output.accept(COLLECTOR_METEOR_BLOCK_ITEM.get());
-                        output.accept(COLLECTOR_MEMORY_CORE_ITEM.get());
-                        output.accept(COLLECTOR_BACKPACK_BASIC.get());
-                        output.accept(COLLECTOR_BACKPACK_REINFORCED.get());
-                        // Legacy filter remains registered for save compatibility, not offered to new players.
-                        output.accept(COLLECTOR_BACKPACK_CRAFTING.get());
-                        output.accept(COLLECTOR_BACKPACK_FURNACE.get());
-                        output.accept(COLLECTOR_BACKPACK_TOTEM.get());
-                        output.accept(COLLECTOR_BACKPACK_DEATH_VAULT.get());
-                        output.accept(COLLECTOR_HEART_SPAWN_EGG.get());
-                        output.accept(COLLECTOR_BACKPACK_MAGNET.get());
-                        output.accept(COLLECTOR_BACKPACK_LINK_KEY.get());
-
-                        // 3. Wearable 3D headgear and future equipment
-                        output.accept(FOX_HAT.get());
-                        output.accept(PANDA_HAT.get());
-                        output.accept(CAT_EARS.get());
-                        output.accept(ALLAY_HAT.get());
-                        output.accept(AXOLOTL_HAT.get());
-                        output.accept(RABBIT_EARS.get());
-                        output.accept(OCTOPUS_HAT.get());
-                        output.accept(GLOW_SQUID_HAT.get());
-                        output.accept(CAMEL_HAT.get());
-                        output.accept(COW_HAT.get());
-                        output.accept(MOOSHROOM_HAT.get());
-                        output.accept(POLAR_BEAR_HAT.get());
-                        output.accept(LLAMA_HAT.get());
-                        output.accept(SHEEP_HAT.get());
-                        output.accept(WOLF_HAT.get());
-                        output.accept(HORSE_HAT.get());
-                        output.accept(DONKEY_HAT.get());
-                        output.accept(SAKURA_THINKER.get());
+                        // 3. Collector equipment
                         output.accept(COLLECTOR_HELMET.get());
                         output.accept(COLLECTOR_CHESTPLATE.get());
                         output.accept(COLLECTOR_LEGGINGS.get());
                         output.accept(COLLECTOR_BOOTS.get());
+                        output.accept(SHARD_GUARD_HELMET.get());
+                        output.accept(SHARD_GUARD_CHESTPLATE.get());
+                        output.accept(SHARD_GUARD_LEGGINGS.get());
+                        output.accept(SHARD_GUARD_BOOTS.get());
+                        output.accept(CinderRegistry.HELMET.get());output.accept(CinderRegistry.CHEST.get());output.accept(CinderRegistry.LEGS.get());output.accept(CinderRegistry.BOOTS.get());
+                        output.accept(ARCHON_HELMET.get());output.accept(ARCHON_CHESTPLATE.get());output.accept(ARCHON_LEGGINGS.get());output.accept(ARCHON_BOOTS.get());
                         output.accept(GREED_ORB.get());
                         output.accept(PRODUCTIVITY_ORB.get());
-                        output.accept(COLLECTOR_SWORD.get());
+                        for (int tier = 1; tier <= 4; tier++) output.accept(CollectorSwordProgress.create(tier));
                         output.accept(COLLECTOR_PICKAXE.get());
-                        output.accept(COLLECTOR_SOUL_SPAWN_EGG.get());
-                        output.accept(UNO_SPAWN_EGG.get());
-
-                        // 4. Treasure-only enchantment is still available for creative testing.
+                        // Enchanted book.
                         parameters.holders().lookup(Registries.ENCHANTMENT).ifPresent(registry ->
                                 registry.get(ResourceKey.create(Registries.ENCHANTMENT,
                                         ResourceLocation.fromNamespaceAndPath(MOD_ID, "collector")))
                                         .ifPresent(holder -> output.accept(
                                                 EnchantedBooks.createForEnchantment(
                                                         new EnchantmentInstance(holder, 1)))));
-                    })
-                    .build());
 
-    public static final RegistryEntry<CreativeModeTab, CreativeModeTab> FUR_BLOCKS_TAB =
-            CREATIVE_TABS.register("mdk_fur_blocks", () -> net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup.builder()
-                    .title(Component.translatable("itemGroup.mdkcosmetic.mdk_fur_blocks"))
-                    .icon(() -> new ItemStack(FurDecorBlocks.firstIcon()))
-                    .displayItems((parameters, output) -> { FurDecorBlocks.fillCreative(output); MysteryBlocks.CREATIVE_ITEMS.forEach(v -> output.accept(v.get()));
+                        // 1. Decorative worktables
+                        output.accept(ESSENCE_WORKTABLE_ITEM.get());
+
+                        // 2. Flat materials and processed resources
+                        output.accept(POWER_ESSENCE.get());
+                        // Legacy concentrate remains registered to preserve old saves, but is no longer produced.
+                        output.accept(CHARGED_POWER_ESSENCE.get());
+                        for (int tier=1;tier<=4;tier++) output.accept(RunicProgression.rune(tier));
+                        output.accept(PURIFIED_COLLECTOR_COIN.get());
+                        output.accept(COLLECTOR_SOUL.get());
+                        output.accept(COLLECTOR_MEMORY.get());
+                        output.accept(COLLECTOR_BACKPACK_LINK_KEY.get());
+                        output.accept(COLLECTOR_SOUL_SPAWN_EGG.get());
+                        output.accept(COLLECTOR_HEART_SPAWN_EGG.get());
+                        output.accept(UNO_SPAWN_EGG.get());
+                        output.accept(com.mdk.cosmetic.city.CityRegistry.GUARD_EGG.get());
+                        output.accept(com.mdk.cosmetic.city.CityRegistry.BOSS_EGG.get());
+                        com.mdk.cosmetic.progression.EncounterActors.addCreativeItems(output);
+                        output.accept(com.mdk.cosmetic.progression.VoidIslands.TRADER_EGG.get());
+                        output.accept(com.mdk.cosmetic.endcity.EndCityRegistry.CITIZEN_EGG.get());
+                        output.accept(COLLECTOR_CASING_ITEM.get());
+                        output.accept(COLLECTOR_SOUL_STORAGE_ITEM.get());
+                        output.accept(COLLECTOR_LINK_ITEM.get());
+                        output.accept(COLLECTOR_MEMORY_CASING_ITEM.get());
+                        output.accept(COLLECTOR_METEOR_BLOCK_ITEM.get());
+                        output.accept(COLLECTOR_AUTOCRAFT_SPIRE_ITEM.get());
+                        output.accept(COLLECTOR_MEMORY_CORE_ITEM.get());
+                        output.accept(CollectorAutomationRegistry.RECYCLER.get());output.accept(CollectorAutomationRegistry.IMPORT.get());output.accept(CollectorAutomationRegistry.EXPORT.get());
+                        output.accept(CollectorSpawnerRegistry.ITEM.get());
+                        output.accept(CollectorSacrificialFrame.ITEM.get());
+                        CollectorEssenceIndustry.creativeMachines(output::accept);
+                        CollectorGeology.creativeMachines(output::accept);
+                        output.accept(CollectorWeaponPedestal.ITEM.get());
+                        output.accept(CollectorFarm.CASING_ITEM.get());
+                        output.accept(CollectorFarm.CROP_ITEM.get());
+                        output.accept(CollectorFarm.TREE_ITEM.get());
+                        output.accept(CollectorMonitorRegistry.ITEM.get());
+                        output.accept(CollectorShip.CONTROL_ITEM.get());
+                        output.accept(CollectorShip.HELM_ITEM.get());
+                        output.accept(CollectorShipLadder.ITEM.get());
+                        output.accept(CollectorShipCannon.ITEM.get());
+                        output.accept(CollectorShipHarpoon.ITEM.get());
+                        output.accept(CollectorShipView.ITEM.get());
+                        output.accept(CollectorDevices.X.get());output.accept(CollectorDevices.Y.get());output.accept(CollectorDevices.Z.get());output.accept(CollectorDevices.STABLE.get());
+                        output.accept(COLLECTOR_BACKPACK_BASIC.get());
+                        output.accept(COLLECTOR_BACKPACK_REINFORCED.get());
+                        // Legacy filter remains registered for save compatibility, not offered to new players.
+                        output.accept(COLLECTOR_BACKPACK_CRAFTING.get());
+                        output.accept(COLLECTOR_BACKPACK_FURNACE.get());
+                        output.accept(COLLECTOR_BACKPACK_MAGNET.get());
+                        output.accept(COLLECTOR_BACKPACK_TOTEM.get());
+                        output.accept(COLLECTOR_BACKPACK_DEATH_VAULT.get());
+
+                        CollectorGeology.creativeMinerals(output::accept);
+                        CollectorEssenceIndustry.creativeElements(output::accept);
+                        CollectorBotany.addFlowers(output::accept);
+                        CollectorEssenceIndustry.creativeBuckets(output::accept);
+                        CollectorBotany.addWoods(output::accept);
                         output.accept(COLLECTOR_ORE_STONE_ITEM.get());
                         output.accept(COLLECTOR_ORE_DEEPSLATE_ITEM.get());
                         output.accept(COLLECTOR_ORE_NETHERRACK_ITEM.get());
-                        output.accept(COLLECTOR_ORE_END_STONE_ITEM.get()); })
+                        output.accept(COLLECTOR_ORE_END_STONE_ITEM.get());
+                        CollectorGeology.creativeOres(output::accept);
+                    })
                     .build());
 
-    @Override public void onInitialize() {
-        FurDecorBlocks.register(BLOCKS, ITEMS);
-        MysteryBlocks.register(BLOCKS, ITEMS);
-        STRUCTURE_TYPES.registerAll();
-        STRUCTURE_PIECES.registerAll();
-        ENTITY_TYPES.registerAll();
-        ARMOR_MATERIALS.registerAll();
-        MOB_EFFECTS.registerAll();
-        BLOCKS.registerAll();
-        BLOCK_ENTITIES.registerAll();
-        MENUS.registerAll();
-        ITEMS.registerAll();
-        CREATIVE_TABS.registerAll();
-        FabricDefaultAttributeRegistry.register(COLLECTOR_SOUL_ENTITY.get(), CollectorSoulEntity.attributes());
-        FabricDefaultAttributeRegistry.register(UNO_ENTITY.get(), UnoEntity.attributes());
-        FabricDefaultAttributeRegistry.register(COLLECTOR_HEART_ENTITY.get(), CollectorHeartEntity.attributes());
-        var payloads=new com.mdk.cosmetic.platform.Networking.RegisterPayloadHandlersEvent();
-        CollectorDialoguePayload.register(payloads);
-        CollectorMemoryQueryPayload.register(payloads);
-        CollectorBackpackQueryPayload.register(payloads);
-        CollectorEquipmentActionPayload.register(payloads);
-        CollectorEquipmentVisualPayload.register(payloads);
-        UnoEncounterPayload.register(payloads);
-        com.mdk.cosmetic.platform.FabricContent.initialize();
+    public static final RegistryEntry<CreativeModeTab, CreativeModeTab> MYSTERY_BLOCKS_TAB =
+            CREATIVE_TABS.register("mdk_mystery_blocks", () -> net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup.builder()
+                    .title(Component.translatable("itemGroup.mdkcosmetic.mdk_mystery_blocks"))
+                    
+                    .icon(() -> new ItemStack(MysteryBlocks.whiteBlockItem()))
+                    .displayItems((parameters, output) ->
+                            MysteryBlocks.CREATIVE_ITEMS.forEach(item -> output.accept(item.get())))
+                    .build());
+
+    @Override
+    public void onInitialize() {
+        var registrations = new com.mdk.cosmetic.platform.FabricLifecycle();
+        register(registrations);
+        com.mdk.cosmetic.platform.SubscriberBindings.register(false, registrations);
+        registrations.initialize();
         com.mdk.cosmetic.platform.FabricHooks.initialize();
+        com.mdk.cosmetic.platform.FabricContent.initialize();
     }
+
+    private void register(FabricLifecycle modBus) {
+        com.mdk.cosmetic.city.CityRegistry.register(modBus);
+        com.mdk.cosmetic.progression.NetherLabyrinthWorldgen.register(modBus);
+        com.mdk.cosmetic.endcity.EndCityRegistry.register(modBus);
+        com.mdk.cosmetic.progression.EncounterActors.register(modBus);
+        com.mdk.cosmetic.progression.VoidIslands.register(modBus);
+        com.mdk.cosmetic.progression.ProgressionMist.register(modBus);
+        com.mdk.cosmetic.progression.ProgressionMilestones.register();
+        CinderRegistry.register(modBus);
+        CollectorDevices.register(modBus);
+        modBus.addListener(MultitoolGeology::register);
+        CollectorAutomationRegistry.register(modBus);
+        CollectorSpawnerRegistry.register(modBus);
+        CollectorMonitorRegistry.register();
+        MysteryBlocks.register(BLOCKS, ITEMS, BLOCK_ENTITIES);
+        modBus.addListener(MysterySkins::register);
+        CollectorShip.register(BLOCKS,ITEMS,BLOCK_ENTITIES);
+        CollectorSacrificialFrame.register(BLOCKS, ITEMS, BLOCK_ENTITIES);
+        CollectorBotany.register(modBus);
+        CollectorEssenceIndustry.register(modBus);
+        CollectorWeaponPedestal.register(modBus);
+        CollectorGeology.register(modBus);
+        CollectorFarm.register(modBus);
+        modBus.addListener(CollectorShip::registerNetwork);
+        modBus.addListener(CollectorDialoguePayload::register);
+        modBus.addListener(CollectorMemoryQueryPayload::register);
+        modBus.addListener(CollectorMemoryAccessPayload::register);
+        modBus.addListener(CollectorRouletteActionPayload::register);
+        modBus.addListener(CollectorMarket::register);
+        modBus.addListener(CollectorAdmin::register);
+        Events.BUS.addListener(CollectorAdminCommands::register);
+        modBus.addListener(CollectorMonitor::register);
+        modBus.addListener(CollectorAutocraft::register);
+        modBus.addListener(CollectorRouletteStatePayload::register);
+        modBus.addListener(CollectorBackpackQueryPayload::register);
+        modBus.addListener(CollectorEquipmentActionPayload::register);
+        modBus.addListener(CollectorEquipmentVisualPayload::register);
+        com.mdk.cosmetic.eyes.EyeNetwork.register(modBus);
+        CollectorStyleNetwork.register(modBus);
+        CollectorHelpers.register(modBus);
+        CollectorHelperEntities.register(modBus);
+        modBus.addListener(ArchonRayPayload::register);
+        modBus.addListener(UnoEncounterPayload::register);
+        STRUCTURE_TYPES.register(modBus);
+        STRUCTURE_PIECES.register(modBus);
+        ENTITY_TYPES.register(modBus);
+        modBus.addListener((EntityAttributeCreationEvent event) -> {
+                event.put(COLLECTOR_SOUL_ENTITY.get(), CollectorSoulEntity.attributes().build());
+                event.put(UNO_ENTITY.get(), UnoEntity.attributes().build());
+                event.put(COLLECTOR_HEART_ENTITY.get(), CollectorHeartEntity.attributes().build());
+                event.put(COLLECTOR_ECHO.get(), net.minecraft.world.entity.Mob.createMobAttributes().build());
+        });
+        
+        MOB_EFFECTS.register(modBus);
+        BLOCKS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
+        MENUS.register(modBus);
+        ITEMS.addAlias(CollectorHelpers.id("purified_shard"),CollectorHelpers.id("power_essence"));
+        ITEMS.register(modBus);
+        CREATIVE_TABS.register(modBus);
+        Events.BUS.addListener(CollectorProtection::onItemSpawn);
+        Events.BUS.addListener(CollectorProtection::onInvulnerabilityCheck);
+        Events.BUS.addListener(CollectorProtection::onExplosion);
+        Events.BUS.addListener(CollectorMeteorBlock::onBreak);
+        Events.BUS.addListener(CollectorEquipmentEffects::onTick);
+        Events.BUS.addListener(CollectorEquipmentEffects::onFall);
+        Events.BUS.addListener(CollectorEquipmentEffects::onClone);
+        Events.BUS.addListener(CollectorEquipmentEffects::onLogin);
+        Events.BUS.addListener(CollectorEquipmentEffects::onRespawn);
+        Events.BUS.addListener(CollectorEquipmentEffects::onDrops);
+        Events.BUS.addListener(CollectorBossArmorDrops::onDrops);
+        Events.BUS.addListener(ShardGuardEffects::onHit);
+        Events.BUS.addListener(ShardGuardEffects::onKnockback);
+        Events.BUS.addListener(ShardGuardWanderingTrades::onInteract);
+        Events.BUS.addListener(CollectorBackpackMagnet::onTick);
+        Events.BUS.addListener(CollectorBackpackFurnace::onTick);
+        Events.BUS.addListener(CollectorBackpackTotem::onDeath);
+        Events.BUS.addListener(CollectorBackpackDeathVault::onDrops);
+        Events.BUS.addListener(CollectorHeartWorldEvents::onEntityTick);
+        Events.BUS.addListener(CollectorHeartWorldEvents::onHurt);
+        Events.BUS.addListener(com.mdk.cosmetic.platform.EventPriority.LOWEST,CollectorMonitor::heart);
+        Events.BUS.addListener(CollectorVoidAchievements::onBlockBreak);
+        Events.BUS.addListener(CollectorSoulWorldEvents::onServerTick);
+        Events.BUS.addListener(UnoDragonEncounter::onEntityTick);
+        Events.BUS.addListener(CollectorSoulWorldEvents::onWardenChangeTarget);
+        Events.BUS.addListener(CollectorSoulWorldEvents::onWardenTick);
+        Events.BUS.addListener(CollectorArmorFear::onMobJoin);
+        Events.BUS.addListener(CollectorArmorFear::onHurt);
+        Events.BUS.addListener(CollectorArmorFear::onTargetChange);
+        Events.BUS.addListener(CollectorArmorFear::onMobTick);
+        // Per-player advancement counters, rare challenges and collection checks.
+        Events.BUS.addListener(CollectorAdvancementEvents::onPickup);
+        Events.BUS.addListener(CollectorAdvancementEvents::onKill);
+        Events.BUS.addListener(CollectorAdvancementEvents::onCraft);
+        Events.BUS.addListener(CollectorAdvancementEvents::onTick);
+        Events.BUS.addListener(CollectorEssenceDrops::onDrops);
+        Events.BUS.addListener(com.mdk.cosmetic.platform.EventPriority.LOWEST, CollectorSacrificialFrameBlockEntity::collectDrops);
+        Events.BUS.addListener(UnoMemoryDrops::onDrops);
+        Events.BUS.addListener(CollectorWanderingTrader::onInteract);
+        Events.BUS.addListener(CollectorSwordWave::onPlayerTick);
+        Events.BUS.addListener(CollectorSwordProgress::onDeath);
+        Events.BUS.addListener(CollectorWeaponUpgrades::onModifiers);
+        Events.BUS.addListener(CollectorWeaponUpgrades::onDamage);
+        Events.BUS.addListener(CollectorSwordAbilities::tick);
+        Events.BUS.addListener(CollectorSwordAbilities::onMeleeHit);
+        Events.BUS.addListener(CollectorSwordAbilities::logout);
+        Events.BUS.addListener(CollectorOres::onBreakSpeed);
+        Events.BUS.addListener(CollectorOres::onBreak);
+        Events.BUS.addListener(CollectorOres::onDrops);
+        Events.BUS.addListener(CollectorBotany::wildSeedDrops);
+    }
+
 }

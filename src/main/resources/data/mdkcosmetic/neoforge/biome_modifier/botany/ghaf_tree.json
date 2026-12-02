@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#mdkcosmetic:botany/ghaf_tree",
+  "features": "mdkcosmetic:ghaf_tree",
+  "step": "local_modifications"
+}

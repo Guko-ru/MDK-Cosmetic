@@ -56,7 +56,7 @@ public final class CollectorBackpackData {
             CompoundTag slot = list.getCompoundOrEmpty(i);
             int index = slot.getIntOr("Slot",0);
             if (index >= 0 && index < capacity(backpack))
-                result.set(index, com.mdk.cosmetic.platform.StackNbt.parse(provider, slot.getCompoundOrEmpty("Stack")));
+                result.set(index, com.mdk.cosmetic.platform.ItemStackNbt.read(provider, slot.getCompoundOrEmpty("Stack")));
         }
         return result;
     }
@@ -69,7 +69,7 @@ public final class CollectorBackpackData {
             if (stack.isEmpty()) continue;
             CompoundTag entry = new CompoundTag();
             entry.putInt("Slot", i);
-            entry.put("Stack", com.mdk.cosmetic.platform.StackNbt.save(stack,provider));
+            entry.put("Stack", com.mdk.cosmetic.platform.ItemStackNbt.write(stack, provider));
             list.add(entry);
         }
         data.put("Items", list);
@@ -85,7 +85,7 @@ public final class CollectorBackpackData {
             CompoundTag entry = list.getCompoundOrEmpty(i);
             int slot = entry.getIntOr("Slot",0);
             if (slot >= 0 && slot < UPGRADE_SLOTS)
-                result.set(slot, com.mdk.cosmetic.platform.StackNbt.parse(provider, entry.getCompoundOrEmpty("Stack")));
+                result.set(slot, com.mdk.cosmetic.platform.ItemStackNbt.read(provider, entry.getCompoundOrEmpty("Stack")));
         }
         return result;
     }
@@ -98,7 +98,7 @@ public final class CollectorBackpackData {
             if (stack.isEmpty()) continue;
             CompoundTag entry = new CompoundTag();
             entry.putInt("Slot", i);
-            entry.put("Stack", com.mdk.cosmetic.platform.StackNbt.save(stack,provider));
+            entry.put("Stack", com.mdk.cosmetic.platform.ItemStackNbt.write(stack, provider));
             list.add(entry);
         }
         data.put("UpgradeItems", list);
@@ -136,7 +136,7 @@ public final class CollectorBackpackData {
         for (int i = 0; i < list.size(); i++) {
             CompoundTag entry = list.getCompoundOrEmpty(i);
             int slot = entry.getIntOr("Slot",0);
-            if (slot >= 0 && slot < FILTER_MAX) result.set(slot, com.mdk.cosmetic.platform.StackNbt.parse(provider, entry.getCompoundOrEmpty("Stack")));
+            if (slot >= 0 && slot < FILTER_MAX) result.set(slot, com.mdk.cosmetic.platform.ItemStackNbt.read(provider, entry.getCompoundOrEmpty("Stack")));
         }
         return result;
     }
@@ -151,7 +151,7 @@ public final class CollectorBackpackData {
             if (list.get(i).isEmpty()) continue;
             CompoundTag entry = new CompoundTag();
             entry.putInt("Slot", i);
-            entry.put("Stack", com.mdk.cosmetic.platform.StackNbt.save(list.get(i),provider));
+            entry.put("Stack", com.mdk.cosmetic.platform.ItemStackNbt.write(list.get(i), provider));
             out.add(entry);
         }
         data.put("FilterItems", out);
@@ -172,9 +172,17 @@ public final class CollectorBackpackData {
         return whitelist(backpack) ? match : !match;
     }
 
+    public static CollectorMemoryCoreBlockEntity accessibleCore(ItemStack backpack, net.minecraft.world.entity.player.Player player) {
+        if (player.getServer() == null) return null;
+        var core = remoteCore(backpack, player.getServer());
+        return core != null && core.access().permits(player, CollectorMemoryAccess.STORAGE) ? core : null;
+    }
+
     public static CollectorMemoryCoreBlockEntity remoteCore(ItemStack backpack, MinecraftServer server) {
         CompoundTag data = read(backpack);
         if (!data.getBooleanOr("Linked",false) || !data.read("MemoryId",net.minecraft.core.UUIDUtil.CODEC).isPresent()) return null;
+        var moving=CollectorAirships.linkedMemory(server,data.read("MemoryId",net.minecraft.core.UUIDUtil.CODEC).orElseThrow());
+        if(moving!=null)return moving;
         ResourceLocation id = ResourceLocation.tryParse(data.getStringOr("Dimension",""));
         if (id == null) return null;
         ResourceKey<Level> dimension = ResourceKey.create(Registries.DIMENSION, id);
@@ -208,33 +216,45 @@ public final class CollectorBackpackData {
     private static void migrateLegacyModules(ItemStack backpack, HolderLookup.Provider provider) {
         CompoundTag data = read(backpack);
         if (data.getList("UpgradeItems").isPresent()) {
-            // Older builds used 2 positions: filter / magnet. Convert those safely.
+            // A filter left in a full bag's upgrade slot must remain reclaimable in its live menu.
+            if (data.getBooleanOr("LegacyFilterMigrated",false)) return;
             ListTag old = data.getListOrEmpty("UpgradeItems");
             boolean legacy = false;
             for (int i = 0; i < old.size(); i++) {
-                ItemStack item = com.mdk.cosmetic.platform.StackNbt.parse(provider, old.getCompoundOrEmpty(i).getCompoundOrEmpty("Stack"));
+                ItemStack item = com.mdk.cosmetic.platform.ItemStackNbt.read(provider, old.getCompoundOrEmpty(i).getCompoundOrEmpty("Stack"));
                 if (item.is(MDKCosmetic.COLLECTOR_BACKPACK_FILTER.get())) legacy = true;
             }
             if (!legacy) return;
-            List<ItemStack> migrated = new ArrayList<>();
-            for (int i = 0; i < UPGRADE_SLOTS; i++) migrated.add(ItemStack.EMPTY);
+
+            List<ItemStack> upgrades = new ArrayList<>();
+            for (int slot = 0; slot < UPGRADE_SLOTS; slot++) upgrades.add(ItemStack.EMPTY);
+            var contents = items(backpack, provider);
+            boolean remote = linked(backpack);
+            boolean recovered = false;
             for (int i = 0; i < old.size(); i++) {
-                ItemStack item = com.mdk.cosmetic.platform.StackNbt.parse(provider, old.getCompoundOrEmpty(i).getCompoundOrEmpty("Stack"));
-                if (item.isEmpty()) continue;
-                if (item.is(MDKCosmetic.COLLECTOR_BACKPACK_FILTER.get())) {
-                    // Keep the legacy item as a reclaimable item; the magnet now owns its filter.
-                    List<ItemStack> contents = items(backpack, provider);
+                CompoundTag entry = old.getCompoundOrEmpty(i);
+                int index = entry.getIntOr("Slot",0);
+                if (index < 0 || index >= UPGRADE_SLOTS) continue;
+                ItemStack item = com.mdk.cosmetic.platform.ItemStackNbt.read(provider, entry.getCompoundOrEmpty("Stack"));
+                if (!remote && item.is(MDKCosmetic.COLLECTOR_BACKPACK_FILTER.get())) {
                     int free = -1;
-                    for (int j = 0; j < capacity(backpack); j++) if (contents.get(j).isEmpty()) { free = j; break; }
-                    if (free >= 0 && !linked(backpack)) { contents.set(free, item); saveItems(backpack, contents, provider); }
-                    else migrated.set(0, item); // never silently delete a player's item
-                } else {
-                    int destination = item.is(MDKCosmetic.COLLECTOR_BACKPACK_MAGNET.get()) ? 1 : 0;
-                    if (!migrated.get(destination).isEmpty()) destination = 2;
-                    migrated.set(destination, item);
+                    for (int slot = 0; slot < capacity(backpack); slot++) {
+                        if (contents.get(slot).isEmpty()) {
+                            free = slot;
+                            break;
+                        }
+                    }
+                    if (free >= 0) {
+                        contents.set(free, item);
+                        recovered = true;
+                        continue;
+                    }
                 }
+                upgrades.set(index, item);
             }
-            saveUpgradeItems(backpack, migrated, provider);
+            if (recovered) saveItems(backpack, contents, provider);
+            saveUpgradeItems(backpack, upgrades, provider);
+            flag(backpack, "LegacyFilterMigrated", true);
             return;
         }
         boolean changed = false;

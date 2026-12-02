@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "entries": [
+    "mdkcosmetic:shard_guard_chests",
+    "mdkcosmetic:collector_dungeon",
+    "mdkcosmetic:collector_mineshaft",
+    "mdkcosmetic:collector_stronghold_library",
+    "mdkcosmetic:collector_trial_chambers",
+    "mdkcosmetic:collector_ancient_city"
+  ]
+}

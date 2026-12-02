@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "mdkcosmetic:block/jade_vine_flower"
+  },
+  "render_type": "minecraft:cutout"
+}
