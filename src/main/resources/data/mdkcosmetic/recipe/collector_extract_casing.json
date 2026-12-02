@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CGC",
+    "GSG",
+    "CGC"
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "G": "minecraft:tinted_glass",
+    "S": "mdkcosmetic:power_essence"
+  },
+  "result": {
+    "id": "mdkcosmetic:collector_extract_casing",
+    "count": 8
+  }
+}

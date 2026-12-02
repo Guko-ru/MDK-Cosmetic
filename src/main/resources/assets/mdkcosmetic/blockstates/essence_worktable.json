@@ -1,16 +1,48 @@
 {
   "variants": {
-    "facing=north": {
+    "facing=north,part=legacy": {
       "model": "mdkcosmetic:block/essence_worktable_north"
     },
-    "facing=east": {
+    "facing=north,part=lower": {
+      "model": "mdkcosmetic:block/essence_worktable_lower",
+      "y": 0
+    },
+    "facing=north,part=upper": {
+      "model": "mdkcosmetic:block/essence_worktable_upper",
+      "y": 0
+    },
+    "facing=east,part=legacy": {
       "model": "mdkcosmetic:block/essence_worktable_east"
     },
-    "facing=south": {
+    "facing=east,part=lower": {
+      "model": "mdkcosmetic:block/essence_worktable_lower",
+      "y": 90
+    },
+    "facing=east,part=upper": {
+      "model": "mdkcosmetic:block/essence_worktable_upper",
+      "y": 90
+    },
+    "facing=south,part=legacy": {
       "model": "mdkcosmetic:block/essence_worktable_south"
     },
-    "facing=west": {
+    "facing=south,part=lower": {
+      "model": "mdkcosmetic:block/essence_worktable_lower",
+      "y": 180
+    },
+    "facing=south,part=upper": {
+      "model": "mdkcosmetic:block/essence_worktable_upper",
+      "y": 180
+    },
+    "facing=west,part=legacy": {
       "model": "mdkcosmetic:block/essence_worktable_west"
+    },
+    "facing=west,part=lower": {
+      "model": "mdkcosmetic:block/essence_worktable_lower",
+      "y": 270
+    },
+    "facing=west,part=upper": {
+      "model": "mdkcosmetic:block/essence_worktable_upper",
+      "y": 270
     }
   }
 }

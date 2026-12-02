@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "mdkcosmetic:shard_city",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 188,
+    "separation": 157,
+    "salt": 834232197
+  }
+}

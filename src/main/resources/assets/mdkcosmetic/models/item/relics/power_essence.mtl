@@ -1,0 +1,15 @@
+newmtl metal
+Kd 1 1 1
+Ka 0 0 0
+map_Kd mdkcosmetic:block/baked_items/relics/power_essence
+
+newmtl glow
+Kd 1 1 1
+Ka 0.68 0.68 0.68
+map_Kd mdkcosmetic:block/baked_items/relics/power_essence
+
+newmtl crystal
+Kd 1 1 1
+Ka 0.43 0.43 0.43
+neoforge_TintIndex 0
+map_Kd mdkcosmetic:block/baked_items/relics/power_essence

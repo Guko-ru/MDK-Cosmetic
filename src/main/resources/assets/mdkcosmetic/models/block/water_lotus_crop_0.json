@@ -1,0 +1,83 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "pad": "mdkcosmetic:block/lotus_pad",
+    "petal": "mdkcosmetic:block/lotus_petal",
+    "pollen": "mdkcosmetic:block/lotus_pollen",
+    "particle": "#pad"
+  },
+  "elements": [
+    {
+      "from": [
+        5.62,
+        0.034,
+        5.96
+      ],
+      "to": [
+        10.04,
+        0.034,
+        10.04
+      ],
+      "shade": false,
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#pad",
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#pad",
+          "rotation": 0
+        }
+      }
+    },
+    {
+      "from": [
+        8.68,
+        0.065,
+        5.484
+      ],
+      "to": [
+        10.38,
+        0.065,
+        7.184
+      ],
+      "shade": false,
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#pad",
+          "rotation": 90
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#pad",
+          "rotation": 90
+        }
+      }
+    }
+  ]
+}

@@ -22,6 +22,9 @@ public final class CollectorBackpackScreen extends AbstractContainerScreen<Colle
     private static final int W = 442, H = 234;
     private static final int MEMORY_SCROLL_X = 168, MEMORY_SCROLL_Y = 34, MEMORY_SCROLL_H = 53;
     private static final int FILTER_SCROLL_X = 373, FILTER_SCROLL_Y = 55, FILTER_SCROLL_H = 54;
+    private final CollectorBackpackAppearance appearance = new CollectorBackpackAppearance();
+    private final EquipmentResonanceTheme theme=new EquipmentResonanceTheme();
+    private int hoverX=-1000,hoverY=-1000;
     private EditBox search;
     private List<SearchEntry> dictionary;
     private boolean draggingMemory;
@@ -30,9 +33,7 @@ public final class CollectorBackpackScreen extends AbstractContainerScreen<Colle
     private record SearchEntry(String id, String localized) {}
 
     public CollectorBackpackScreen(CollectorBackpackMenu menu, Inventory inventory, Component title) {
-        super(menu,inventory,title,W,H);
-        
-        
+        super(menu, inventory, title, W, H);
         inventoryLabelX = 8;
         inventoryLabelY = 138;
     }
@@ -77,11 +78,11 @@ public final class CollectorBackpackScreen extends AbstractContainerScreen<Colle
                 }
             }
         }
-        com.mdk.cosmetic.platform.ForgePayloads.sendToServer(new CollectorBackpackQueryPayload(menu.containerId, normalized, ids.toString()));
+        ForgePayloads.sendToServer(new CollectorBackpackQueryPayload(menu.containerId, normalized, ids.toString()));
     }
 
     private void fill(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
-        g.fill(leftPos + x, topPos + y, leftPos + x + w, topPos + y + h, color);
+        g.fill(leftPos + x, topPos + y, leftPos + x + w, topPos + y + h, theme.tint(color));
     }
     private void outline(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
         fill(g, x, y, w, 1, color);
@@ -89,17 +90,13 @@ public final class CollectorBackpackScreen extends AbstractContainerScreen<Colle
         fill(g, x, y, 1, h, color);
         fill(g, x + w - 1, y, 1, h, color);
     }
-    private void slotBg(GuiGraphicsExtractor g, int x, int y) {
-        fill(g, x - 1, y - 1, 18, 18, 0xFF715782);
-        fill(g, x, y, 16, 16, 0xFF191326);
-    }
+    private void slotBg(GuiGraphicsExtractor g,int x,int y){theme.slot(g,leftPos+x,topPos+y);}
     private void drawText(GuiGraphicsExtractor g, Component name, int x, int y, int maxWidth, int color) {
         String visible = font.plainSubstrByWidth(name.getString(), maxWidth);
-        g.text(font, visible, x, y, color, false);
+        g.text(font, visible, x, y, theme.tint(color), false);
     }
-    private void buttonBg(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean active) {
-        fill(g, x, y, w, h, active ? 0xFF62427A : 0xFF3B2A4E);
-        outline(g, x, y, w, h, active ? 0xFFD7B1FF : 0xFF775A91);
+    private void buttonBg(GuiGraphicsExtractor g,int x,int y,int w,int h,boolean active){
+        theme.button(g,leftPos+x,topPos+y,w,h,active,hoverX>=x&&hoverX<x+w&&hoverY>=y&&hoverY<y+h,net.minecraft.util.Util.getMillis()/1000.0);
     }
     private void button(GuiGraphicsExtractor g, Component text, int x, int y, int w, int h, boolean active) {
         buttonBg(g, x, y, w, h, active);
@@ -130,10 +127,10 @@ public final class CollectorBackpackScreen extends AbstractContainerScreen<Colle
     }
 
     private void renderMachineBackground(GuiGraphicsExtractor g, float partial, int mx, int my) {
-        fill(g, 0, 0, 270, H, 0xFF15111F);
-        outline(g, 0, 0, 270, H, 0xFFB784EA);
-        fill(g, 5, 10, 260, 124, 0xFF261D35);
-        fill(g, 5, 144, 166, 85, 0xFF292036);
+        theme.update(minecraft==null?null:minecraft.player);hoverX=mx-leftPos;hoverY=my-topPos;
+        theme.background(g,leftPos,topPos,270,H,net.minecraft.util.Util.getMillis()/1000.0);
+        theme.panel(g,leftPos+5,topPos+(menu.isRemote()?32:28),174,menu.isRemote()?102:106);
+        theme.panel(g,leftPos+5,topPos+148,166,81);
 
         for (int i = 0; i < (menu.isRemote() ? 27 : menu.capacity()); i++)
             slotBg(g, 8 + (i % 9) * 18, 34 + (i / 9) * 18);
@@ -150,8 +147,7 @@ public final class CollectorBackpackScreen extends AbstractContainerScreen<Colle
         }
 
         // Five universal, player-configurable module slots in both backpack modes.
-        fill(g, 182, 24, 82, 134, 0xFF21172D);
-        outline(g, 182, 24, 82, 134, 0xFF765B92);
+        theme.panel(g,leftPos+182,topPos+24,82,134);
         for (int i = 0; i < 5; i++) {
             slotBg(g, 190, 34 + i * 22);
             int arrowY = 34 + i * 22;
@@ -162,9 +158,8 @@ public final class CollectorBackpackScreen extends AbstractContainerScreen<Colle
         if (menu.canUpgrade()) buttonBg(g, 186, 164, 76, 18, true);
 
         if (menu.activeModule() >= 0) {
-            fill(g, 272, 13, 168, 216, 0xFF171121);
-            outline(g, 272, 13, 168, 216, 0xFFAF82DD);
-            fill(g, 276, 35, 160, 183, 0xFF261C34);
+            theme.background(g,leftPos+272,topPos+13,168,216,net.minecraft.util.Util.getMillis()/1000.0);
+            theme.panel(g,leftPos+276,topPos+35,160,191);
             int kind = activeKind();
             if (kind == 1) {
                 for (int i = 0; i < 9; i++) slotBg(g, 305 + (i % 3) * 18, 56 + (i / 3) * 18);
@@ -196,7 +191,7 @@ public final class CollectorBackpackScreen extends AbstractContainerScreen<Colle
     }
 
     @Override protected void extractLabels(GuiGraphicsExtractor g, int mx, int my) {
-        drawText(g, txt(menu.isRemote() ? "collector_memory_terminal" : "collector_backpack"), 9, 3, 248, 0xFFE4CCFC);
+        drawText(g, txt(menu.isRemote() ? "collector_memory_terminal" : "collector_backpack"), 9, 3, 166, 0xFFE4CCFC);
         g.text(font, Component.translatable("container.inventory"), 8, 138, 0xFFDECAEE, false);
         drawText(g, txt("module_modules"), 186, 13, 74, 0xFFE4CCFC);
         for (int i = 0; i < 5; i++) {
@@ -252,11 +247,18 @@ public final class CollectorBackpackScreen extends AbstractContainerScreen<Colle
         g.pose().popMatrix();
     }
 
-    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent mdk$mouse,boolean mdk$doubleClick){double mx=mdk$mouse.x(),my=mdk$mouse.y();int button=mdk$mouse.button();
+    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent mdkMouse, boolean mdkDouble) {
+        double mx = mdkMouse.x(), my = mdkMouse.y(); int button = mdkMouse.button();
         double vx = mx / scale;
         double vy = my / scale;
         int x = (int) Math.floor(vx) - leftPos;
         int y = (int) Math.floor(vy) - topPos;
+        if (appearance.click(x,y,W,H,menu.containerId,button)) return true;
+        if (button == 0 && x >= 244 && x < 262 && y >= 4 && y < 22) {
+            appearance.open = true;
+            if (search != null) search.setFocused(false);
+            return true;
+        }
         if (button == 0) {
             if (menu.isRemote() && x >= MEMORY_SCROLL_X && x < MEMORY_SCROLL_X + 10
                     && y >= MEMORY_SCROLL_Y && y < MEMORY_SCROLL_Y + MEMORY_SCROLL_H) {
@@ -296,20 +298,23 @@ public final class CollectorBackpackScreen extends AbstractContainerScreen<Colle
                 if (kind == 5) { clickButton(5003); return true; }
             }
         }
-        return super.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(vx,vy,mdk$mouse.buttonInfo()),mdk$doubleClick);
+        return super.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(vx, vy, mdkMouse.buttonInfo()), mdkDouble);
     }
 
-    @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent mdk$mouse,double dx,double dy){double mx=mdk$mouse.x(),my=mdk$mouse.y();int button=mdk$mouse.button();
+    @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent mdkMouse, double dx, double dy) {
+        double mx = mdkMouse.x(), my = mdkMouse.y(); int button = mdkMouse.button();
         if (button == 0 && draggingMemory) { scrollMemory(my / scale); return true; }
         if (button == 0 && draggingFilter) { scrollFilter(my / scale); return true; }
-        return super.mouseDragged(new net.minecraft.client.input.MouseButtonEvent(mx / scale,my / scale,mdk$mouse.buttonInfo()),dx / scale,dy / scale);
+        return super.mouseDragged(new net.minecraft.client.input.MouseButtonEvent(mx / scale, my / scale, mdkMouse.buttonInfo()), dx / scale, dy / scale);
     }
-    @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent mdk$mouse){double mx=mdk$mouse.x(),my=mdk$mouse.y();int button=mdk$mouse.button();
+    @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent mdkMouse) {
+        double mx = mdkMouse.x(), my = mdkMouse.y(); int button = mdkMouse.button();
         draggingMemory = false;
         draggingFilter = false;
-        return super.mouseReleased(new net.minecraft.client.input.MouseButtonEvent(mx / scale,my / scale,mdk$mouse.buttonInfo()));
+        return super.mouseReleased(new net.minecraft.client.input.MouseButtonEvent(mx / scale, my / scale, mdkMouse.buttonInfo()));
     }
     @Override public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
+        if (appearance.open) return true;
         double x = mx / scale - leftPos;
         double y = my / scale - topPos;
         if (menu.isRemote() && x >= 7 && x < 179 && y >= 32 && y < 92) {
@@ -329,19 +334,26 @@ public final class CollectorBackpackScreen extends AbstractContainerScreen<Colle
         if (minecraft != null && minecraft.gameMode != null)
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
     }
-    @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent mdk$key){int key=mdk$key.key(),scan=mdk$key.scancode(),mods=mdk$key.modifiers();
-        if (search != null && search.isFocused()) {
-            if (key == GLFW.GLFW_KEY_ESCAPE) { search.setFocused(false); return true; }
-            search.keyPressed(mdk$key);
+    @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent mdkKey) {
+        int key = mdkKey.key(), scan = mdkKey.scancode(), mods = mdkKey.modifiers();
+        if (appearance.open) {
+            if (key == GLFW.GLFW_KEY_ESCAPE) appearance.open = false;
             return true;
         }
-        return super.keyPressed(mdk$key);
+        if (search != null && search.isFocused()) {
+            if (key == GLFW.GLFW_KEY_ESCAPE) { search.setFocused(false); return true; }
+            search.keyPressed(mdkKey);
+            return true;
+        }
+        return super.keyPressed(mdkKey);
     }
-    @Override public boolean charTyped(net.minecraft.client.input.CharacterEvent mdk$character){char code=(char)mdk$character.codepoint();int mods=0;
-        if (search != null && search.isFocused()) return search.charTyped(mdk$character);
-        return super.charTyped(mdk$character);
+    @Override public boolean charTyped(net.minecraft.client.input.CharacterEvent mdkCharacter) {
+        char code = (char) mdkCharacter.codepoint(); int mods = 0;
+        if (appearance.open) return true;
+        if (search != null && search.isFocused()) return search.charTyped(mdkCharacter);
+        return super.charTyped(mdkCharacter);
     }
-    // mdk: unified scaled canvas; native background callbacks must not draw it a second time.
+    // mdk: unified scaled canvas; native callbacks must not draw a second machine background.
     @Override public void extractBackground(GuiGraphicsExtractor graphics,int mouseX,int mouseY,float partial) {}
 
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partial) {
@@ -352,7 +364,9 @@ public final class CollectorBackpackScreen extends AbstractContainerScreen<Colle
         renderMachineBackground(g,partial,mouseX,mouseY);
         super.extractRenderState(g, mouseX, mouseY, partial);
         renderRemoteCounts(g);
-        extractTooltip(g, mouseX, mouseY);
+        CollectorBackpackAppearance.gear(g, leftPos + 244, topPos + 4, theme.accent());
+        appearance.render(g,leftPos,topPos,W,H,menu.backpackSkin(),menu.skinUnlocks(),theme.accent(),menu.skinError());
         g.pose().popMatrix();
+        if(!appearance.open&&hoveredSlot!=null&&hoveredSlot.isActive()&&hoveredSlot.hasItem()&&menu.getCarried().isEmpty())g.setTooltipForNextFrame(font,hoveredSlot.getItem(),mx,my);
     }
 }
