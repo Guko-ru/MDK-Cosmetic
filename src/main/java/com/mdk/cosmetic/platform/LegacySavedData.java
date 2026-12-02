@@ -1,2 +1,8 @@
 package com.mdk.cosmetic.platform;
-public interface LegacySavedData {net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag,net.minecraft.core.HolderLookup.Provider registries);}
+
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+
+public interface LegacySavedData {
+    CompoundTag save(CompoundTag data, HolderLookup.Provider registries);
+}

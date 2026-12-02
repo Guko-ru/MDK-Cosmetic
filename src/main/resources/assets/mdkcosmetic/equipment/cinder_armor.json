@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "mdkcosmetic:cinder_armor"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "mdkcosmetic:cinder_armor"
+      }
+    ]
+  }
+}
