@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "mdkcosmetic:silver_fir_fence_gate",
+    "mdkcosmetic:redwood_fence_gate",
+    "mdkcosmetic:black_mangrove_fence_gate",
+    "mdkcosmetic:baobab_fence_gate",
+    "mdkcosmetic:jacaranda_fence_gate",
+    "mdkcosmetic:ghaf_fence_gate",
+    "mdkcosmetic:tamarack_fence_gate",
+    "mdkcosmetic:stone_pine_fence_gate",
+    "mdkcosmetic:hornbeam_fence_gate",
+    "mdkcosmetic:paperbark_fence_gate"
+  ]
+}

@@ -3,7 +3,7 @@ package com.mdk.cosmetic;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
+import com.mdk.cosmetic.progression.ActorSounds;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.level.Level;
@@ -21,7 +21,7 @@ public final class UnoDragonEncounter {
         if (!(event.getEntity() instanceof EnderDragon dragon)
                 || !(dragon.level() instanceof ServerLevel level)
                 || level.dimension()!=Level.END || dragon.getHealth()>0.0F
-                || com.mdk.cosmetic.platform.PersistentData.of(dragon).getBooleanOr(TRIGGERED,false)) return;
+                || dragon.getPersistentData().getBooleanOr(TRIGGERED,false)) return;
 
         // The killer is preferred, otherwise the nearest eligible End player.
         ServerPlayer target=level.players().stream()
@@ -71,10 +71,10 @@ public final class UnoDragonEncounter {
         if (!placed) return; // Never spawn above End void; retry while dragon remains dying.
 
         if(!level.addFreshEntity(uno)) return;
-        com.mdk.cosmetic.platform.PersistentData.of(dragon).putBoolean(TRIGGERED,true);
+        dragon.getPersistentData().putBoolean(TRIGGERED,true);
         uno.markDragonEncounter(target);
-        level.playSound(null,uno.blockPosition(),SoundEvents.WARDEN_ROAR,SoundSource.HOSTILE,2.6F,0.55F);
-        level.playSound(null,uno.blockPosition(),SoundEvents.WITHER_SPAWN,SoundSource.HOSTILE,1.4F,0.55F);
+        level.playSound(null,uno.blockPosition(),ActorSounds.ORDER.get(),SoundSource.HOSTILE,2.6F,0.55F);
+        level.playSound(null,uno.blockPosition(),ActorSounds.RALLY.get(),SoundSource.HOSTILE,1.4F,0.55F);
         // Only players actually present at the End battle see the cinematic.
         for (ServerPlayer viewer:level.players()) {
             if (viewer.distanceToSqr(uno)<128D*128D && viewer.isAlive()) {

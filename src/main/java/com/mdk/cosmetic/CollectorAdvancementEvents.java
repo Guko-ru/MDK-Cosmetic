@@ -1,5 +1,4 @@
 package com.mdk.cosmetic;
-
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -20,14 +19,12 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-
 /**
  * Server-authoritative challenges that vanilla advancement predicates cannot count.
  * Ordinary item and individual-boss advancements are defined directly in JSON.
  */
 public final class CollectorAdvancementEvents {
     private CollectorAdvancementEvents() { }
-
     private static final int[] KILLS_ALL = {10,50,100,500,1500,5000,10000};
     private static final int[] KILLS_MONSTERS = {25,100,500,1000};
     private static final int[] SHARD_PICKUPS = {8,32,64,256,512,1024,4096,10000};
@@ -36,30 +33,12 @@ public final class CollectorAdvancementEvents {
     private static final int[] TRADES = {1,5,25,100,500};
     private static final int[] MEMORY_TYPES = {1,10,32,64,128,256};
     private static final int[] MEMORY_STACKS = {64,256,1024,4096,16384};
-    private static final int[] CRAFTED_HATS = {1,5,10,17,32};
     private static final int[] CRAFTED_CASINGS = {1,8,16,32,52};
-
-    private static final List<Item> GREEN_HATS = List.of(
-            MDKCosmetic.FOX_HAT.get(), MDKCosmetic.PANDA_HAT.get(), MDKCosmetic.CAT_EARS.get(),
-            MDKCosmetic.ALLAY_HAT.get(), MDKCosmetic.AXOLOTL_HAT.get(), MDKCosmetic.RABBIT_EARS.get(),
-            MDKCosmetic.OCTOPUS_HAT.get(), MDKCosmetic.GLOW_SQUID_HAT.get(), MDKCosmetic.CAMEL_HAT.get(),
-            MDKCosmetic.COW_HAT.get(), MDKCosmetic.MOOSHROOM_HAT.get(), MDKCosmetic.POLAR_BEAR_HAT.get(),
-            MDKCosmetic.LLAMA_HAT.get(), MDKCosmetic.SHEEP_HAT.get(), MDKCosmetic.WOLF_HAT.get(),
-            MDKCosmetic.HORSE_HAT.get(), MDKCosmetic.DONKEY_HAT.get());
-    private static final List<Item> FURS = List.of(
-            MDKCosmetic.FOX_FUR.get(), MDKCosmetic.PANDA_FUR.get(), MDKCosmetic.CAT_FUR.get(),
-            MDKCosmetic.ALLAY_FIBERS.get(), MDKCosmetic.AXOLOTL_SHED.get(), MDKCosmetic.RABBIT_FUR.get(),
-            MDKCosmetic.SQUID_INK_CLOT.get(), MDKCosmetic.GLOW_SQUID_INK_CLOT.get(), MDKCosmetic.CAMEL_FUR.get(),
-            MDKCosmetic.COW_FUR.get(), MDKCosmetic.MOOSHROOM_FUR.get(), MDKCosmetic.POLAR_BEAR_FUR.get(),
-            MDKCosmetic.LLAMA_FUR.get(), MDKCosmetic.SHEEP_FLEECE.get(), MDKCosmetic.WOLF_FUR.get(),
-            MDKCosmetic.HORSE_FUR.get(), MDKCosmetic.DONKEY_FUR.get());
-
-    private static void award(ServerPlayer player, String id) {
+    static void award(ServerPlayer player, String id) {
         AdvancementHolder advancement = com.mdk.cosmetic.platform.ServerAccess.get(player).getAdvancements().get(
                 ResourceLocation.fromNamespaceAndPath(MDKCosmetic.MOD_ID, id));
         if (advancement != null) player.getAdvancements().award(advancement, "done");
     }
-
     /** Five independent criteria give a visible 0/5...5/5 milestone bar in the vanilla UI. */
     private static void progress(ServerPlayer player, String metric, long count, int[] targets) {
         for (int target : targets) {
@@ -73,7 +52,6 @@ public final class CollectorAdvancementEvents {
             }
         }
     }
-
     private static void increased(ServerPlayer player, String metric, long count) {
         switch (metric) {
             case "kills_all" -> progress(player,metric,count,KILLS_ALL);
@@ -84,17 +62,14 @@ public final class CollectorAdvancementEvents {
             case "trades" -> progress(player,metric,count,TRADES);
             case "memory_types" -> progress(player,metric,count,MEMORY_TYPES);
             case "memory_stacks" -> progress(player,metric,count,MEMORY_STACKS);
-            case "crafted_hats" -> progress(player,metric,count,CRAFTED_HATS);
             case "crafted_casings" -> progress(player,metric,count,CRAFTED_CASINGS);
         }
     }
-
     private static long accumulate(ServerPlayer player, String metric, long count) {
         long total = CollectorAdvancementData.get(com.mdk.cosmetic.platform.ServerAccess.get(player)).add(player, metric, count);
         increased(player, metric, total);
         return total;
     }
-
     public static void onPickup(ItemEntityPickupEvent.Post event) {
         if (!(event.getPlayer() instanceof ServerPlayer player)) return;
         ItemStack original=event.getOriginalStack();
@@ -103,7 +78,6 @@ public final class CollectorAdvancementEvents {
         if (original.is(MDKCosmetic.POWER_ESSENCE.get())) accumulate(player,"shard_pickups",picked);
         if (original.is(MDKCosmetic.CHARGED_POWER_ESSENCE.get())) accumulate(player,"coin_pickups",picked);
     }
-
     public static void onKill(LivingDeathEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
         LivingEntity victim=event.getEntity();
@@ -123,7 +97,7 @@ public final class CollectorAdvancementEvents {
             if (player.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS))
                 award(player, "ocean/under_pressure");
         }
-        if (victim instanceof UnoEntity) {
+        if (victim instanceof UnoEntity && !(victim instanceof com.mdk.cosmetic.progression.ArenaOpponent)) {
             if (fullArmor(player)) award(player, "heart/defeat_heart");
             if (player.getItemBySlot(EquipmentSlot.HEAD).isEmpty() &&
                     player.getItemBySlot(EquipmentSlot.CHEST).isEmpty() &&
@@ -138,11 +112,9 @@ public final class CollectorAdvancementEvents {
                 award(player,"challenge/soul_and_warden");
         }
     }
-
     public static void onBackpackUpgrade(ServerPlayer player) { award(player, "backpack/reinforced"); }
     public static void onBackpackLink(ServerPlayer player) { award(player, "backpack/linked"); }
     public static void onMemoryInsurance(ServerPlayer player) { award(player, "backpack/insured_death"); }
-
     /** Vanilla crafting achievement counter for 5x5 casing components. */
     public static void onCraft(PlayerEvent.ItemCraftedEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
@@ -156,40 +128,29 @@ public final class CollectorAdvancementEvents {
         if (output.is(MDKCosmetic.COLLECTOR_MEMORY_CASING_ITEM.get()))
             accumulate(player,"crafted_casings",output.getCount());
     }
-
-    /** The tailoring table uses a MerchantMenu, so ordinary crafting events do not fire. */
-    public static void onTailorTrade(ServerPlayer player, ItemStack result) {
-        if (!result.isEmpty() && GREEN_HATS.contains(result.getItem()))
-            accumulate(player,"crafted_hats",result.getCount());
-    }
-
     /** Called only after a server-authorized purchase has consumed its coins. */
     public static void onCollectorTrade(ServerPlayer player, Item product) {
         accumulate(player,"trades",1);
         if (product == MDKCosmetic.COLLECTOR_BACKPACK_DEATH_VAULT.get())
             award(player, "backpack/insurance_buyer");
     }
-
     private static Set<Item> inventoryItems(ServerPlayer player) {
         Set<Item> items = new HashSet<>();
         for (ItemStack stack : player.getInventory().getNonEquipmentItems()) if (!stack.isEmpty()) items.add(stack.getItem());
-        for (ItemStack stack : java.util.List.of(player.getItemBySlot(EquipmentSlot.HEAD),player.getItemBySlot(EquipmentSlot.CHEST),player.getItemBySlot(EquipmentSlot.LEGS),player.getItemBySlot(EquipmentSlot.FEET))) if (!stack.isEmpty()) items.add(stack.getItem());
+        for (ItemStack stack : com.mdk.cosmetic.platform.EquippedArmor.items(player)) if (!stack.isEmpty()) items.add(stack.getItem());
         for (ItemStack stack : java.util.List.of(player.getOffhandItem())) if (!stack.isEmpty()) items.add(stack.getItem());
         return items;
     }
-
     private static boolean fullArmor(ServerPlayer player) {
-        return player.getItemBySlot(EquipmentSlot.HEAD).is(MDKCosmetic.COLLECTOR_HELMET.get())
-                && player.getItemBySlot(EquipmentSlot.CHEST).is(MDKCosmetic.COLLECTOR_CHESTPLATE.get())
-                && player.getItemBySlot(EquipmentSlot.LEGS).is(MDKCosmetic.COLLECTOR_LEGGINGS.get())
-                && player.getItemBySlot(EquipmentSlot.FEET).is(MDKCosmetic.COLLECTOR_BOOTS.get());
+        return CollectorArmorTiers.equipped(player,EquipmentSlot.HEAD)
+                && CollectorArmorTiers.equipped(player,EquipmentSlot.CHEST)
+                && CollectorArmorTiers.equipped(player,EquipmentSlot.LEGS)
+                && CollectorArmorTiers.equipped(player,EquipmentSlot.FEET);
     }
-
     public static void onTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (player.tickCount % 60 != 0) return;
         CollectorVoidAchievements.onTick(player);
-
         Set<Item> collected=inventoryItems(player);
         if (!player.level().getEntitiesOfClass(CollectorHeartEntity.class,
                 player.getBoundingBox().inflate(26.0D), heart -> !heart.isDecoy()).isEmpty())
@@ -216,23 +177,16 @@ public final class CollectorAdvancementEvents {
                 MDKCosmetic.COLLECTOR_CHESTPLATE.get(), MDKCosmetic.COLLECTOR_LEGGINGS.get(),
                 MDKCosmetic.COLLECTOR_BOOTS.get(), MDKCosmetic.COLLECTOR_SWORD.get(),
                 MDKCosmetic.COLLECTOR_PICKAXE.get()))) award(player,"challenge/armor_carry");
-        for (Item green : GREEN_HATS) if (player.getItemBySlot(EquipmentSlot.HEAD).is(green)) {
-            award(player,"wardrobe/one_worn");break;
-        }
-        if (player.getItemBySlot(EquipmentSlot.HEAD).is(MDKCosmetic.SAKURA_THINKER.get()))
-            award(player,"challenge/wear_sakura");
-        if (player.hasEffect(MDKCosmetic.GREED_AURA.holder())) award(player,"challenge/greedy");
-        if (player.hasEffect(MDKCosmetic.PRODUCTIVITY_AURA.holder())) award(player,"challenge/productive");
-        if (player.hasEffect(MDKCosmetic.GREED_AURA.holder()) && player.hasEffect(MDKCosmetic.PRODUCTIVITY_AURA.holder()))
+        if (player.hasEffect(MDKCosmetic.GREED_AURA)) award(player,"challenge/greedy");
+        if (player.hasEffect(MDKCosmetic.PRODUCTIVITY_AURA)) award(player,"challenge/productive");
+        if (player.hasEffect(MDKCosmetic.GREED_AURA) && player.hasEffect(MDKCosmetic.PRODUCTIVITY_AURA))
             award(player,"challenge/two_spheres");
         if (armor && !player.level().getEntitiesOfClass(Warden.class,
                 player.getBoundingBox().inflate(18.0D)).isEmpty()) award(player,"challenge/fearless_warden");
-
         long held=0;
         for (ItemStack stack : player.getInventory().getNonEquipmentItems())
             if (stack.is(MDKCosmetic.POWER_ESSENCE.get())) held += stack.getCount();
         increased(player,"shards_held",held);
-
         // Only known, nearby loaded controller blocks. No unloaded chunks are force-loaded.
         CollectorMemoryCoreBlockEntity nearestMemory=null;
         boolean assembled=false;
@@ -269,12 +223,7 @@ public final class CollectorAdvancementEvents {
             increased(player,"memory_types",nearestMemory.types());
             increased(player,"memory_stacks",total);
         }
-        if (collected.containsAll(GREEN_HATS)) award(player,"wardrobe/full_green");
-        int hatCount=0;
-        for (Item hat : GREEN_HATS) if (collected.contains(hat)) hatCount++;
-        if (hatCount>=9) award(player,"wardrobe/half_hats");
-        if (collected.containsAll(FURS)) award(player,"wardrobe/all_furs");
-        if (memoryReady && armor && collected.containsAll(GREEN_HATS))
+        if (memoryReady && armor)
             award(player,"challenge/ultimate_collection");
     }
 }

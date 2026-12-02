@@ -14,6 +14,7 @@ import net.minecraft.world.level.saveddata.SavedData;
  * Minecraft dimension registries are frozen at server startup, hence individual regions
  * are preferable to trying to register a ServerLevel for every block in multiplayer. */
 public final class CollectorVoidInstances extends SavedData implements com.mdk.cosmetic.platform.LegacySavedData {
+    private static final net.minecraft.world.level.saveddata.SavedDataType<CollectorVoidInstances> DATA_TYPE = com.mdk.cosmetic.platform.SavedDataTypes.create(CollectorVoidInstances.STORAGE_ID, CollectorVoidInstances::new, CollectorVoidInstances::load);
     private static final String STORAGE_ID = "mdk_collector_void_instances";
     public static final int SPACING = 1024;
     private final Map<UUID, Integer> slots = new HashMap<>();
@@ -21,8 +22,7 @@ public final class CollectorVoidInstances extends SavedData implements com.mdk.c
     private final java.util.Set<UUID> welcomed = new java.util.HashSet<>();
 
     public static CollectorVoidInstances get(ServerLevel voidLevel) {
-        return voidLevel.getDataStorage().computeIfAbsent(
-                com.mdk.cosmetic.platform.SavedDataTypes.create(STORAGE_ID, CollectorVoidInstances::new, CollectorVoidInstances::load));
+        return voidLevel.getDataStorage().computeIfAbsent(DATA_TYPE);
     }
 
     public int reserve(UUID id) {
@@ -61,16 +61,16 @@ public final class CollectorVoidInstances extends SavedData implements com.mdk.c
 
     private static CollectorVoidInstances load(CompoundTag tag, HolderLookup.Provider provider) {
         CollectorVoidInstances state = new CollectorVoidInstances();
-        state.nextSlot = tag.getIntOr("NextSlot",0);
+        state.nextSlot = tag.getIntOr("NextSlot", 0);
         ListTag entries = tag.getListOrEmpty("Realms");
         for (int i = 0; i < entries.size(); i++) {
             CompoundTag e = entries.getCompoundOrEmpty(i);
-            if (e.read("Id",net.minecraft.core.UUIDUtil.CODEC).isPresent()) state.slots.put(e.read("Id",net.minecraft.core.UUIDUtil.CODEC).orElseThrow(), e.getIntOr("Slot",0));
+            if (e.read("Id", net.minecraft.core.UUIDUtil.CODEC).isPresent()) state.slots.put(e.read("Id", net.minecraft.core.UUIDUtil.CODEC).orElse(null), e.getIntOr("Slot", 0));
         }
         ListTag welcomed = tag.getListOrEmpty("Welcomed");
         for (int i = 0; i < welcomed.size(); i++) {
             CompoundTag e = welcomed.getCompoundOrEmpty(i);
-            if (e.read("Id",net.minecraft.core.UUIDUtil.CODEC).isPresent()) state.welcomed.add(e.read("Id",net.minecraft.core.UUIDUtil.CODEC).orElseThrow());
+            if (e.read("Id", net.minecraft.core.UUIDUtil.CODEC).isPresent()) state.welcomed.add(e.read("Id", net.minecraft.core.UUIDUtil.CODEC).orElse(null));
         }
         return state;
     }
@@ -80,7 +80,7 @@ public final class CollectorVoidInstances extends SavedData implements com.mdk.c
         ListTag entries = new ListTag();
         for (var e : slots.entrySet()) {
             CompoundTag entry = new CompoundTag();
-            entry.store("Id",net.minecraft.core.UUIDUtil.CODEC,e.getKey());
+            entry.store("Id", net.minecraft.core.UUIDUtil.CODEC, e.getKey());
             entry.putInt("Slot", e.getValue());
             entries.add(entry);
         }
@@ -88,7 +88,7 @@ public final class CollectorVoidInstances extends SavedData implements com.mdk.c
         ListTag firstVisits = new ListTag();
         for (UUID id : welcomed) {
             CompoundTag entry = new CompoundTag();
-            entry.store("Id",net.minecraft.core.UUIDUtil.CODEC,id);
+            entry.store("Id", net.minecraft.core.UUIDUtil.CODEC, id);
             firstVisits.add(entry);
         }
         tag.put("Welcomed", firstVisits);

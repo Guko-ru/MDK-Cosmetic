@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#mdkcosmetic:botany/glacier_lily_flower",
+  "features": "mdkcosmetic:glacier_lily_flower",
+  "step": "vegetal_decoration"
+}
