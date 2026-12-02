@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#mdkcosmetic:botany/bog_rosemary_flower",
+  "features": "mdkcosmetic:bog_rosemary_flower",
+  "step": "vegetal_decoration"
+}

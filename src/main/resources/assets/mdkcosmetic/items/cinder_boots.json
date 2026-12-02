@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "mdkcosmetic:item/cinder_boots",
+    "model": {
+      "type": "mdkcosmetic:collector_equipment",
+      "item": "mdkcosmetic:cinder_boots"
+    }
+  }
+}

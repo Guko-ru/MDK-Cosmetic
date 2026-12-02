@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#c:is_overworld",
+  "features": "mdkcosmetic:geology/wolframite",
+  "step": "underground_ores"
+}

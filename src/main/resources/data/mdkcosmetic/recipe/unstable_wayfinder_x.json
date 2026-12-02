@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SMC",
+    "IDN",
+    "PPP"
+  ],
+  "key": {
+    "S": "mdkcosmetic:power_essence",
+    "M": "mdkcosmetic:charged_power_essence",
+    "C": "mdkcosmetic:purified_collector_coin",
+    "I": "minecraft:iron_block",
+    "D": "minecraft:diamond_block",
+    "N": "minecraft:netherite_block",
+    "P": "minecraft:bamboo"
+  },
+  "result": {
+    "id": "mdkcosmetic:unstable_wayfinder_x",
+    "count": 1
+  },
+  "forge:conditions": [
+    {
+      "type": "forge:not",
+      "value": {
+        "type": "forge:mod_loaded",
+        "modid": "mdkanimalhats"
+      }
+    }
+  ]
+}
