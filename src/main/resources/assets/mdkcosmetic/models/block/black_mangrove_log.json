@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "mdkcosmetic:block/black_mangrove_log_top",
+    "side": "mdkcosmetic:block/black_mangrove_log"
+  }
+}

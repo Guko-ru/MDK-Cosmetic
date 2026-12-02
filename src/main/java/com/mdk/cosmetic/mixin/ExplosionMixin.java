@@ -1,12 +1,23 @@
 package com.mdk.cosmetic.mixin;
+
 import com.mdk.cosmetic.platform.Events;
-import net.minecraft.world.level.ServerExplosion;
-import net.minecraft.core.BlockPos;
 import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ServerExplosion;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.*;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-@Mixin(ServerExplosion.class) public abstract class ExplosionMixin {
- @Inject(method="calculateExplodedPositions",at=@At("RETURN"))
- private void mdk$blocks(CallbackInfoReturnable<List<BlockPos>> ci){Events.dispatch(new Events.ExplosionEvent.Detonate(((ServerExplosion)(Object)this).level(),ci.getReturnValue()));}
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(ServerExplosion.class)
+public abstract class ExplosionMixin {
+    @Shadow @Final private ServerLevel level;
+
+    @Inject(method = "interactWithBlocks", at = @At("HEAD"))
+    private void mdk$beforeBlocks(List<BlockPos> affected, CallbackInfo callback) {
+        Events.dispatch(new Events.ExplosionEvent.Detonate(level, affected));
+    }
 }

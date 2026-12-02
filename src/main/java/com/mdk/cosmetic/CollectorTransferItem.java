@@ -1,0 +1,24 @@
+package com.mdk.cosmetic;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.*;
+import net.minecraft.world.item.*;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.network.chat.Component;
+import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
+import java.util.List;
+public final class CollectorTransferItem extends BlockItem {
+    public CollectorTransferItem(Block b,Properties p){super(b,p);}
+    public static CompoundTag read(ItemStack stack){return stack.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getCompound("CollectorTransfer");}
+    public static void write(ItemStack stack,CompoundTag config){var t=stack.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag();t.put("CollectorTransfer",config);stack.set(DataComponents.CUSTOM_DATA,CustomData.of(t));}
+    @Override public InteractionResult useOn(UseOnContext context){
+        var l=context.getLevel();if(l.getBlockEntity(context.getClickedPos()) instanceof CollectorMemoryCoreBlockEntity core&&!context.isSecondaryUseActive()){
+            if(!l.isClientSide()){var p=context.getPlayer();if(!core.access().permits(p,CollectorMemoryAccess.STORAGE)){CollectorMemoryAccess.denied(p);return InteractionResult.FAIL;}if(!core.automationReady()){if(p!=null)p.displayClientMessage(Component.translatable("message.mdkcosmetic.automation_inactive"),true);return InteractionResult.CONSUME;}
+                var link=new CollectorTransferLink();link.bind(core,p.getUUID());var cfg=read(context.getItemInHand());cfg.put("Link",link.save());write(context.getItemInHand(),cfg);if(p!=null)p.displayClientMessage(Component.translatable("message.mdkcosmetic.automation_bound",core.getBlockPos().toShortString()),true);
+            }return (l.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME);
+        }return super.useOn(context);
+    }
+    @Override public void appendHoverText(ItemStack stack,TooltipContext ctx,List<Component> lines,TooltipFlag flags){super.appendHoverText(stack,ctx,lines,flags);var link=new CollectorTransferLink();link.load(read(stack).getCompound("Link"));lines.add(Component.translatable(link.linked()?"tooltip.mdkcosmetic.bus_bound":"tooltip.mdkcosmetic.bus_bind",link.pos().toShortString(),link.dimension()).withStyle(link.linked()?ChatFormatting.AQUA:ChatFormatting.GRAY));}
+}

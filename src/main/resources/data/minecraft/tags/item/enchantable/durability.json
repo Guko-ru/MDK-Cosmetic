@@ -6,6 +6,18 @@
     "mdkcosmetic:collector_leggings",
     "mdkcosmetic:collector_boots",
     "mdkcosmetic:collector_sword",
-    "mdkcosmetic:collector_pickaxe"
+    "mdkcosmetic:collector_pickaxe",
+    "mdkcosmetic:shard_guard_helmet",
+    "mdkcosmetic:shard_guard_chestplate",
+    "mdkcosmetic:shard_guard_leggings",
+    "mdkcosmetic:shard_guard_boots",
+    "mdkcosmetic:archon_helmet",
+    "mdkcosmetic:archon_chestplate",
+    "mdkcosmetic:archon_leggings",
+    "mdkcosmetic:archon_boots",
+    "mdkcosmetic:cinder_helmet",
+    "mdkcosmetic:cinder_chestplate",
+    "mdkcosmetic:cinder_leggings",
+    "mdkcosmetic:cinder_boots"
   ]
 }
