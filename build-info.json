@@ -2,30 +2,52 @@
   "loader": "Forge",
   "minecraft": "1.21.11",
   "loader_build": "61.2.5",
-  "mod_version": "1.18.79",
+  "version": "1.20.42",
   "java": 21,
-  "artifact": "MDK-Cosmetic-1.21.11-Forge-1.18.79.jar",
-  "sha256": "f6b2a59323959156e7e069f7975428ce9e460c271e7dc45890f6e9f40c4bc638",
-  "fabric_api": null,
+  "file": "MDK-Cosmetic-1.21.11-Forge-1.20.42.jar",
+  "sha256": "dd09f6613dcfb5d681b43c3cfbb47025aea43d652c6619100046346ed11771e6",
+  "status": "verified",
   "validation": {
-    "required_game_tests_passed": 9,
-    "client_item_models_checked": 1208,
-    "native_slot_hits": true,
-    "machine_tiers": [
-      1,
-      2
-    ],
-    "gui_configurations": 4,
-    "creative_tabs": true,
-    "boss_phases": "black first phase with black effects; opponent skin and equipment in second phase",
-    "fabric_class_references": 0,
-    "native_armor_render": "3 equipped actors, custom hats, dye, glint and diamond trim, visually verified",
-    "native_non_dyeable_layer_tints": true,
-    "native_multiblock_3d_preview": "27 depth-tested item models",
-    "custom_hats_without_vanilla_helmet_cube": true,
-    "deferred_armor_poses": "three queued snapshots independently restore captured hat poses and visibility",
-    "native_chest_loot": "9 native modifiers loaded; seeded mineshaft rolls produce the Collector enchantment book",
-    "armor_trim_atlas": "vanilla atlas definition and real stitched sprite verified in client"
+    "packaged_jar_loaded_from_mods": true,
+    "required_gametests_passed": 4,
+    "registry_enchantments_preserved_after_disk_reload": true,
+    "client_item_models": 557,
+    "native_obj_models_baked": 11,
+    "wiki_screen_opened_from_pause_menu": true,
+    "world_loaded": true,
+    "mod_crafting_recipes": 324,
+    "multiplayer": {
+      "loopback_clients": 2,
+      "server_enforced_armor_preference_roundtrip": true,
+      "native_crusher_menu_and_synchronized_output": true
+    },
+    "control_defaults": {
+      "first_person_body": false,
+      "saved_body_preferences_preserved": true,
+      "backpack": "V",
+      "helpers": "H",
+      "backpack_hint_displays_bound_key": true,
+      "client_item_models": 557,
+      "dedicated_required_tests": 4,
+      "integrated_armor_preferences_roundtrip": true,
+      "previously_verified_runtime_sha256": "4c97053d6fab08d7ba957d9dd8c7895747dd14ac7bdf493f2a39c92ce5039a6b",
+      "changed_jar_entries": 138
+    },
+    "opt_in_body_render": {
+      "captures": 8,
+      "tier": "T4",
+      "scenes": [
+        "01-body-off-horizon",
+        "02-body-on-horizon",
+        "03-body-on-sneak-horizon",
+        "04-body-on-run-horizon",
+        "05-body-on-down-45",
+        "06-body-on-down-80",
+        "07-dual-horizon",
+        "08-dual-swing"
+      ]
+    }
   },
-  "license": "MDK Cosmetic Non-Commercial License 1.1"
+  "source_archive": "MDK-Cosmetic-1.21.11-Forge-1.20.42-source.zip",
+  "source_sha256": "576ac9f301106918d7cd0bd45802414f290e6274a73dc00b2c5b4e390ef6db98"
 }

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/crop",
+  "textures": {
+    "crop": "mdkcosmetic:block/fire_lily_crop_3"
+  },
+  "render_type": "minecraft:cutout"
+}

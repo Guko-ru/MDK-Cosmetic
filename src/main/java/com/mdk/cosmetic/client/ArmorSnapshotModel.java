@@ -2,7 +2,6 @@ package com.mdk.cosmetic.client;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 /** Each deferred draw restores its own animated bone poses and visibility, even when the model is reused. */
 public final class ArmorSnapshotModel extends Model<ArmorSnapshotModel.Snapshot> {

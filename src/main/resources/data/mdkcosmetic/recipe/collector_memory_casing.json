@@ -2,13 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "pattern": [
-    "CCC",
+    "OCO",
     "CEC",
-    "CCC"
+    "OCO"
   ],
   "key": {
-    "C": "mdkcosmetic:charged_power_essence",
-    "E": "minecraft:ender_eye"
+    "C": "mdkcosmetic:power_essence",
+    "E": "minecraft:ender_eye",
+    "O": "minecraft:obsidian"
   },
   "result": {
     "id": "mdkcosmetic:collector_memory_casing",
