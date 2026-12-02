@@ -10,6 +10,17 @@
           "color_when_undyed": 16777215
         }
       }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "mdkcosmetic:collector_helmet_geo"
+      },
+      {
+        "texture": "mdkcosmetic:collector_helmet_geo_accent",
+        "dyeable": {
+          "color_when_undyed": 16777215
+        }
+      }
     ]
   }
 }

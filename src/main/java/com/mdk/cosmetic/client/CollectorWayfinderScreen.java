@@ -1,0 +1,40 @@
+package com.mdk.cosmetic.client;
+import com.mdk.cosmetic.*;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.*;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.neoforged.neoforge.network.PacketDistributor;
+public final class CollectorWayfinderScreen extends AbstractContainerScreen<CollectorWayfinderMenu> {
+    private static final int W=196,H=254;private float scale=1;
+    private final EquipmentResonanceTheme theme=new EquipmentResonanceTheme();
+    private final EditBox[] fields=new EditBox[3];private Button travel;
+    public CollectorWayfinderScreen(CollectorWayfinderMenu m,Inventory i,Component t){super(m,i,t);imageWidth=W;imageHeight=H;}
+    private static Component tr(String key){return Component.translatable("screen.mdkcosmetic.wayfinder_"+key);}
+    @Override protected void init(){
+        String[] old=new String[3];for(int i=0;i<3;i++)if(fields[i]!=null)old[i]=fields[i].getValue();
+        scale=Math.max(.25F,Math.min(1F,Math.min((width-10F)/W,(height-10F)/H)));super.init();leftPos=Math.round((width/scale-W)/2);topPos=Math.round((height/scale-H)/2);
+        var p=minecraft.player;int[] coords={p.getBlockX(),p.getBlockY(),p.getBlockZ()};
+        for(int i=0;i<3;i++){fields[i]=new EditBox(font,leftPos+19+i*56,topPos+95,46,19,Component.literal("XYZ".substring(i,i+1)));fields[i].setMaxLength(10);fields[i].setFilter(s->s.matches("-?[0-9]*"));fields[i].setValue(old[i]!=null?old[i]:Integer.toString(coords[i]));fields[i].setTextColor(0xFFE9F6FF);fields[i].setResponder(s->validate());addRenderableWidget(fields[i]);}
+        travel=addRenderableWidget(Button.builder(tr("go"),b->send()).bounds(leftPos+19,topPos+129,158,22).build());validate();
+    }
+    private void validate(){if(travel==null)return;boolean valid=true;for(var f:fields)if(f!=null)try{Integer.parseInt(f.getValue());}catch(NumberFormatException ex){valid=false;}travel.active=valid;}
+    private void send(){try{PacketDistributor.sendToServer(new CollectorDevicePayload(menu.containerId,0,Integer.parseInt(fields[0].getValue()),Integer.parseInt(fields[1].getValue()),Integer.parseInt(fields[2].getValue())));}catch(NumberFormatException ignored){}}
+    @Override protected void containerTick(){super.containerTick();for(int i=0;i<3;i++){boolean editable=menu.axis()==3||menu.axis()==i;fields[i].setEditable(editable);fields[i].setTextColor(editable?0xFFF0F7FF:0xFF697A8A);}}
+    @Override protected void renderBg(GuiGraphics g,float partial,int mx,int my){
+        theme.update(minecraft.player);double time=net.minecraft.Util.getMillis()/1000D;theme.background(g,leftPos,topPos,W,H,time);theme.panel(g,leftPos+9,topPos+31,178,125);
+        g.drawCenteredString(font,title,leftPos+98,topPos+12,0xFFE9F5FF);g.drawCenteredString(font,tr(menu.axis()==3?"stable":"axis_"+menu.axis()),leftPos+98,topPos+39,theme.accent());
+        int color=menu.connected()?0xFF7DF0C4:0xFFFFD184;g.drawCenteredString(font,tr(menu.connected()?"linked":"price"),leftPos+98,topPos+57,color);
+        for(int i=0;i<3;i++)g.drawCenteredString(font,Component.literal("XYZ".substring(i,i+1)),leftPos+42+i*56,topPos+80,menu.axis()==3||menu.axis()==i?theme.accent():0xFF5A6B7B);
+        g.drawCenteredString(font,tr(menu.error()==0?"safe":"error_"+menu.error()),leftPos+98,topPos+118,menu.error()==0?0xFF88A1B5:0xFFFF9587);g.drawString(font,playerInventoryTitle,leftPos+17,topPos+159,0xFF9DB3C3,false);
+        for(var s:menu.slots)theme.slot(g,leftPos+s.x,topPos+s.y);
+    }
+    @Override protected void renderLabels(GuiGraphics g,int mx,int my){}
+    @Override public void renderBackground(GuiGraphics g,int x,int y,float pt){}
+    @Override public void render(GuiGraphics g,int mx,int my,float pt){renderTransparentBackground(g);g.pose().pushPose();g.pose().scale(scale,scale,1);renderBg(g,pt,(int)(mx/scale),(int)(my/scale));super.render(g,(int)(mx/scale),(int)(my/scale),pt);g.pose().popPose();if(hoveredSlot!=null&&hoveredSlot.hasItem())g.renderTooltip(font,hoveredSlot.getItem(),mx,my);}
+    @Override public boolean mouseClicked(double x,double y,int b){return super.mouseClicked(x/scale,y/scale,b);}
+    @Override public boolean mouseDragged(double x,double y,int b,double dx,double dy){return super.mouseDragged(x/scale,y/scale,b,dx/scale,dy/scale);}
+    @Override public boolean mouseReleased(double x,double y,int b){return super.mouseReleased(x/scale,y/scale,b);}
+    @Override public boolean keyPressed(int key,int scan,int mods){if(key!=256&&getFocused() instanceof EditBox f&&f.isFocused()){f.keyPressed(key,scan,mods);return true;}return super.keyPressed(key,scan,mods);}
+}

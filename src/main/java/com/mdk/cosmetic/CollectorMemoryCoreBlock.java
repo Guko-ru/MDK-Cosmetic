@@ -1,7 +1,7 @@
 package com.mdk.cosmetic;
 
 import java.util.List;
-import org.jetbrains.annotations.Nullable;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -16,6 +16,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 
 /** The soul's expanded storage persists inside the dropped core item. */
 public final class CollectorMemoryCoreBlock extends Block implements EntityBlock {
+    @Override protected void onRemove(BlockState s,Level l,BlockPos p,BlockState next,boolean moving){if(!s.is(next.getBlock())&&l.getBlockEntity(p) instanceof CollectorMemoryCoreBlockEntity core)CollectorMemoryAutomation.invalidate(core);super.onRemove(s,l,p,next,moving);}
     public CollectorMemoryCoreBlock(Properties props){super(props);}
     @Override public BlockEntity newBlockEntity(BlockPos pos,BlockState state){
         return new CollectorMemoryCoreBlockEntity(pos,state);

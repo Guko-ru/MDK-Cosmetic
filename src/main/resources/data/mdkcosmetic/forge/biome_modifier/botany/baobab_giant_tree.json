@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#mdkcosmetic:botany/baobab_giant_tree",
+  "features": "mdkcosmetic:baobab_giant_tree",
+  "step": "local_modifications"
+}

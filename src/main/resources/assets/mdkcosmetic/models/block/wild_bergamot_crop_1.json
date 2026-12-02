@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/crop",
+  "textures": {
+    "crop": "mdkcosmetic:block/wild_bergamot_crop_1"
+  },
+  "render_type": "minecraft:cutout"
+}
