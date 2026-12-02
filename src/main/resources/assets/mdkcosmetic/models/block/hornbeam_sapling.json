@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "mdkcosmetic:block/hornbeam_sapling"
+  },
+  "render_type": "minecraft:cutout"
+}

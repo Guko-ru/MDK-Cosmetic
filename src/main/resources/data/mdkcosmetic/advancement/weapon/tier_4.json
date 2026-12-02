@@ -1,0 +1,26 @@
+{
+  "parent": "mdkcosmetic:weapon/tier_3",
+  "display": {
+    "icon": {
+      "id": "mdkcosmetic:collector_sword",
+      "components": {
+        "minecraft:custom_data": {
+          "CollectorSwordTier": 4
+        }
+      }
+    },
+    "title": {
+      "translate": "advancements.mdkcosmetic.weapon.tier_4"
+    },
+    "description": {
+      "translate": "advancements.mdkcosmetic.weapon.tier_4.description"
+    },
+    "frame": "challenge",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

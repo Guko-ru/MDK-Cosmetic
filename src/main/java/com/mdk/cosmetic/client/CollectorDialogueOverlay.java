@@ -7,7 +7,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
-import com.mdk.cosmetic.client.ClientEvents.RenderGuiEvent;
+import com.mdk.cosmetic.platform.client.ClientEvents.RenderGuiEvent;
 
 /** Text is 0.85x vanilla subtitle size and word-wrapped by pixel width into centered lines. */
 public final class CollectorDialogueOverlay {
@@ -37,7 +37,7 @@ public final class CollectorDialogueOverlay {
         float alpha=Math.min(1F,Math.min(elapsed/260F,(DURATION_MS-elapsed)/350F));
         int argb=((int)(alpha*255)<<24)|color;
         g.pose().pushMatrix();
-        g.pose().scale(scale,scale);
+        g.pose().scale(scale, scale);
         int x=(int)(screenWidth/(scale*2F));
         int y=(int)(screenHeight/(scale*2F))-(lines.size()*12)/2;
         for(FormattedCharSequence line:lines) {

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": "mdkcosmetic:red_mystery_block"
+  },
+  "result": {
+    "id": "mdkcosmetic:red_mystery_trapdoor",
+    "count": 2
+  }
+}

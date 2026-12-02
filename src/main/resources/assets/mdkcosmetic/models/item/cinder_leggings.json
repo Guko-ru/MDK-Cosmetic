@@ -1,0 +1,22 @@
+{
+  "parent": "minecraft:builtin/entity",
+  "textures": {
+    "particle": "mdkcosmetic:item/cinder_ember"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        12,
+        35,
+        0
+      ]
+    },
+    "ground": {
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    }
+  }
+}

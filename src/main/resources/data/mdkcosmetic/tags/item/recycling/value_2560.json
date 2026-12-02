@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:rotten_flesh",
+    "minecraft:blaze_rod",
+    "minecraft:gunpowder"
+  ]
+}

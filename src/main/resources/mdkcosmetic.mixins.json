@@ -3,6 +3,7 @@
   "package": "com.mdk.cosmetic.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "RegistryAliasesMixin",
     "EntityDataMixin",
     "LivingEntityMixin",
     "MobTargetMixin",
@@ -12,9 +13,17 @@
     "ItemStackHooksMixin",
     "BlockLootMixin",
     "ServerEntityTickMixin",
+    "BlockEntityDataMixin",
+    "ServerInteractionsMixin",
+    "ServerPlayerHooksMixin",
+    "ServerWorldHooksMixin",
+    "LevelChunkDataMixin",
+    "PlacedBlockMixin",
+    "PistonHooksMixin",
+    "SweepHooksMixin",
     "ItemPropertiesMixin",
     "BlockPropertiesMixin",
-    "SquidMovementMixin"
+    "LegacyBlockRemovalMixin"
   ],
   "injectors": {
     "defaultRequire": 1

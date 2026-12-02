@@ -11,8 +11,8 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class CollectorVoidPortalBlock extends Block {
     public CollectorVoidPortalBlock(Properties props) { super(props); }
 
-    @Override public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity,net.minecraft.world.entity.InsideBlockEffectApplier effects,boolean insideSolid) {
+    @Override public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, net.minecraft.world.entity.InsideBlockEffectApplier inside, boolean moved) {
         if (entity instanceof ServerPlayer player && !player.isSpectator())
-            CollectorVoidPortalController.enter(player, pos);
+            CollectorVoidPortalController.queueEntrance(player);
     }
 }

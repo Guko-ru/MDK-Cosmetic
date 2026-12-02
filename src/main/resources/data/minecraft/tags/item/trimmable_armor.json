@@ -1,9 +1,17 @@
 {
   "replace": false,
   "values": [
-    "mdkcosmetic:collector_helmet",
-    "mdkcosmetic:collector_chestplate",
-    "mdkcosmetic:collector_leggings",
-    "mdkcosmetic:collector_boots"
+    "mdkcosmetic:shard_guard_helmet",
+    "mdkcosmetic:shard_guard_chestplate",
+    "mdkcosmetic:shard_guard_leggings",
+    "mdkcosmetic:shard_guard_boots",
+    "mdkcosmetic:archon_helmet",
+    "mdkcosmetic:archon_chestplate",
+    "mdkcosmetic:archon_leggings",
+    "mdkcosmetic:archon_boots",
+    "mdkcosmetic:cinder_helmet",
+    "mdkcosmetic:cinder_chestplate",
+    "mdkcosmetic:cinder_leggings",
+    "mdkcosmetic:cinder_boots"
   ]
 }

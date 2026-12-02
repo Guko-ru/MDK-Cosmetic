@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:bone",
+    "minecraft:leather",
+    "#minecraft:wool",
+    "minecraft:string",
+    "minecraft:feather",
+    "minecraft:slime_ball",
+    "minecraft:magma_cream",
+    "minecraft:rabbit_hide",
+    "minecraft:lapis_lazuli",
+    "minecraft:emerald"
+  ]
+}

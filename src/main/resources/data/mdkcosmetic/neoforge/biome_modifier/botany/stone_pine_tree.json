@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#mdkcosmetic:botany/stone_pine_tree",
+  "features": "mdkcosmetic:stone_pine_tree",
+  "step": "local_modifications"
+}
