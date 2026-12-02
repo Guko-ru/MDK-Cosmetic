@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "mdkcosmetic:block/collector_tank_side",
+    "bottom": "mdkcosmetic:block/collector_tank_top",
+    "top": "mdkcosmetic:block/collector_tank_top"
+  }
+}

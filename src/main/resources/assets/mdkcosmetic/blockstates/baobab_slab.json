@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "mdkcosmetic:block/baobab_slab"
+    },
+    "type=double": {
+      "model": "mdkcosmetic:block/baobab_planks"
+    },
+    "type=top": {
+      "model": "mdkcosmetic:block/baobab_slab_top"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "vertex": "mdkcosmetic:core/city_mist",
+  "fragment": "mdkcosmetic:core/city_mist",
+  "attributes": ["Position"],
+  "samplers": [ { "name": "DepthSampler" } ],
+  "uniforms": [
+    { "name": "InverseProjection", "type": "matrix4x4", "count": 16, "values": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
+    { "name": "MistRange", "type": "float", "count": 2, "values": [1, 10] },
+    { "name": "WorldUp", "type": "float", "count": 3, "values": [0, 1, 0] },
+    { "name": "SkyLight", "type": "float", "count": 2, "values": [0, 1] },
+    { "name": "MistColor", "type": "float", "count": 4, "values": [0.33, 0.065, 0.09, 1] }
+  ]
+}
