@@ -1,0 +1,65 @@
+{
+  "type": "neoforge:add_table",
+  "table": "mdkcosmetic:chests/shard_guard_t1_bonus",
+  "condition": {
+    "terms": [
+      {
+        "loot_table_id": "minecraft:chests/simple_dungeon",
+        "type": "neoforge:loot_table_id"
+      },
+      {
+        "loot_table_id": "minecraft:chests/abandoned_mineshaft",
+        "type": "neoforge:loot_table_id"
+      },
+      {
+        "loot_table_id": "minecraft:chests/desert_pyramid",
+        "type": "neoforge:loot_table_id"
+      },
+      {
+        "loot_table_id": "minecraft:chests/jungle_temple",
+        "type": "neoforge:loot_table_id"
+      },
+      {
+        "loot_table_id": "minecraft:chests/stronghold_corridor",
+        "type": "neoforge:loot_table_id"
+      },
+      {
+        "loot_table_id": "minecraft:chests/stronghold_crossing",
+        "type": "neoforge:loot_table_id"
+      },
+      {
+        "loot_table_id": "minecraft:chests/stronghold_library",
+        "type": "neoforge:loot_table_id"
+      },
+      {
+        "loot_table_id": "minecraft:chests/woodland_mansion",
+        "type": "neoforge:loot_table_id"
+      },
+      {
+        "loot_table_id": "minecraft:chests/pillager_outpost",
+        "type": "neoforge:loot_table_id"
+      },
+      {
+        "loot_table_id": "minecraft:chests/shipwreck_treasure",
+        "type": "neoforge:loot_table_id"
+      },
+      {
+        "loot_table_id": "minecraft:chests/underwater_ruin_big",
+        "type": "neoforge:loot_table_id"
+      },
+      {
+        "loot_table_id": "minecraft:chests/village/village_armorer",
+        "type": "neoforge:loot_table_id"
+      },
+      {
+        "loot_table_id": "minecraft:chests/village/village_toolsmith",
+        "type": "neoforge:loot_table_id"
+      },
+      {
+        "loot_table_id": "minecraft:chests/village/village_weaponsmith",
+        "type": "neoforge:loot_table_id"
+      }
+    ],
+    "type": "minecraft:any_of"
+  }
+}

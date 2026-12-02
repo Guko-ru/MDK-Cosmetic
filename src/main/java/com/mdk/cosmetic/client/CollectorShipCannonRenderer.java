@@ -1,0 +1,208 @@
+package com.mdk.cosmetic.client;
+
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+
+import com.mdk.cosmetic.CollectorCannonball;
+import com.mdk.cosmetic.CollectorResonanceData;
+import com.mdk.cosmetic.CollectorShipCannon;
+import com.mdk.cosmetic.CollectorShipCannonBlockEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.bus.api.IEventBus;
+
+
+
+
+/** One chunk-baked plinth, reusable moving carriage/barrel meshes, and tinted emissive jewels. */
+
+final class CollectorShipCannonRenderer implements ProceduralBlockRenderer<CollectorShipCannonBlockEntity> {
+
+    private static final Identifier TURRET=model("_turret"),BARREL=model("_barrel"),
+
+            BODY_LIGHTS=model("_body_lights"),TURRET_LIGHTS=model("_turret_lights"),
+
+            BARREL_LIGHTS=model("_barrel_lights"),FLASH=model("_flash"),SHOT=model("_shot");
+
+    private static final RenderType TYPE=RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS);
+
+
+
+    CollectorShipCannonRenderer(BlockEntityRendererProvider.Context context) { }
+
+
+
+    static void registerModels(IEventBus bus){
+
+        AdditionalModelsEvent.subscribe((com.mdk.cosmetic.client.AdditionalModelsEvent event)->{
+
+            event.register(TURRET);event.register(BARREL);event.register(BODY_LIGHTS);
+
+            event.register(TURRET_LIGHTS);event.register(BARREL_LIGHTS);event.register(FLASH);event.register(SHOT);
+
+        });
+
+    }
+
+
+
+    private static Identifier model(String suffix){
+
+        return Identifier.fromNamespaceAndPath("mdkcosmetic","block/collector_ship_cannon"+suffix);
+
+    }
+
+
+
+    @Override public int getViewDistance(){return 96;}
+
+    public AABB getRenderBoundingBox(CollectorShipCannonBlockEntity cannon){
+
+        return new AABB(cannon.getBlockPos()).inflate(1.15);
+
+    }
+
+
+
+    @Override public void render(CollectorShipCannonBlockEntity cannon,float partial,PoseStack pose,
+
+            DeferredGeometry buffers,int light,int overlay, net.minecraft.world.phys.Vec3 camera){
+
+        if(cannon.getLevel()==null)return;
+
+        double time=cannon.getLevel().getGameTime()+partial;
+
+        int color=CollectorResonanceData.mix(cannon.primary(),cannon.secondary(),.5+.5*Math.sin(time*.035));
+
+        int pale=CollectorResonanceData.mix(color,0xFFFFFF,.22);
+
+        float pulse=(float)(.94+.05*Math.sin(time*.11));
+
+        float recoil=Math.clamp(cannon.recoil(partial),0,1);
+
+        pose.pushPose();
+
+        pose.translate(.5,0,.5);
+
+        pose.rotate(Axis.YP.rotationDegrees(180-cannon.facing().toYRot()));
+
+        pose.translate(-.5,0,-.5);
+
+        if(cannon.connected())draw(BODY_LIGHTS,cannon,pose,buffers,LightCoordsUtil.FULL_BRIGHT,overlay,color,pulse);
+
+        pose.translate(.5,.75,.5);
+
+        pose.rotate(Axis.YP.rotationDegrees(-cannon.yaw(partial)));
+
+        pose.translate(-.5,-.75,-.5);
+
+        draw(TURRET,cannon,pose,buffers,light,overlay,0xFFFFFF,1);
+
+        if(cannon.connected())draw(TURRET_LIGHTS,cannon,pose,buffers,LightCoordsUtil.FULL_BRIGHT,overlay,pale,pulse);
+
+        pose.translate(.5,.75,.5);
+
+        pose.rotate(Axis.XP.rotationDegrees(cannon.pitch(partial)));
+
+        pose.translate(0,0,recoil*4.5/16D);
+
+        pose.translate(-.5,-.75,-.5);
+
+        draw(BARREL,cannon,pose,buffers,light,overlay,0xFFFFFF,1);
+
+        if(cannon.connected())draw(BARREL_LIGHTS,cannon,pose,buffers,LightCoordsUtil.FULL_BRIGHT,overlay,pale,pulse);
+
+        if(recoil>.72F)draw(FLASH,cannon,pose,buffers,LightCoordsUtil.FULL_BRIGHT,overlay,
+
+                CollectorResonanceData.mix(pale,0xFFFFFF,.42),Math.clamp((recoil-.72F)/.2F,0,1));
+
+        pose.popPose();
+
+    }
+
+
+
+    private static void draw(Identifier id,CollectorShipCannonBlockEntity cannon,PoseStack pose,
+
+            DeferredGeometry buffers,int light,int overlay,int color,float strength){
+
+        var game=Minecraft.getInstance();
+
+        NativeBlockQuads.renderModel(pose.last(),buffers.getBuffer(TYPE),
+
+                AdditionalModelsEvent.model(id),
+
+                ((color>>16)&255)/255F*strength,((color>>8)&255)/255F*strength,(color&255)/255F*strength,light,overlay);
+
+    }
+
+
+
+    static final class Projectile extends EntityRenderer<CollectorCannonball, EntityActorState<CollectorCannonball>> {
+
+        Projectile(EntityRendererProvider.Context context){super(context);shadowRadius=.06F;}
+
+
+
+        @Override public EntityActorState<CollectorCannonball> createRenderState() { return new EntityActorState<>(); }
+
+
+
+        @Override public void extractRenderState(CollectorCannonball entity, EntityActorState<CollectorCannonball> state, float partialTick) {
+
+            super.extractRenderState(entity, state, partialTick);
+
+            state.entity = entity;
+
+            state.yaw = entity.getYRot(partialTick);
+
+        }
+
+
+
+        @Override public void submit(EntityActorState<CollectorCannonball> state, PoseStack pose, net.minecraft.client.renderer.SubmitNodeCollector queue, net.minecraft.client.renderer.state.level.CameraRenderState camera) {
+            int light = state.lightCoords;
+            try (var buffers = new DeferredGeometry(queue)) {
+
+            var entity = state.entity;
+
+            float partial = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+
+            var game=Minecraft.getInstance();
+
+            float time=entity.tickCount+partial;
+
+            pose.pushPose();
+
+            pose.rotate(Axis.YP.rotationDegrees(time*11));
+            pose.rotate(Axis.ZP.rotationDegrees(time*7));
+
+            pose.scale(.38F,.38F,.38F);pose.translate(-.5,-.5,-.5);
+
+            NativeBlockQuads.renderModel(pose.last(),buffers.getBuffer(TYPE),
+
+                    AdditionalModelsEvent.model(SHOT),.74F,.34F,1F,LightCoordsUtil.FULL_BRIGHT,
+
+                    net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+
+            pose.popPose();
+
+            super.submit(state, pose, queue, camera);
+
+        
+            }
+        }
+
+    }
+
+}
+

@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#mdkcosmetic:botany/tamarack_tree",
+  "features": "mdkcosmetic:tamarack_tree",
+  "step": "local_modifications"
+}

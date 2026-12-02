@@ -1,0 +1,41 @@
+{
+  "type": "minecraft:tree",
+  "decorators": [],
+  "foliage_placer": {
+    "type": "minecraft:jungle_foliage_placer",
+    "height": 2,
+    "offset": 0,
+    "radius": 2
+  },
+  "foliage_provider": {
+    "id": "mdkcosmetic:baobab_leaves",
+    "properties": {
+      "distance": "7",
+      "persistent": "false",
+      "waterlogged": "false"
+    }
+  },
+  "force_dirt": false,
+  "ignore_vines": false,
+  "minimum_size": {
+    "type": "minecraft:two_layers_feature_size",
+    "limit": 1,
+    "lower_size": 1,
+    "upper_size": 2
+  },
+  "trunk_placer": {
+    "type": "minecraft:mega_jungle_trunk_placer",
+    "base_height": 9,
+    "height_rand_a": 3,
+    "height_rand_b": 3
+  },
+  "trunk_provider": {
+    "id": "mdkcosmetic:baobab_log",
+    "properties": {
+      "axis": "y"
+    }
+  },
+  "below_trunk_provider": {
+    "id": "minecraft:dirt"
+  }
+}

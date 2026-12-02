@@ -6,9 +6,15 @@ import org.spongepowered.asm.mixin.*;
 @Mixin(LivingEntityRenderState.class) public abstract class EquipmentRenderStateMixin implements EquipmentRenderData {
  @Unique private ItemStack mdk$helmet=ItemStack.EMPTY;
  @Unique private ItemStack mdk$backpack=ItemStack.EMPTY;
- @Unique private int mdk$entityId;
+ @Unique private net.minecraft.world.entity.LivingEntity mdk$actor;
+ @Unique private boolean mdk$firstPerson;
  public ItemStack mdk$getHelmet(){return mdk$helmet;}
  public ItemStack mdk$getBackpack(){return mdk$backpack;}
- public int mdk$getEntityId(){return mdk$entityId;}
- public void mdk$setEquipment(ItemStack helmet,ItemStack backpack,int entityId){mdk$helmet=helmet;mdk$backpack=backpack;mdk$entityId=entityId;}
+ public int mdk$getEntityId(){return mdk$actor == null ? 0 : mdk$actor.getId();}
+ public net.minecraft.world.entity.LivingEntity mdk$getActor(){return mdk$actor;}
+ public boolean mdk$isFirstPerson(){return mdk$firstPerson;}
+ public void mdk$setFirstPerson(boolean firstPerson){mdk$firstPerson=firstPerson;}
+ public void mdk$setEquipment(ItemStack helmet,ItemStack backpack,net.minecraft.world.entity.LivingEntity actor){
+     mdk$helmet=helmet;mdk$backpack=backpack;mdk$actor=actor;mdk$firstPerson=false;
+ }
 }

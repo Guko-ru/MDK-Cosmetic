@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "mdkcosmetic:item/archon_helmet",
+    "model": {
+      "type": "mdkcosmetic:collector_equipment",
+      "item": "mdkcosmetic:archon_helmet"
+    }
+  }
+}

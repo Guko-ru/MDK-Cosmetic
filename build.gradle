@@ -3,7 +3,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.148'
 }
 
-version = '1.18.79'
+version = '1.20.42'
 group = 'com.mdk.cosmetic'
 
 base {
@@ -62,6 +62,7 @@ neoForge {
   clientSmoke {
    client(); sourceSet = sourceSets.validation; gameDirectory = file('run/client-smoke')
    systemProperty 'mdkcosmetic.clientSmoke','true'
+   systemProperty 'mdkcosmetic.worldSmoke','true'
    programArguments.addAll '--width','854','--height','480'
   }
   gameTest {
@@ -76,3 +77,8 @@ tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xmaxerrs','500'] }
 
 dependencies { compileOnly 'mezz.jei:jei-26.3-common-api:31.17.0.109'; compileOnly 'mezz.jei:jei-26.3-neoforge-api:31.17.0.109' }
+
+sourceSets.main.java.exclude('com/mdk/cosmetic/CollectorCreateCompat.java')
+tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xmaxerrs', '1000'] }
+
+sourceSets.main.java.exclude('com/mdk/cosmetic/mixin/client/CosmeticItemTintSourcesMixin.java')

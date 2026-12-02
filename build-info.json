@@ -2,29 +2,48 @@
   "loader": "NeoForge",
   "minecraft": "26.3",
   "loader_build": "26.3.0.101",
-  "mod_version": "1.18.79",
+  "version": "1.20.42",
   "java": 25,
-  "artifact": "MDK-Cosmetic-26.3-NeoForge-1.18.79.jar",
-  "sha256": "e7d5d51742e846663cc3d4f0cff18f7c9f582180024b5b1d817c1fe17fea74f8",
-  "fabric_api": null,
+  "file": "MDK-Cosmetic-26.3-NeoForge-1.20.42.jar",
+  "sha256": "f0be03f95d76a821483166812544e0db0cb6af6baa2d01a2f7e6f78254307c5e",
+  "source_archive": "MDK-Cosmetic-26.3-NeoForge-1.20.42-source.zip",
+  "source_sha256": "6366f5153c13d151bc7740d84801c91984ee86c6c8bf8075d3aa893f9cf84c3c",
+  "status": "verified",
   "validation": {
-    "required_game_tests_passed": 9,
-    "client_item_models_checked": 1208,
-    "native_slot_hits": true,
-    "machine_tiers": [
-      1,
-      2
-    ],
-    "gui_configurations": 4,
-    "creative_tabs": true,
-    "boss_phases": "black first phase with black effects; opponent skin and equipment in second phase",
-    "fabric_class_references": 0,
-    "native_armor_render": "3 equipped actors, custom hats, dye, glint and diamond trim, visually verified",
-    "native_non_dyeable_layer_tints": true,
-    "native_multiblock_3d_preview": "27 depth-tested item models",
-    "custom_hats_without_vanilla_helmet_cube": true,
-    "native_custom_armor_poses": "3 armor stand head rotations match native animation, with custom visibility preserved",
-    "native_chest_loot": "9 native modifiers loaded; seeded mineshaft rolls produce the Collector enchantment book"
+    "new_profile_first_person_body": false,
+    "backpack_default": "V",
+    "helpers_default": "H",
+    "saved_control_bindings_preserved": true,
+    "saved_first_person_preferences_preserved": true,
+    "client_muted": true,
+    "required_gametests_passed": 5,
+    "jei_recipe_registration": true,
+    "opt_in_t4_pose_and_tool_swing_captures": 10,
+    "native_hand_fallback_suppressed_during_visible_world_hand": true
   },
-  "license": "MDK Cosmetic Non-Commercial License 1.1"
+  "previous_artifact_verification": {
+    "sha256": "2e31b2480f324dc4b24bab1dde08d6c8ab018e88841e90fead644dbf54244065",
+    "validation": {
+      "required_gametests_passed": 5,
+      "client_baked_item_models": 557,
+      "integrated_server_body_payload": true,
+      "in_game_wiki_from_pause_menu": true,
+      "obj_materials": {
+        "models": 10,
+        "display_contexts": 3
+      },
+      "lan": {
+        "clients": 2,
+        "muted": true,
+        "remote_armor_visibility": true,
+        "crusher_menu_and_diamond_output": true
+      },
+      "jei": {
+        "version": "31.17.0.109",
+        "client_startup": true,
+        "mod_recipe_registration": true
+      }
+    }
+  },
+  "bytes": 11962859
 }

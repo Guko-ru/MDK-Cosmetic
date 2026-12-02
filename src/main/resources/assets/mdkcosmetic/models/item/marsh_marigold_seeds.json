@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mdkcosmetic:item/marsh_marigold_seeds"
+  }
+}

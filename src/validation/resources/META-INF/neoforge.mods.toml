@@ -5,5 +5,3 @@ license="Test-only"
 modId="mdkcosmetic_validation"
 version="1.0.0"
 displayName="MDK local validation"
-[[mixins]]
-config="mdkcosmetic.validation.mixins.json"

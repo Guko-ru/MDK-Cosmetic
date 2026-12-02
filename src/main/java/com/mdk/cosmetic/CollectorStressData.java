@@ -19,8 +19,7 @@ public final class CollectorStressData extends SavedData implements com.mdk.cosm
     private final Map<Long, Entry> entries = new HashMap<>();
     public record Entry(int stress, boolean everActivated) {}
 
-    private static final net.minecraft.world.level.saveddata.SavedDataType<CollectorStressData> FACTORY =
-            com.mdk.cosmetic.platform.SavedDataTypes.create("mdkcosmetic_collector_stress", CollectorStressData::new, CollectorStressData::load);
+    private static final net.minecraft.world.level.saveddata.SavedDataType<CollectorStressData> FACTORY = com.mdk.cosmetic.platform.SavedDataTypes.create("mdkcosmetic_collector_stress", CollectorStressData::new, CollectorStressData::load);
 
     public static CollectorStressData forLevel(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(FACTORY);
@@ -44,9 +43,9 @@ public final class CollectorStressData extends SavedData implements com.mdk.cosm
         ListTag list = tag.getListOrEmpty("Storages");
         for (int i = 0; i < list.size(); i++) {
             CompoundTag element = list.getCompoundOrEmpty(i);
-            data.entries.put(element.getLongOr("Position",0L),
-                    new Entry(Math.clamp(element.getIntOr("Stress",0), 0, 100),
-                            element.getBooleanOr("Activated",false)));
+            data.entries.put(element.getLongOr("Position", 0L),
+                    new Entry(Math.clamp(element.getIntOr("Stress", 0), 0, 100),
+                            element.getBooleanOr("Activated", false)));
         }
         return data;
     }
