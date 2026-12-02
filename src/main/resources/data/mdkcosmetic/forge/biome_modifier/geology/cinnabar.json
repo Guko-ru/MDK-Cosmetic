@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#mdkcosmetic:geology/cinnabar",
+  "features": "mdkcosmetic:geology/cinnabar",
+  "step": "underground_ores"
+}

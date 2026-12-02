@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "mdkcosmetic:block/industry_machine_olive"
+  }
+}

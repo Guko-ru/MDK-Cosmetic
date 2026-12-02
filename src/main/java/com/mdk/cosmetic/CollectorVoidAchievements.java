@@ -1,5 +1,6 @@
 package com.mdk.cosmetic;
 
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
@@ -9,39 +10,32 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.event.level.BlockEvent;
-
 /** Server-authoritative VOID progression. Never grants an achievement just because
  * a new item was registered or a GUI was opened. Five independent final criteria. */
 public final class CollectorVoidAchievements {
     private CollectorVoidAchievements() {}
-
     private static AdvancementHolder holder(ServerPlayer player, String path) {
         return com.mdk.cosmetic.platform.ServerAccess.get(player).getAdvancements().get(
                 Identifier.fromNamespaceAndPath(MDKCosmetic.MOD_ID, path));
     }
-
     private static void award(ServerPlayer player, String path) {
         AdvancementHolder advancement = holder(player, path);
         if (advancement != null) player.getAdvancements().award(advancement, "done");
     }
-
     private static void finalCriterion(ServerPlayer player, String criterion) {
         AdvancementHolder advancement = holder(player, "void/collector_legacy");
         if (advancement != null) player.getAdvancements().award(advancement, criterion);
     }
-
     private static boolean completed(ServerPlayer player, String path) {
         AdvancementHolder advancement = holder(player, path);
         return advancement != null && player.getAdvancements().getOrStartProgress(advancement).isDone();
     }
-
     private static boolean fullArmor(ServerPlayer player) {
-        return player.getItemBySlot(EquipmentSlot.HEAD).is(MDKCosmetic.COLLECTOR_HELMET.get())
-                && player.getItemBySlot(EquipmentSlot.CHEST).is(MDKCosmetic.COLLECTOR_CHESTPLATE.get())
-                && player.getItemBySlot(EquipmentSlot.LEGS).is(MDKCosmetic.COLLECTOR_LEGGINGS.get())
-                && player.getItemBySlot(EquipmentSlot.FEET).is(MDKCosmetic.COLLECTOR_BOOTS.get());
+        return CollectorArmorTiers.equipped(player,EquipmentSlot.HEAD)
+                && CollectorArmorTiers.equipped(player,EquipmentSlot.CHEST)
+                && CollectorArmorTiers.equipped(player,EquipmentSlot.LEGS)
+                && CollectorArmorTiers.equipped(player,EquipmentSlot.FEET);
     }
-
     /** Already completed bosses are recognized retroactively from vanilla advancements. */
     private static void syncBosses(ServerPlayer player) {
         boolean memory = completed(player, "kills/collector_heart");
@@ -50,18 +44,15 @@ public final class CollectorVoidAchievements {
         if (heart) finalCriterion(player, "heart");
         if (memory && heart) award(player, "void/both_fragments");
     }
-
     public static void onBossKill(ServerPlayer player) {
         // The vanilla kill advancements may be granted later in the same tick.
         // onTick rechecks stored vanilla progression to avoid event-order races.
         syncBosses(player);
     }
-
     public static void onShellReady(ServerPlayer player) {
         award(player, "void/final_shell");
         finalCriterion(player, "shell");
     }
-
     public static void onEnter(ServerPlayer player) {
         award(player, "void/first_entry");
         finalCriterion(player, "entered");
@@ -69,19 +60,16 @@ public final class CollectorVoidAchievements {
         if (visits >= 2) award(player, "void/return_visit");
         if (visits >= 5) award(player, "void/five_visits");
     }
-
     public static void onReturn(ServerPlayer player) {
         award(player, "void/return_home");
         finalCriterion(player, "returned");
         if (fullArmor(player)) award(player, "void/armored_return");
     }
-
     public static void onCraft(ServerPlayer player) {
         if (player.level().dimension().equals(CollectorVoidPortalController.VOID))
             award(player, "void/craft_in_void");
     }
-
-    public static void onBlockBreak(net.neoforged.neoforge.event.level.block.BreakBlockEvent event) {
+    public static void onBlockBreak(BreakBlockEvent event) {
         if (!(event.getPlayer() instanceof ServerPlayer player)) return;
         BlockState state = event.getState();
         if (state.is(MDKCosmetic.COLLECTOR_METEOR_BLOCK.get())
@@ -89,14 +77,12 @@ public final class CollectorVoidAchievements {
             award(player, "void/meteor_miner");
         }
     }
-
     public static void onTick(ServerPlayer player) {
         syncBosses(player);
         if (completed(player, "void/final_shell")) finalCriterion(player, "shell");
         if (completed(player, "void/first_entry")) finalCriterion(player, "entered");
         if (completed(player, "void/return_home")) finalCriterion(player, "returned");
         if (!player.level().dimension().equals(CollectorVoidPortalController.VOID)) return;
-
         long ticks = CollectorAdvancementData.get(com.mdk.cosmetic.platform.ServerAccess.get(player)).add(player, "void_exploration_ticks", 60);
         if (ticks >= 20L * 60 * 5) award(player, "void/five_minutes");
         if (ticks >= 20L * 60 * 30) award(player, "void/half_hour");

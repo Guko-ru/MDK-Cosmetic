@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": "mdkcosmetic:white_mystery_block"
+  },
+  "result": {
+    "id": "mdkcosmetic:white_mystery_door",
+    "count": 3
+  }
+}

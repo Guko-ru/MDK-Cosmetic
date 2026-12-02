@@ -2,29 +2,55 @@
   "loader": "NeoForge",
   "minecraft": "26.1.2",
   "loader_build": "26.1.2.126",
-  "mod_version": "1.18.79",
+  "version": "1.20.42",
   "java": 25,
-  "artifact": "MDK-Cosmetic-26.1.2-NeoForge-1.18.79.jar",
-  "sha256": "f154d54868596c52f9b08041a71449d032b94bebf17ccdf5df55673809d9cf5d",
-  "fabric_api": null,
+  "file": "MDK-Cosmetic-26.1.2-NeoForge-1.20.42.jar",
+  "sha256": "66333eafea4cf1089629bdaa7af4c3211d7788d0f62cde22eabf1c60674536c3",
+  "source_archive": "MDK-Cosmetic-26.1.2-NeoForge-1.20.42-source.zip",
+  "source_sha256": "a185eb87386c16d239727b8396011a1ce4aee47d56efff291f0e4e90eb6fc2f5",
+  "status": "verified",
   "validation": {
-    "required_game_tests_passed": 9,
-    "client_item_models_checked": 1208,
-    "native_slot_hits": true,
-    "machine_tiers": [
-      1,
-      2
-    ],
-    "gui_configurations": 4,
-    "creative_tabs": true,
-    "boss_phases": "black first phase with black effects; opponent skin and equipment in second phase",
-    "fabric_class_references": 0,
-    "native_armor_render": "3 equipped actors, custom hats, dye, glint and diamond trim, visually verified",
-    "native_non_dyeable_layer_tints": true,
-    "native_multiblock_3d_preview": "27 depth-tested item models",
-    "custom_hats_without_vanilla_helmet_cube": true,
-    "native_custom_armor_poses": "3 armor stand head rotations match native animation, with custom visibility preserved",
-    "native_chest_loot": "9 native modifiers loaded; seeded mineshaft rolls produce the Collector enchantment book"
+    "new_profile_first_person_body": false,
+    "backpack_default": "V",
+    "helpers_default": "H",
+    "saved_control_bindings_preserved": true,
+    "saved_first_person_preferences_preserved": true,
+    "client_muted": true,
+    "required_gametests_passed": 4,
+    "jei_recipe_registration": true,
+    "opt_in_t4_pose_and_tool_swing_captures": 10,
+    "native_hand_fallback_suppressed_during_visible_world_hand": true,
+    "deferred_avatar_head_hidden_in_first_person": true
   },
-  "license": "MDK Cosmetic Non-Commercial License 1.1"
+  "previous_artifact_verification": {
+    "sha256": "a528bd77ac894ce660f96ea0997a9fb1f5a73efad2891908536e3bba73e519ac",
+    "validation": {
+      "new_profile_first_person_body": false,
+      "backpack_default": "V",
+      "helpers_default": "H",
+      "saved_control_bindings_preserved": true,
+      "saved_first_person_preferences_preserved": true,
+      "client_muted": true,
+      "required_gametests_passed": 4,
+      "jei_recipe_registration": true,
+      "in_game_wiki_from_pause_menu": true,
+      "client_baked_item_models": 557
+    },
+    "previous_artifact_verification": {
+      "sha256": "33acf6e2c2ecacc2b35426366281f8a4dd010632f475c5c76ee1af3f9d9dcc13",
+      "validation": {
+        "required_gametests_passed": 4,
+        "client_baked_item_models": 557,
+        "integrated_server_body_payload": true,
+        "in_game_wiki": true,
+        "jei": "29.53.0.115",
+        "two_client_loopback": {
+          "remote_armor_visibility_flag": true,
+          "remote_crusher_menu_and_diamond_output": true,
+          "sound_muted": true
+        }
+      }
+    }
+  },
+  "bytes": 11913642
 }

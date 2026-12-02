@@ -3,7 +3,6 @@ import java.util.List;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.math.Axis;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -17,8 +16,8 @@ import org.joml.Matrix3x2f;
 /** Renders a real 3D scene inside the deferred GUI pipeline, including depth-tested item models. */
 public final class MultiblockPreview {
  public record Cell(int x,int y,int z,ItemStack item) {}
- public static void register(net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent event){event.register(State.class,Renderer::new);}
- public static void submit(GuiGraphicsExtractor graphics,List<Cell> cells,float yaw,float elevation,float unit){graphics.submitPictureInPictureRenderState(new State(List.copyOf(cells),yaw,elevation,unit,new Matrix3x2f(graphics.pose()),graphics.peekScissorStack()));}
+ public static void register(net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent event){event.register(State.class, Renderer::new);}
+ public static void submit(GuiGraphicsExtractor graphics,List<Cell> cells,float yaw,float elevation,float unit){((com.mdk.cosmetic.mixin.client.GuiGraphicsStateAccess) graphics).mdk$state().addPicturesInPictureState(new State(List.copyOf(cells),yaw,elevation,unit,new Matrix3x2f(graphics.pose()),NativeGuiClip.current(graphics)));}
  public record State(List<Cell> cells,float yaw,float elevation,float unit,Matrix3x2f pose,ScreenRectangle scissorArea) implements PictureInPictureRenderState {
   public int x0(){return 0;}public int y0(){return 0;}public int x1(){return 166;}public int y1(){return 160;}public float scale(){return 1F;}
   public ScreenRectangle bounds(){var bounds=new ScreenRectangle(0,0,166,160).transformMaxBounds(pose);return scissorArea==null?bounds:bounds.intersection(scissorArea);}

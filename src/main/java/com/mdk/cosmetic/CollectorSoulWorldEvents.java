@@ -1,12 +1,12 @@
 package com.mdk.cosmetic;
-
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
@@ -14,7 +14,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
-
 /** Natural one-time generation per ancient city, and Warden neutrality. */
 public final class CollectorSoulWorldEvents {
     private CollectorSoulWorldEvents() {}
@@ -58,12 +57,15 @@ public final class CollectorSoulWorldEvents {
      * It never cancels player targeting or the Warden's usual investigation.
      */
     public static void onWardenChangeTarget(LivingChangeTargetEvent event) {
-        if (event.getEntity() instanceof Warden
-                && event.getNewAboutToBeSetTarget() instanceof CollectorSoulEntity) {
-            event.setCanceled(true);
+        boolean canceled = false;
+        listener: {
+            if (event.getEntity() instanceof Warden
+                    && event.getNewAboutToBeSetTarget() instanceof CollectorSoulEntity) {
+                canceled = true;
+            }
         }
+        if (canceled) event.setCanceled(true);
     }
-
     /**
      * Warden anger isn't the same as Mob#setTarget. Previous versions only
      * cancelled the target-change event and left an angry suspect behind.
@@ -73,7 +75,6 @@ public final class CollectorSoulWorldEvents {
     public static void onWardenTick(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof Warden warden)
                 || !(warden.level() instanceof ServerLevel level)) return;
-
         // Clear stale brain targets first, even if the mob just teleported.
         boolean targetingSoul = warden.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET)
                 .filter(target -> target instanceof CollectorSoulEntity).isPresent();
@@ -88,7 +89,6 @@ public final class CollectorSoulWorldEvents {
         if (targetingSoul || roaringAtSoul) {
             warden.getNavigation().stop();
         }
-
         // Warden vibration/smell anger is stored separately from its AI target.
         // There is normally only one soul per ancient city, so this is cheap.
         for (CollectorSoulEntity soul : level.getEntitiesOfClass(

@@ -4,7 +4,7 @@ license="MDK Cosmetic Non-Commercial License 1.1"
 
 [[mods]]
 modId="mdkcosmetic"
-version="1.18.79"
+version="1.20.42"
 displayName="MDK Cosmetic"
 authors="MDK"
 description='''
@@ -26,4 +26,7 @@ ordering="NONE"
 side="BOTH"
 
 [[mixins]]
-config="mdkcosmetic.native.mixins.json"
+config="mdkcosmetic.armor.mixins.json"
+
+[[mixins]]
+config="mdkcosmetic.map_compat.mixins.json"

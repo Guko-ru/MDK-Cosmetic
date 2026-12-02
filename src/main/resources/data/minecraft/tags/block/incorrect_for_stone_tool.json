@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "mdkcosmetic:cassiterite_ore",
+    "mdkcosmetic:cinnabar_ore",
+    "mdkcosmetic:wolframite_ore",
+    "mdkcosmetic:nether_pyrite_ore",
+    "mdkcosmetic:astral_beryl_ore",
+    "mdkcosmetic:void_opal_ore"
+  ]
+}

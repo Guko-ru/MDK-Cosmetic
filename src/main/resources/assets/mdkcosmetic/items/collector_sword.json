@@ -1,15 +1,89 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "mdkcosmetic:item/collector_sword",
-    "tints": [
+    "type": "minecraft:range_dispatch",
+    "property": "mdkcosmetic:sword_style",
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "mdkcosmetic:item/collector_sword",
+      "tints": [
+        {
+          "type": "mdkcosmetic:cosmetic_color",
+          "index": 0
+        },
+        {
+          "type": "mdkcosmetic:cosmetic_color",
+          "index": 1
+        }
+      ]
+    },
+    "entries": [
       {
-        "type": "mdkcosmetic:cosmetic_color",
-        "index": 0
+        "threshold": 1,
+        "model": {
+          "type": "minecraft:model",
+          "model": "mdkcosmetic:item/collector_sword_t1",
+          "tints": [
+            {
+              "type": "mdkcosmetic:cosmetic_color",
+              "index": 0
+            },
+            {
+              "type": "mdkcosmetic:cosmetic_color",
+              "index": 1
+            }
+          ]
+        }
       },
       {
-        "type": "mdkcosmetic:cosmetic_color",
-        "index": 1
+        "threshold": 2,
+        "model": {
+          "type": "minecraft:model",
+          "model": "mdkcosmetic:item/collector_sword_t2",
+          "tints": [
+            {
+              "type": "mdkcosmetic:cosmetic_color",
+              "index": 0
+            },
+            {
+              "type": "mdkcosmetic:cosmetic_color",
+              "index": 1
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 3,
+        "model": {
+          "type": "minecraft:model",
+          "model": "mdkcosmetic:item/collector_sword_t3",
+          "tints": [
+            {
+              "type": "mdkcosmetic:cosmetic_color",
+              "index": 0
+            },
+            {
+              "type": "mdkcosmetic:cosmetic_color",
+              "index": 1
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 4,
+        "model": {
+          "type": "minecraft:model",
+          "model": "mdkcosmetic:item/collector_sword_t4",
+          "tints": [
+            {
+              "type": "mdkcosmetic:cosmetic_color",
+              "index": 0
+            },
+            {
+              "type": "mdkcosmetic:cosmetic_color",
+              "index": 1
+            }
+          ]
+        }
       }
     ]
   }

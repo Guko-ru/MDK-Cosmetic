@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "mdkcosmetic:block/paperbark_wood",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "mdkcosmetic:block/paperbark_wood"
+    },
+    "axis=z": {
+      "model": "mdkcosmetic:block/paperbark_wood",
+      "x": 90
+    }
+  }
+}

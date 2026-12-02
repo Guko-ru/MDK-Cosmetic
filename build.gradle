@@ -3,7 +3,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.148'
 }
 
-version = '1.18.79'
+version = '1.20.42'
 group = 'com.mdk.cosmetic'
 
 base {
@@ -76,3 +76,6 @@ tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xmaxerrs','500'] }
 
 dependencies { compileOnly 'mezz.jei:jei-26.1.2-common-api:29.53.0.115'; compileOnly 'mezz.jei:jei-26.1.2-neoforge-api:29.53.0.115' }
+
+sourceSets.main.java.exclude('com/mdk/cosmetic/CollectorCreateCompat.java')
+tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xmaxerrs', '1000'] }

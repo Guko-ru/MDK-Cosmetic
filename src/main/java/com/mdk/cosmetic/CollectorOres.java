@@ -1,5 +1,5 @@
 package com.mdk.cosmetic;
-
+import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -12,7 +12,6 @@ import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
-
 /** Collector ores require the special pickaxe. Silk Touch preserves the ore block; otherwise they drop shards. */
 public final class CollectorOres {
     private CollectorOres(){}
@@ -23,7 +22,6 @@ public final class CollectorOres {
     public static void onDrops(BlockDropsEvent event) {
         if (!isOre(event.getState()) || !(event.getBreaker() instanceof Player player)) return;
         if (!event.getTool().is(MDKCosmetic.COLLECTOR_PICKAXE.get())) return;
-
         Holder<Enchantment> silkTouch = player.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
                 .getOrThrow(Enchantments.SILK_TOUCH);
         if (EnchantmentHelper.getItemEnchantmentLevel(silkTouch, event.getTool()) > 0) {
@@ -35,8 +33,7 @@ public final class CollectorOres {
                     new ItemStack(event.getState().getBlock())));
             return;
         }
-
-        if (!player.hasEffect(MDKCosmetic.PRODUCTIVITY_AURA.holder())) return;
+        if (!player.hasEffect(MDKCosmetic.PRODUCTIVITY_AURA)) return;
         for (var entity : event.getDrops()) {
             if (entity.getItem().is(MDKCosmetic.POWER_ESSENCE.get()))
                 entity.getItem().setCount(Math.min(64,entity.getItem().getCount()*2));
@@ -46,8 +43,12 @@ public final class CollectorOres {
         if(isOre(event.getState()) && !event.getEntity().isCreative()
                 && !event.getEntity().getMainHandItem().is(MDKCosmetic.COLLECTOR_PICKAXE.get())) event.setNewSpeed(0);
     }
-    public static void onBreak(net.neoforged.neoforge.event.level.block.BreakBlockEvent event) {
-        if(isOre(event.getState()) && !event.getPlayer().isCreative()
-                && !event.getPlayer().getMainHandItem().is(MDKCosmetic.COLLECTOR_PICKAXE.get())) event.setCanceled(true);
+    public static boolean onBreak(net.neoforged.neoforge.event.level.block.BreakBlockEvent event) {
+        boolean canceled = false;
+        listener: {
+            if(isOre(event.getState()) && !event.getPlayer().isCreative()
+                    && !event.getPlayer().getMainHandItem().is(MDKCosmetic.COLLECTOR_PICKAXE.get())) canceled = true;
+        }
+        return canceled;
     }
 }
