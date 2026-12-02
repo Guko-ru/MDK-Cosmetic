@@ -7,9 +7,22 @@
   },
   "client": [
     "CameraEffectsMixin",
+    "FabricRenderLevelMixin",
+    "ClientInteractionMixin",
+    "InputHooksMixin",
+    "MouseHooksMixin",
+    "FogHooksMixin",
+    "RenderFrameMixin",
+    "HandRenderMixin",
+    "HudLayersMixin",
+    "EntityNameHooksMixin",
+    "LivingRenderHooksMixin",
+    "FireOverlayMixin",
     "EquipmentRenderStateMixin",
     "EquipmentExtractionMixin",
-    "UnoRendererDispatchMixin"
+    "MysteryStackModelMixin",
+    "ClientInputVectors",
+    "DeferredAvatarModelMixin"
   ],
   "minVersion": "0.8"
 }

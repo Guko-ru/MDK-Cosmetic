@@ -2,33 +2,35 @@
   "loader": "Fabric",
   "minecraft": "1.21.9",
   "loader_build": "0.20.1",
-  "mod_version": "1.18.78",
-  "java": 21,
-  "artifact": "MDK-Cosmetic-1.21.9-Fabric-1.18.78.jar",
-  "sha256": "7fa1f1768bf9e14bb77b790269089a486a189c61eb4e8554810294a30df7165c",
   "fabric_api": "0.134.1+1.21.9",
+  "version": "1.20.42",
+  "java": 21,
+  "file": "MDK-Cosmetic-1.21.9-Fabric-1.20.42.jar",
+  "sha256": "b85e0b7b7ba3eac8a7cb94fa04843cdaea814bbba634c41fa99044c6c4dd1dc5",
+  "status": "verified",
   "validation": {
-    "required_game_tests_passed": 9,
-    "recipes_loaded": 1668,
-    "advancements_loaded": 236,
-    "loot_tables_loaded": 1150,
-    "client_item_models_checked": 1208,
-    "neoforge_class_references": 0,
-    "interface_unicode_verified": true,
-    "custom_hats_without_vanilla_helmet_cube": true,
-    "multiblock_preview_3d": "27 real item models rendered through native picture-in-picture GUI",
-    "deferred_armor_render": "12 equipment submissions across 3 poses, hats, dye colors and glint rendered on GPU",
-    "collector_regressions": {
-      "machine_tiers": [
-        1,
-        2
-      ],
-      "window_and_gui_scale_configurations": 4,
-      "native_slot_hit_tests": true,
-      "creative_tabs": "66 cosmetic entries and 1140 decorative entries, visible MDK shortcut",
-      "boss_phases": "black original with smoke and ash at spawn; opponent skin and copied equipment in phase II"
-    },
-    "armor_trim_atlas": "vanilla atlas definition and real stitched sprite verified in client"
+    "required_gametests_passed": 9,
+    "client_obj_model_checks": 11,
+    "client_item_models": 557,
+    "wiki_opened_in_world": true,
+    "network_codec_dedicated": true,
+    "multiplayer_remote_pair": false,
+    "packaged_server_startup": true,
+    "jei_integration": true,
+    "jei_version": "25.0.1.4",
+    "jei_runtime_started": true,
+    "jei_vanilla_recipe_sync_warning": true,
+    "native_avatar_rendered": true,
+    "wiki_ore_crusher_preview": true,
+    "client_defaults": {
+      "first_person_body": false,
+      "backpack": "V",
+      "assistants": "H",
+      "compiled_defaults_checked": true,
+      "exact_packaged_server_startup": true,
+      "prior_package_unrelated_bytecode_unchanged": true
+    }
   },
-  "license": "MDK Cosmetic Non-Commercial License 1.1"
+  "source_archive": "MDK-Cosmetic-1.21.9-Fabric-1.20.42-source.zip",
+  "source_sha256": "667f465f9c44d366438563d4501a8aa88760c0766d40588896d0b840f9af0747"
 }

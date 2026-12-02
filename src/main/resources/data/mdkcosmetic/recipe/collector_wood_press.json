@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CPC",
+    "AGA",
+    "CSC"
+  ],
+  "key": {
+    "C": "mdkcosmetic:collector_wood_press_casing",
+    "P": "minecraft:piston",
+    "A": "minecraft:iron_ingot",
+    "G": "minecraft:grindstone",
+    "S": "mdkcosmetic:power_essence"
+  },
+  "result": {
+    "id": "mdkcosmetic:collector_wood_press",
+    "count": 1
+  }
+}

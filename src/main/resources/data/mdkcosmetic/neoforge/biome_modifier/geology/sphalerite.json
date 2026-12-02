@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#mdkcosmetic:geology/sphalerite",
+  "features": "mdkcosmetic:geology/sphalerite",
+  "step": "underground_ores"
+}

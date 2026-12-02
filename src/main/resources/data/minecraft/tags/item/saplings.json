@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "mdkcosmetic:silver_fir_sapling",
+    "mdkcosmetic:redwood_sapling",
+    "mdkcosmetic:black_mangrove_sapling",
+    "mdkcosmetic:baobab_sapling",
+    "mdkcosmetic:jacaranda_sapling",
+    "mdkcosmetic:ghaf_sapling",
+    "mdkcosmetic:tamarack_sapling",
+    "mdkcosmetic:stone_pine_sapling",
+    "mdkcosmetic:hornbeam_sapling",
+    "mdkcosmetic:paperbark_sapling"
+  ]
+}

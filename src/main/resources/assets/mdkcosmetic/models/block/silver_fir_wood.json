@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "mdkcosmetic:block/silver_fir_log",
+    "side": "mdkcosmetic:block/silver_fir_log"
+  }
+}

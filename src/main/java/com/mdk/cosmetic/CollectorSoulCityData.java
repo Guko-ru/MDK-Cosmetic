@@ -25,7 +25,7 @@ public final class CollectorSoulCityData extends SavedData implements com.mdk.co
     private static CollectorSoulCityData load(CompoundTag tag,HolderLookup.Provider registries) {
         CollectorSoulCityData data=new CollectorSoulCityData();
         ListTag list=tag.getListOrEmpty("ClaimedCities");
-        for (int i=0;i<list.size();i++) data.occupied.add(list.getStringOr(i,""));
+        for (int i=0;i<list.size();i++) data.occupied.add(list.getStringOr(i, ""));
         return data;
     }
     @Override public CompoundTag save(CompoundTag tag,HolderLookup.Provider registries) {

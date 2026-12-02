@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#mdkcosmetic:botany/purple_coneflower_flower",
+  "features": "mdkcosmetic:purple_coneflower_flower",
+  "step": "vegetal_decoration"
+}
