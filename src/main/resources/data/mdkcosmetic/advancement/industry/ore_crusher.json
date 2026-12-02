@@ -1,0 +1,38 @@
+{
+  "parent": "mdkcosmetic:industry/first_ore",
+  "display": {
+    "icon": {
+      "id": "mdkcosmetic:collector_ore_crusher"
+    },
+    "title": {
+      "translate": "advancements.mdkcosmetic.industry/ore_crusher.title",
+      "color": "#A7DE90",
+      "bold": false
+    },
+    "description": {
+      "translate": "advancements.mdkcosmetic.industry/ore_crusher.description",
+      "color": "gray"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "collect": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "mdkcosmetic:collector_ore_crusher"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 5
+  }
+}

@@ -1,0 +1,682 @@
+{
+  "textures": {
+    "metal": "mdkcosmetic:block/collector_machine_metal",
+    "trim": "mdkcosmetic:block/collector_machine_trim",
+    "brushed": "mdkcosmetic:block/collector_machine_brushed",
+    "glass": "mdkcosmetic:block/collector_machine_glass",
+    "meteor": "mdkcosmetic:block/collector_machine_meteor",
+    "memory": "mdkcosmetic:block/collector_machine_memory",
+    "particle": "mdkcosmetic:block/collector_machine_metal",
+    "display": "mdkcosmetic:block/exchange_display",
+    "mystery": "mdkcosmetic:block/atlas_item/charged_power_essence",
+    "purified": "mdkcosmetic:block/atlas_item/archon_forged_gold"
+  },
+  "elements": [
+    {
+      "name": "foundation",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        2,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#metal"
+        },
+        "south": {
+          "texture": "#metal"
+        },
+        "east": {
+          "texture": "#metal"
+        },
+        "west": {
+          "texture": "#metal"
+        },
+        "up": {
+          "texture": "#metal"
+        },
+        "down": {
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "name": "beveled plinth",
+      "from": [
+        1,
+        2,
+        1
+      ],
+      "to": [
+        15,
+        6,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brushed"
+        },
+        "south": {
+          "texture": "#brushed"
+        },
+        "east": {
+          "texture": "#brushed"
+        },
+        "west": {
+          "texture": "#brushed"
+        },
+        "up": {
+          "texture": "#brushed"
+        },
+        "down": {
+          "texture": "#brushed"
+        }
+      }
+    },
+    {
+      "name": "shoulder around the terminal",
+      "from": [
+        0,
+        6,
+        0
+      ],
+      "to": [
+        16,
+        8,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#trim"
+        },
+        "south": {
+          "texture": "#trim"
+        },
+        "east": {
+          "texture": "#trim"
+        },
+        "west": {
+          "texture": "#trim"
+        },
+        "up": {
+          "texture": "#trim"
+        },
+        "down": {
+          "texture": "#trim"
+        }
+      }
+    },
+    {
+      "name": "console face",
+      "from": [
+        2.5,
+        3.25,
+        0.87
+      ],
+      "to": [
+        13.5,
+        7.5,
+        1.1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#display",
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#display",
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#display",
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#display",
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#display",
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#display",
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "recessed control surface",
+      "from": [
+        2,
+        7.85,
+        0.8
+      ],
+      "to": [
+        14,
+        8.12,
+        4.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#display",
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#display",
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#display",
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#display",
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#display",
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        },
+        "down": {
+          "texture": "#display",
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "name": "coin chamber floor",
+      "from": [
+        2,
+        8,
+        4.3
+      ],
+      "to": [
+        14,
+        9,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#metal"
+        },
+        "south": {
+          "texture": "#metal"
+        },
+        "east": {
+          "texture": "#metal"
+        },
+        "west": {
+          "texture": "#metal"
+        },
+        "up": {
+          "texture": "#metal"
+        },
+        "down": {
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "name": "coin rail",
+      "from": [
+        3.5,
+        9,
+        5.5
+      ],
+      "to": [
+        12.5,
+        9.65,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#trim"
+        },
+        "south": {
+          "texture": "#trim"
+        },
+        "east": {
+          "texture": "#trim"
+        },
+        "west": {
+          "texture": "#trim"
+        },
+        "up": {
+          "texture": "#trim"
+        },
+        "down": {
+          "texture": "#trim"
+        }
+      }
+    },
+    {
+      "name": "mount for mystery coin",
+      "from": [
+        4.15,
+        9.65,
+        6.15
+      ],
+      "to": [
+        6.95,
+        10.2,
+        9.65
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brushed"
+        },
+        "south": {
+          "texture": "#brushed"
+        },
+        "east": {
+          "texture": "#brushed"
+        },
+        "west": {
+          "texture": "#brushed"
+        },
+        "up": {
+          "texture": "#brushed"
+        },
+        "down": {
+          "texture": "#brushed"
+        }
+      }
+    },
+    {
+      "name": "mount for purified coin",
+      "from": [
+        9.05,
+        9.65,
+        6.15
+      ],
+      "to": [
+        11.85,
+        10.2,
+        9.65
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brushed"
+        },
+        "south": {
+          "texture": "#brushed"
+        },
+        "east": {
+          "texture": "#brushed"
+        },
+        "west": {
+          "texture": "#brushed"
+        },
+        "up": {
+          "texture": "#brushed"
+        },
+        "down": {
+          "texture": "#brushed"
+        }
+      }
+    },
+    {
+      "name": "lower upright",
+      "from": [
+        2,
+        8,
+        2
+      ],
+      "to": [
+        3.2,
+        16,
+        3.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#trim"
+        },
+        "south": {
+          "texture": "#trim"
+        },
+        "east": {
+          "texture": "#trim"
+        },
+        "west": {
+          "texture": "#trim"
+        },
+        "up": {
+          "texture": "#trim"
+        },
+        "down": {
+          "texture": "#trim"
+        }
+      }
+    },
+    {
+      "name": "lower upright",
+      "from": [
+        2,
+        8,
+        12.8
+      ],
+      "to": [
+        3.2,
+        16,
+        14.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#trim"
+        },
+        "south": {
+          "texture": "#trim"
+        },
+        "east": {
+          "texture": "#trim"
+        },
+        "west": {
+          "texture": "#trim"
+        },
+        "up": {
+          "texture": "#trim"
+        },
+        "down": {
+          "texture": "#trim"
+        }
+      }
+    },
+    {
+      "name": "lower upright",
+      "from": [
+        12.8,
+        8,
+        2
+      ],
+      "to": [
+        14.0,
+        16,
+        3.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#trim"
+        },
+        "south": {
+          "texture": "#trim"
+        },
+        "east": {
+          "texture": "#trim"
+        },
+        "west": {
+          "texture": "#trim"
+        },
+        "up": {
+          "texture": "#trim"
+        },
+        "down": {
+          "texture": "#trim"
+        }
+      }
+    },
+    {
+      "name": "lower upright",
+      "from": [
+        12.8,
+        8,
+        12.8
+      ],
+      "to": [
+        14.0,
+        16,
+        14.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#trim"
+        },
+        "south": {
+          "texture": "#trim"
+        },
+        "east": {
+          "texture": "#trim"
+        },
+        "west": {
+          "texture": "#trim"
+        },
+        "up": {
+          "texture": "#trim"
+        },
+        "down": {
+          "texture": "#trim"
+        }
+      }
+    },
+    {
+      "name": "lower bulkhead",
+      "from": [
+        2.75,
+        9,
+        12.6
+      ],
+      "to": [
+        13.25,
+        16,
+        13.65
+      ],
+      "faces": {
+        "north": {
+          "texture": "#metal"
+        },
+        "south": {
+          "texture": "#metal"
+        },
+        "east": {
+          "texture": "#metal"
+        },
+        "west": {
+          "texture": "#metal"
+        },
+        "up": {
+          "texture": "#metal"
+        },
+        "down": {
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "name": "opaque side armor",
+      "from": [
+        2,
+        9,
+        8
+      ],
+      "to": [
+        3.2,
+        16,
+        12.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#metal"
+        },
+        "south": {
+          "texture": "#metal"
+        },
+        "east": {
+          "texture": "#metal"
+        },
+        "west": {
+          "texture": "#metal"
+        },
+        "up": {
+          "texture": "#metal"
+        },
+        "down": {
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "name": "casing side brace",
+      "from": [
+        2,
+        14.5,
+        4
+      ],
+      "to": [
+        3.2,
+        15.5,
+        8.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brushed"
+        },
+        "south": {
+          "texture": "#brushed"
+        },
+        "east": {
+          "texture": "#brushed"
+        },
+        "west": {
+          "texture": "#brushed"
+        },
+        "up": {
+          "texture": "#brushed"
+        },
+        "down": {
+          "texture": "#brushed"
+        }
+      }
+    },
+    {
+      "name": "opaque side armor",
+      "from": [
+        12.8,
+        9,
+        8
+      ],
+      "to": [
+        14.0,
+        16,
+        12.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#metal"
+        },
+        "south": {
+          "texture": "#metal"
+        },
+        "east": {
+          "texture": "#metal"
+        },
+        "west": {
+          "texture": "#metal"
+        },
+        "up": {
+          "texture": "#metal"
+        },
+        "down": {
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "name": "casing side brace",
+      "from": [
+        12.8,
+        14.5,
+        4
+      ],
+      "to": [
+        14.0,
+        15.5,
+        8.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brushed"
+        },
+        "south": {
+          "texture": "#brushed"
+        },
+        "east": {
+          "texture": "#brushed"
+        },
+        "west": {
+          "texture": "#brushed"
+        },
+        "up": {
+          "texture": "#brushed"
+        },
+        "down": {
+          "texture": "#brushed"
+        }
+      }
+    }
+  ]
+}

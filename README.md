@@ -1,21 +1,15 @@
-# MDK Cosmetic — Source Code
+# MDK Cosmetic 1.20.42
 
-This repository contains the source code, game assets, and editable Blockbench models for the Minecraft mod **MDK Cosmetic**.
+Спасибо, что играете с MDK Cosmetic. Thanks for playing with MDK Cosmetic.
 
-**[Read the complete license](LICENSE.md)**
+Minecraft 26.2 · Fabric 0.20.1
 
-MDK Cosmetic is free to play. Ordinary gameplay, free modpacks containing unmodified official files, and gameplay content creation (including monetized videos and streams) are permitted under the terms of the License. Commercial distribution of the mod itself and public distribution of modified versions require prior written permission from MDK.
+## Локальная вики / Offline wiki
 
-**Version:** 1.18.78 · **Minecraft:** 26.2 · **Loader:** Fabric Loader 0.20.1 · **Fabric API:** 0.161.0+26.2.
+1. Распакуйте весь архив и откройте [wiki/index.html](wiki/index.html) в браузере с JavaScript.
+2. Для ванильных текстур в послойных схемах можно загрузить их из установленной копии Minecraft. Один раз выполните `python wiki/load-local-textures.py "путь/к/1.21.1.jar"`, затем обновите страницу.
+3. В игре вики открывается кнопкой MDK Cosmetic в меню паузы.
 
-The source code is publicly available under the custom **MDK Cosmetic Non-Commercial License 1.1**. Public source availability does not remove the restrictions in the License; this is not an open-source license.
+Extract this archive and open [wiki/index.html](wiki/index.html) in a browser with JavaScript enabled. To add vanilla block textures to the layered 3D diagrams, run `python wiki/load-local-textures.py "path/to/1.21.1.jar"` using a local Minecraft Java installation. The pause menu button opens the in-game wiki.
 
-## Build
-
-Use **JDK 25** for building and running this Minecraft version. On Windows, run `build_mod.bat` or `OPEN_BUILD_CONSOLE.cmd`. With Gradle available, run `gradle clean prepareRelease`. The release JAR is written to `build/release/` after a successful build.
-
-The `src/` directory contains the mod code and runtime resources. The `blockbench/` directory contains editable model sources and is not included in the runtime JAR.
-
-To request special or commercial permission, use the contact details published on the official MDK Cosmetic project page.
-
-The two legacy vanilla spawn egg sprites retained for compatibility with the original icons are Minecraft artwork by Mojang/Microsoft; their rights remain with their owners.
+[Лицензия / License](LICENSE.md)

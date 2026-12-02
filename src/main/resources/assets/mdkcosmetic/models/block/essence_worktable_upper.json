@@ -1,0 +1,445 @@
+{
+  "textures": {
+    "metal": "mdkcosmetic:block/collector_machine_metal",
+    "trim": "mdkcosmetic:block/collector_machine_trim",
+    "brushed": "mdkcosmetic:block/collector_machine_brushed",
+    "glass": "mdkcosmetic:block/collector_machine_glass",
+    "meteor": "mdkcosmetic:block/collector_machine_meteor",
+    "memory": "mdkcosmetic:block/collector_machine_memory",
+    "particle": "mdkcosmetic:block/collector_machine_metal",
+    "display": "mdkcosmetic:block/exchange_display",
+    "mystery": "mdkcosmetic:block/atlas_item/charged_power_essence",
+    "purified": "mdkcosmetic:block/atlas_item/archon_forged_gold"
+  },
+  "elements": [
+    {
+      "name": "recessed dark bulkhead",
+      "from": [
+        2.75,
+        0,
+        12.6
+      ],
+      "to": [
+        13.25,
+        14.4,
+        13.65
+      ],
+      "faces": {
+        "north": {
+          "texture": "#metal"
+        },
+        "south": {
+          "texture": "#metal"
+        },
+        "east": {
+          "texture": "#metal"
+        },
+        "west": {
+          "texture": "#metal"
+        },
+        "up": {
+          "texture": "#metal"
+        },
+        "down": {
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "name": "casing crown",
+      "from": [
+        2,
+        14.2,
+        2
+      ],
+      "to": [
+        14,
+        16,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brushed"
+        },
+        "south": {
+          "texture": "#brushed"
+        },
+        "east": {
+          "texture": "#brushed"
+        },
+        "west": {
+          "texture": "#brushed"
+        },
+        "up": {
+          "texture": "#brushed"
+        },
+        "down": {
+          "texture": "#brushed"
+        }
+      }
+    },
+    {
+      "name": "front crown engraving",
+      "from": [
+        2,
+        14.75,
+        1.94
+      ],
+      "to": [
+        14,
+        15.6,
+        2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#trim"
+        },
+        "south": {
+          "texture": "#trim"
+        },
+        "east": {
+          "texture": "#trim"
+        },
+        "west": {
+          "texture": "#trim"
+        },
+        "up": {
+          "texture": "#trim"
+        },
+        "down": {
+          "texture": "#trim"
+        }
+      }
+    },
+    {
+      "name": "mystery chamber emitter",
+      "from": [
+        4.15,
+        13.45,
+        5.85
+      ],
+      "to": [
+        6.95,
+        14.2,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#trim"
+        },
+        "south": {
+          "texture": "#trim"
+        },
+        "east": {
+          "texture": "#trim"
+        },
+        "west": {
+          "texture": "#trim"
+        },
+        "up": {
+          "texture": "#trim"
+        },
+        "down": {
+          "texture": "#trim"
+        }
+      }
+    },
+    {
+      "name": "purified chamber emitter",
+      "from": [
+        9.05,
+        13.45,
+        5.85
+      ],
+      "to": [
+        11.85,
+        14.2,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#trim"
+        },
+        "south": {
+          "texture": "#trim"
+        },
+        "east": {
+          "texture": "#trim"
+        },
+        "west": {
+          "texture": "#trim"
+        },
+        "up": {
+          "texture": "#trim"
+        },
+        "down": {
+          "texture": "#trim"
+        }
+      }
+    },
+    {
+      "name": "Collector casing corner",
+      "from": [
+        2,
+        0,
+        2
+      ],
+      "to": [
+        3.2,
+        14.3,
+        3.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#trim"
+        },
+        "south": {
+          "texture": "#trim"
+        },
+        "east": {
+          "texture": "#trim"
+        },
+        "west": {
+          "texture": "#trim"
+        },
+        "up": {
+          "texture": "#trim"
+        },
+        "down": {
+          "texture": "#trim"
+        }
+      }
+    },
+    {
+      "name": "Collector casing corner",
+      "from": [
+        2,
+        0,
+        12.8
+      ],
+      "to": [
+        3.2,
+        14.3,
+        14.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#trim"
+        },
+        "south": {
+          "texture": "#trim"
+        },
+        "east": {
+          "texture": "#trim"
+        },
+        "west": {
+          "texture": "#trim"
+        },
+        "up": {
+          "texture": "#trim"
+        },
+        "down": {
+          "texture": "#trim"
+        }
+      }
+    },
+    {
+      "name": "opaque side armor",
+      "from": [
+        2,
+        0,
+        8
+      ],
+      "to": [
+        3.2,
+        14.4,
+        12.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#metal"
+        },
+        "south": {
+          "texture": "#metal"
+        },
+        "east": {
+          "texture": "#metal"
+        },
+        "west": {
+          "texture": "#metal"
+        },
+        "up": {
+          "texture": "#metal"
+        },
+        "down": {
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "name": "casing side brace",
+      "from": [
+        2,
+        8.5,
+        4
+      ],
+      "to": [
+        3.2,
+        9.5,
+        8.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brushed"
+        },
+        "south": {
+          "texture": "#brushed"
+        },
+        "east": {
+          "texture": "#brushed"
+        },
+        "west": {
+          "texture": "#brushed"
+        },
+        "up": {
+          "texture": "#brushed"
+        },
+        "down": {
+          "texture": "#brushed"
+        }
+      }
+    },
+    {
+      "name": "Collector casing corner",
+      "from": [
+        12.8,
+        0,
+        2
+      ],
+      "to": [
+        14.0,
+        14.3,
+        3.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#trim"
+        },
+        "south": {
+          "texture": "#trim"
+        },
+        "east": {
+          "texture": "#trim"
+        },
+        "west": {
+          "texture": "#trim"
+        },
+        "up": {
+          "texture": "#trim"
+        },
+        "down": {
+          "texture": "#trim"
+        }
+      }
+    },
+    {
+      "name": "Collector casing corner",
+      "from": [
+        12.8,
+        0,
+        12.8
+      ],
+      "to": [
+        14.0,
+        14.3,
+        14.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#trim"
+        },
+        "south": {
+          "texture": "#trim"
+        },
+        "east": {
+          "texture": "#trim"
+        },
+        "west": {
+          "texture": "#trim"
+        },
+        "up": {
+          "texture": "#trim"
+        },
+        "down": {
+          "texture": "#trim"
+        }
+      }
+    },
+    {
+      "name": "opaque side armor",
+      "from": [
+        12.8,
+        0,
+        8
+      ],
+      "to": [
+        14.0,
+        14.4,
+        12.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#metal"
+        },
+        "south": {
+          "texture": "#metal"
+        },
+        "east": {
+          "texture": "#metal"
+        },
+        "west": {
+          "texture": "#metal"
+        },
+        "up": {
+          "texture": "#metal"
+        },
+        "down": {
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "name": "casing side brace",
+      "from": [
+        12.8,
+        8.5,
+        4
+      ],
+      "to": [
+        14.0,
+        9.5,
+        8.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brushed"
+        },
+        "south": {
+          "texture": "#brushed"
+        },
+        "east": {
+          "texture": "#brushed"
+        },
+        "west": {
+          "texture": "#brushed"
+        },
+        "up": {
+          "texture": "#brushed"
+        },
+        "down": {
+          "texture": "#brushed"
+        }
+      }
+    }
+  ]
+}

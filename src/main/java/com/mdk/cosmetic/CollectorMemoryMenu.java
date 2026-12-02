@@ -47,7 +47,10 @@ public final class CollectorMemoryMenu extends AbstractContainerMenu {
             addSlot(new Slot(playerInv,9+row*9+col,8+col*18,123+row*18));
         for(int col=0;col<9;col++)addSlot(new Slot(playerInv,col,8+col*18,181));
         addDataSlots(data);
-        if(core!=null)refresh();
+        if(core!=null) {
+            refresh();
+            if(playerInv.player instanceof net.minecraft.server.level.ServerPlayer actor)CollectorIndustryAchievements.memoryOpened(core,actor);
+        }
     }
     private void refresh(){
         if(memory==null)return;
@@ -97,7 +100,7 @@ public final class CollectorMemoryMenu extends AbstractContainerMenu {
         refresh();return copy;
     }
     @Override public boolean stillValid(Player player) {
-        return memory==null || link!=null && link.getLevel()!=null
+        return memory==null || memory.access().permits(player,CollectorMemoryAccess.STORAGE) && link!=null && link.getLevel()!=null
                 && link.getLevel().getBlockEntity(link.getBlockPos())==link
                 && link.memoryCore()==memory &&
                 player.distanceToSqr(link.getBlockPos().getX()+0.5,

@@ -1,15 +1,94 @@
 package com.mdk.cosmetic.mixin;
+
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mdk.cosmetic.platform.Events;
+import com.mdk.cosmetic.platform.EventsMod;
 import com.mdk.cosmetic.platform.FabricHooks;
-import net.minecraft.world.entity.LivingEntity;
+import java.util.Map;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.*;
-import org.spongepowered.asm.mixin.injection.callback.*;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
- @Inject(method="dropAllDeathLoot",at=@At("HEAD")) private void mdk$begin(net.minecraft.server.level.ServerLevel level,DamageSource source,CallbackInfo ci){FabricHooks.beginDrops((LivingEntity)(Object)this,source);}
- @Inject(method="dropAllDeathLoot",at=@At("RETURN")) private void mdk$end(net.minecraft.server.level.ServerLevel level,DamageSource source,CallbackInfo ci){FabricHooks.endDrops((LivingEntity)(Object)this);}
- @Inject(method="causeFallDamage",at=@At("HEAD"),cancellable=true) private void mdk$fall(double distance,float multiplier,DamageSource source,CallbackInfoReturnable<Boolean> ci){var event=new Events.LivingFallEvent((LivingEntity)(Object)this);Events.dispatch(event);if(event.isCanceled())ci.setReturnValue(false);}
- @ModifyVariable(method="actuallyHurt",at=@At("HEAD"),argsOnly=true,ordinal=0) private float mdk$damage(float amount,net.minecraft.server.level.ServerLevel damageLevel,DamageSource source,float original){var event=new Events.LivingDamageEvent.Pre((LivingEntity)(Object)this,source,amount);Events.dispatch(event);return event.getNewDamage();}
+    @Shadow @org.spongepowered.asm.mixin.Final private Map<EquipmentSlot, ItemStack> lastEquipmentItems;
+
+    @WrapMethod(method = "dropAllDeathLoot")
+    private void mdk$deathLoot(ServerLevel level, DamageSource source, Operation<Void> original) {
+        var self = (LivingEntity) (Object) this;
+        FabricHooks.beginDrops(self, source);
+        try {
+            original.call(level, source);
+        } finally {
+            FabricHooks.endDrops(self);
+        }
+    }
+
+    @Inject(method = "causeFallDamage", at = @At("HEAD"), cancellable = true)
+    private void mdk$fall(double distance, float multiplier, DamageSource source, CallbackInfoReturnable<Boolean> callback) {
+        if (Events.dispatch(new Events.LivingFallEvent((LivingEntity) (Object) this)).isCanceled()) {
+            callback.setReturnValue(false);
+        }
+    }
+
+    @WrapMethod(method = "hurtServer")
+    private boolean mdk$incoming(ServerLevel level, DamageSource source, float originalAmount, Operation<Boolean> original) {
+        var self = (LivingEntity) (Object) this;
+        if (self.isInvulnerableTo(level, source) || self.isDeadOrDying()) {
+            return original.call(level, source, originalAmount);
+        }
+        var event = Events.dispatch(new Events.LivingIncomingDamageEvent(self, source, originalAmount));
+        return !event.isCanceled() && original.call(level, source, event.getAmount());
+    }
+
+    @WrapMethod(method = "actuallyHurt")
+    private void mdk$actual(ServerLevel level, DamageSource source, float amount, Operation<Void> original) {
+        var self = (LivingEntity) (Object) this;
+        FabricHooks.applyDamage(self, source, amount, value -> original.call(level, source, (float) value));
+    }
+
+    @Inject(method = "knockback(DDDLnet/minecraft/world/damagesource/DamageSource;FZ)V", at = @At("HEAD"), cancellable = true)
+    private void mdk$knockback(double strength, double x, double z, DamageSource source, float efficiency, boolean direct, CallbackInfo callback) {
+        var self = (LivingEntity) (Object) this;
+        if (!self.level().isClientSide() && Events.dispatch(new Events.LivingKnockBackEvent(self)).isCanceled()) callback.cancel();
+    }
+
+    @WrapOperation(method = "dropExperience", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/ExperienceOrb;award(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/phys/Vec3;I)V"))
+    private void mdk$experience(ServerLevel level, Vec3 pos, int amount, Operation<Void> original) {
+        var event = Events.dispatch(new Events.LivingExperienceDropEvent((LivingEntity) (Object) this, amount));
+        if (event.getDroppedExperience() > 0) original.call(level, pos, event.getDroppedExperience());
+    }
+
+    @Inject(method = "collectEquipmentChanges", at = @At("RETURN"))
+    private void mdk$equipment(CallbackInfoReturnable<Map<EquipmentSlot, ItemStack>> callback) {
+        var changes = callback.getReturnValue();
+        if (changes == null || changes.isEmpty()) return;
+        var self = (LivingEntity) (Object) this;
+        changes.forEach((slot, stack) -> {
+            ItemStack previous = lastEquipmentItems.getOrDefault(slot, ItemStack.EMPTY);
+            Events.dispatch(new Events.LivingEquipmentChangeEvent(self, slot, previous, stack));
+        });
+    }
+
+    @ModifyArg(method = "travelInWater", at = @At(value = "INVOKE", ordinal = 0,
+            target = "Lnet/minecraft/world/entity/LivingEntity;moveRelative(FLnet/minecraft/world/phys/Vec3;)V"), index = 0)
+    private float mdk$boostSwimming(float acceleration) {
+        var self = (LivingEntity) (Object) this;
+        var speed = EventsMod.SWIM_SPEED;
+        if (speed == null || !self.getAttributes().hasAttribute(speed)) return acceleration;
+        return acceleration * (float) self.getAttributeValue(speed);
+    }
 }

@@ -2,33 +2,37 @@
   "loader": "Fabric",
   "minecraft": "26.2",
   "loader_build": "0.20.1",
-  "mod_version": "1.18.78",
-  "java": 25,
-  "artifact": "MDK-Cosmetic-26.2-Fabric-1.18.78.jar",
-  "sha256": "17dca760d9c7cc3a6c2ed5326d51bb250da536e746ffb1cde78dfcf49fc7799e",
   "fabric_api": "0.161.0+26.2",
+  "version": "1.20.42",
+  "java": 25,
+  "file": "MDK-Cosmetic-26.2-Fabric-1.20.42.jar",
+  "sha256": "d9aba37a05af28b325e040873dd32589d56619592cd7a3272c7d29c876aee9d7",
+  "source_archive": "MDK-Cosmetic-26.2-Fabric-1.20.42-source.zip",
+  "source_sha256": "127e2dd30c4f2d83e39ad7a36e91b6a1764e9dae78bbf0de15471cb73f21291f",
+  "status": "verified",
   "validation": {
-    "required_game_tests_passed": 9,
-    "recipes_loaded": 1668,
-    "advancements_loaded": 236,
-    "loot_tables_loaded": 1150,
-    "client_item_models_checked": 1208,
-    "neoforge_class_references": 0,
-    "interface_unicode_verified": true,
-    "custom_hats_without_vanilla_helmet_cube": true,
-    "multiblock_preview_3d": "27 real item models rendered through native picture-in-picture GUI",
-    "deferred_armor_render": "12 equipment submissions across 3 poses, hats, dye colors and glint rendered on GPU",
-    "collector_regressions": {
-      "machine_tiers": [
-        1,
-        2
-      ],
-      "window_and_gui_scale_configurations": 4,
-      "native_slot_hit_tests": true,
-      "creative_tabs": "66 cosmetic entries and 1140 decorative entries, visible MDK shortcut",
-      "boss_phases": "black original with smoke and ash at spawn; opponent skin and copied equipment in phase II"
-    },
-    "armor_trim_atlas": "vanilla atlas definition and real stitched sprite verified in client"
-  },
-  "license": "MDK Cosmetic Non-Commercial License 1.1"
+    "required_gametests_passed": 10,
+    "client_item_models": 557,
+    "standalone_obj_models": 11,
+    "wiki_opened_in_world": true,
+    "packaged_server_startup": true,
+    "crusher_opened_from_world": true,
+    "two_client_lan_after_model_update": true,
+    "wiki_ore_crusher_3d_preview": true,
+    "jei_integration": true,
+    "jei_runtime_started": true,
+    "lan_armor_profile_synchronized": true,
+    "lan_ore_crusher_output_synchronized": true,
+    "registry_enchantment_saved_to_disk": true,
+    "native_loaded_recipes": 1909,
+    "native_loaded_advancements": 2033,
+    "client_defaults": {
+      "first_person_body": false,
+      "backpack": "V",
+      "assistants": "H",
+      "compiled_defaults_checked": true,
+      "exact_packaged_server_startup": true,
+      "prior_package_unrelated_bytecode_unchanged": true
+    }
+  }
 }
