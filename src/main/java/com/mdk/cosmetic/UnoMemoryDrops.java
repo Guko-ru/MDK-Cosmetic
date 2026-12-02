@@ -8,7 +8,7 @@ import com.mdk.cosmetic.platform.Events.LivingDropsEvent;
 public final class UnoMemoryDrops {
     private UnoMemoryDrops() {}
     public static void onDrops(LivingDropsEvent event) {
-        if(!(event.getEntity() instanceof UnoEntity uno)||uno.level().isClientSide())return;
+        if(!(event.getEntity() instanceof UnoEntity uno)||uno instanceof com.mdk.cosmetic.progression.ArenaOpponent ||uno.level().isClientSide())return;
         event.getDrops().add(new ItemEntity(uno.level(),uno.getX(),uno.getY()+0.3,uno.getZ(),
                 new ItemStack(MDKCosmetic.COLLECTOR_BACKPACK_LINK_KEY.get(),1)));
     }

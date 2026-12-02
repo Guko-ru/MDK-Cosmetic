@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "mdkcosmetic:block/collector_tank_top"
+  }
+}

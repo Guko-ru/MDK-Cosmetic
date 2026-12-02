@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "mdkcosmetic:block/collector_monitor_metal",
+    "north": "mdkcosmetic:block/collector_monitor_glass",
+    "east": "mdkcosmetic:block/collector_monitor_metal",
+    "south": "mdkcosmetic:block/collector_monitor_metal",
+    "west": "mdkcosmetic:block/collector_monitor_metal",
+    "up": "mdkcosmetic:block/collector_monitor_metal",
+    "down": "mdkcosmetic:block/collector_monitor_metal"
+  }
+}

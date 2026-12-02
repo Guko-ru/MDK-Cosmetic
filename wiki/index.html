@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Справочник по предметам, добыче, рецептам и конструкциям MDK Cosmetic.">
+  <title>Вики MDK Cosmetic</title>
+  <link rel="icon" type="image/png" href="icons/mdkcosmetic/power_essence.png">
+  <link rel="stylesheet" href="wiki.css">
+  <link rel="stylesheet" href="helpers.css">
+  <link rel="stylesheet" href="structures.css">
+  <script defer src="catalog.js"></script>
+  <script defer src="helpers.js"></script>
+  <script defer src="structures.js"></script>
+  <script defer src="wiki.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Перейти к содержимому</a>
+  <header class="top">
+    <a class="brand" href="#" aria-label="Вики MDK Cosmetic, главная"><span class="mark" aria-hidden="true">◆</span><strong>MDK Cosmetic</strong><span class="divider"></span><span>Вики</span></a>
+    <p id="edition" class="edition">Minecraft Java · NeoForge</p>
+  </header>
+  <div class="layout">
+    <aside class="navigation">
+      <nav id="sections" aria-label="Разделы справочника"></nav>
+    </aside>
+    <main id="main" tabindex="-1">
+      <form id="search-form" role="search" class="search" autocomplete="off">
+        <label for="search" class="sr">Поиск по справочнику</label>
+        <span class="magnify" aria-hidden="true"></span>
+        <input type="search" id="search" placeholder="Название, ID, ингредиент или биом">
+        <kbd aria-hidden="true">/</kbd>
+      </form>
+      <div id="content"></div>
+      <footer id="footer"></footer>
+    </main>
+  </div>
+  <noscript>Включите JavaScript, чтобы открывать статьи и пользоваться поиском.</noscript>
+</body>
+</html>

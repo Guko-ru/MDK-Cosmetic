@@ -2,31 +2,30 @@
   "loader": "Fabric",
   "minecraft": "1.21.7",
   "loader_build": "0.20.1",
-  "mod_version": "1.18.78",
-  "java": 21,
-  "artifact": "MDK-Cosmetic-1.21.7-Fabric-1.18.78.jar",
-  "sha256": "91a6f7b546667e99b75aad540a2cee2940507c549f438495b5dbb4b6dd77c0f1",
   "fabric_api": "0.129.0+1.21.7",
+  "version": "1.20.42",
+  "java": 21,
+  "file": "MDK-Cosmetic-1.21.7-Fabric-1.20.42.jar",
+  "sha256": "94ce1bc03f2ee1d125c42ef035711152a030a61e9374f46db4a27d1ed1d63684",
+  "source_archive": "MDK-Cosmetic-1.21.7-Fabric-1.20.42-source.zip",
+  "source_sha256": "97a18988ba6da1f1f108d6ea9a8bf927b4eaaa06b3aec9d987fb622b648ab321",
+  "status": "verified",
   "validation": {
-    "required_game_tests_passed": 9,
-    "recipes_loaded": 1668,
-    "advancements_loaded": 236,
-    "loot_tables_loaded": 1150,
-    "client_item_models_checked": 1208,
-    "neoforge_class_references": 0,
-    "interface_unicode_verified": true,
-    "custom_hats_without_vanilla_helmet_cube": true,
-    "multiblock_preview_3d": "27 real item models rendered through native picture-in-picture GUI",
-    "collector_regressions": {
-      "machine_tiers": [
-        1,
-        2
-      ],
-      "window_and_gui_scale_configurations": 4,
-      "native_slot_hit_tests": true,
-      "creative_tabs": "66 cosmetic entries and 1140 decorative entries, visible MDK shortcut",
-      "boss_phases": "black original with smoke and ash at spawn; opponent skin and copied equipment in phase II"
+    "required_gametests_passed": 9,
+    "client_item_models": 557,
+    "standalone_obj_models": 11,
+    "wiki_opened_in_world": true,
+    "packaged_server_startup": true,
+    "two_client_lan_after_model_update": false,
+    "wiki_ore_crusher_3d_preview": true,
+    "jei_integration": false,
+    "client_defaults": {
+      "first_person_body": false,
+      "backpack": "V",
+      "assistants": "H",
+      "compiled_defaults_checked": true,
+      "exact_packaged_server_startup": true,
+      "prior_package_unrelated_bytecode_unchanged": true
     }
-  },
-  "license": "MDK Cosmetic Non-Commercial License 1.1"
+  }
 }
