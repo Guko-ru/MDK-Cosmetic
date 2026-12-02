@@ -27,7 +27,7 @@ public final class CollectorBackpackFurnace {
         for (int i = 0; i < saved.size(); i++) {
             CompoundTag entry = saved.getCompoundOrEmpty(i);
             int slot = entry.getIntOr("Slot",0);
-            if (slot >= 0 && slot < 3) values.set(slot, com.mdk.cosmetic.platform.StackNbt.parse(provider, entry.getCompoundOrEmpty("Stack")));
+            if (slot >= 0 && slot < 3) values.set(slot, com.mdk.cosmetic.platform.ItemStackNbt.read(provider, entry.getCompoundOrEmpty("Stack")));
         }
         return values;
     }
@@ -40,7 +40,7 @@ public final class CollectorBackpackFurnace {
             if (item.isEmpty()) continue;
             CompoundTag slot = new CompoundTag();
             slot.putInt("Slot", i);
-            slot.put("Stack", com.mdk.cosmetic.platform.StackNbt.save(item,provider));
+            slot.put("Stack", com.mdk.cosmetic.platform.ItemStackNbt.write(item, provider));
             result.add(slot);
         }
         data.put(ITEM_KEY, result);
@@ -70,7 +70,7 @@ public final class CollectorBackpackFurnace {
         return new ContainerData() {
             @Override public int get(int index) {
                 return index >= 0 && index < DATA_KEYS.length
-                        ? CollectorBackpackData.read(backpack).getIntOr(DATA_KEYS[index],0) : 0;
+                        ? CollectorBackpackData.read(backpack).getIntOr(DATA_KEYS[index], 0) : 0;
             }
             @Override public void set(int index, int value) {
                 if (index < 0 || index >= DATA_KEYS.length) return;
@@ -132,17 +132,17 @@ public final class CollectorBackpackFurnace {
         int burnTotal = Math.max(0, state.getIntOr(DATA_KEYS[1],0));
         int progress = Math.max(0, state.getIntOr(DATA_KEYS[2],0));
         var match = input.isEmpty() ? java.util.Optional.<net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.SmeltingRecipe>>empty()
-                : player.serverLevel().recipeAccess().getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(input), player.level());
-        ItemStack result = match.isPresent() ? match.get().value().assemble(new SingleRecipeInput(input),player.registryAccess()) : ItemStack.EMPTY;
+                : player.serverLevel().getServer().getRecipeManager().getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(input), player.level());
+        ItemStack result = match.isPresent() ? match.get().value().assemble(new SingleRecipeInput(input), player.registryAccess()) : ItemStack.EMPTY;
         boolean possible = !result.isEmpty() && (output.isEmpty() ||
                 ItemStack.isSameItemSameComponents(output, result) && output.getCount() + result.getCount() <= output.getMaxStackSize());
         if (burn > 0) burn--;
         if (possible && burn == 0 && !fuel.isEmpty()) {
-            int burnTime = com.mdk.cosmetic.platform.FurnaceFuel.burnTime(player.level(),fuel);
+            int burnTime = com.mdk.cosmetic.platform.FurnaceFuel.burnTime(player.level(), fuel);
             if (burnTime > 0) {
                 burn = burnTime;
                 burnTotal = burnTime;
-                ItemStack remaining = fuel.getRecipeRemainder();
+                ItemStack remaining = ((net.fabricmc.fabric.api.item.v1.FabricItemStack) (Object) fuel).getRecipeRemainder();
                 fuel.shrink(1);
                 if (fuel.isEmpty()) storage.setItem(1, remaining);
             }

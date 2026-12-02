@@ -2,30 +2,30 @@
   "loader": "Fabric",
   "minecraft": "1.21.5",
   "loader_build": "0.20.1",
-  "mod_version": "1.18.78",
-  "java": 21,
-  "artifact": "MDK-Cosmetic-1.21.5-Fabric-1.18.78.jar",
-  "sha256": "d9e633f91f0a44a7727f9140a1254bfc2af461a17cdbd77b21c91e9c0ea936f4",
   "fabric_api": "0.128.2+1.21.5",
+  "version": "1.20.42",
+  "java": 21,
+  "file": "MDK-Cosmetic-1.21.5-Fabric-1.20.42.jar",
+  "sha256": "aabeef36ab43e5e7ec208832b424b8ca1cd9817e5d02c45759e911592b36484e",
+  "status": "verified",
   "validation": {
-    "required_game_tests_passed": 9,
-    "recipes_loaded": 1668,
-    "advancements_loaded": 236,
-    "loot_tables_loaded": 1150,
-    "client_item_models_checked": 1208,
-    "neoforge_class_references": 0,
-    "interface_unicode_verified": true,
-    "custom_hats_without_vanilla_helmet_cube": true,
-    "collector_regressions": {
-      "machine_tiers": [
-        1,
-        2
-      ],
-      "window_and_gui_scale_configurations": 4,
-      "native_slot_hit_tests": true,
-      "creative_tabs": "66 cosmetic entries and 1140 decorative entries, visible MDK shortcut",
-      "boss_phases": "black original with smoke and ash at spawn; opponent skin and copied equipment in phase II"
+    "required_gametests_passed": 9,
+    "client_obj_model_checks": 11,
+    "client_item_models": 557,
+    "wiki_opened_in_world": true,
+    "network_codec_dedicated": true,
+    "multiplayer_remote_pair": false,
+    "packaged_server_startup": true,
+    "jei_integration": false,
+    "client_defaults": {
+      "first_person_body": false,
+      "backpack": "V",
+      "assistants": "H",
+      "compiled_defaults_checked": true,
+      "exact_packaged_server_startup": true,
+      "prior_package_unrelated_bytecode_unchanged": true
     }
   },
-  "license": "MDK Cosmetic Non-Commercial License 1.1"
+  "source_archive": "MDK-Cosmetic-1.21.5-Fabric-1.20.42-source.zip",
+  "source_sha256": "bee9fa39fe3c99186e9034d56189c4c0bce61fd1a7d4e758f388312cf31a0ec2"
 }

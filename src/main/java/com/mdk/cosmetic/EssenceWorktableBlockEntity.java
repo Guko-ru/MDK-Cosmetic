@@ -11,73 +11,116 @@ import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** One-block 64-unit essence reservoir with persistent input/output inventory. */
+/** Independent exchange lanes, with deferred refunds for legacy partial payments. */
 public final class EssenceWorktableBlockEntity extends BaseContainerBlockEntity {
-    public static final int COST = 64;
-    private NonNullList<ItemStack> items = NonNullList.withSize(2, ItemStack.EMPTY);
-    private int progress;
+    public static final int CYCLE_TICKS = 64, PAYOUT = 16, SHARD_PAYOUT = 64;
+    public static final int SLOT_COUNT = 5;
+    private NonNullList<ItemStack> items = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
+    private int legacyShards;
+    private int shardProgress;
+    private int coinProgress;
+    private int refundableCoins;
     private int tickCounter;
+    private boolean connected;
+    public boolean connected(){return connected;}
 
     public final ContainerData data = new ContainerData() {
-        @Override public int get(int index) { return index == 0 ? progress : 0; }
-        @Override public void set(int index, int value) { if (index == 0) progress = Math.clamp(value, 0, COST - 1); }
-        @Override public int getCount() { return 1; }
+        @Override public int get(int index) { return index == 0 ? shardProgress : index == 1 ? coinProgress : index==2&&connected ? 1 : 0; }
+        @Override public void set(int index, int value) {
+            if (index == 0) shardProgress = Math.clamp(value, 0, 63);
+            if (index == 1) coinProgress = Math.clamp(value, 0, CYCLE_TICKS - 1);
+        }
+        @Override public int getCount() { return 3; }
     };
 
     public EssenceWorktableBlockEntity(BlockPos pos, BlockState state) {
         super(MDKCosmetic.ESSENCE_WORKTABLE_BE.get(), pos, state);
     }
-
-    @Override public int getContainerSize() { return 2; }
+    @Override public int getContainerSize() { return SLOT_COUNT; }
     @Override protected NonNullList<ItemStack> getItems() { return items; }
     @Override protected void setItems(NonNullList<ItemStack> newItems) { items = newItems; }
-    @Override protected Component getDefaultName() {
-        return Component.translatable("menu.mdkcosmetic.essence_worktable");
-    }
+    @Override protected Component getDefaultName() { return Component.translatable("menu.mdkcosmetic.essence_worktable"); }
     @Override protected AbstractContainerMenu createMenu(int id, Inventory inventory) {
         return new EssenceWorktableMenu(id, inventory, this, data);
     }
     @Override public boolean canPlaceItem(int slot, ItemStack stack) {
-        return slot == 0 && stack.is(MDKCosmetic.POWER_ESSENCE.get());
+        return slot == 0 && stack.is(MDKCosmetic.CHARGED_POWER_ESSENCE.get())
+                || slot == 4 && stack.is(MDKCosmetic.POWER_ESSENCE.get())
+                || slot == 2 && stack.is(MDKCosmetic.PURIFIED_COLLECTOR_COIN.get());
     }
-
     @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         ContainerHelper.saveAllItems(tag, items, registries);
-        tag.putInt("EssenceProgress", progress);
+        tag.putInt("EssenceProgress", legacyShards);
+        tag.putInt("ShardExchangeTicks",shardProgress);
+        tag.putInt("ExchangeTicks", coinProgress);
+        tag.putInt("RefundCoins", refundableCoins);
     }
     @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        items = NonNullList.withSize(2, ItemStack.EMPTY);
+        items = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag, items, registries);
-        progress = Math.clamp(tag.getIntOr("EssenceProgress",0), 0, COST - 1);
+        shardProgress = Math.clamp(tag.getIntOr("ShardExchangeTicks",0),0,CYCLE_TICKS-1);
+        legacyShards = Math.clamp(tag.getIntOr("EssenceProgress",0), 0, 63);
+        coinProgress = Math.clamp(tag.getIntOr("ExchangeTicks",0), 0, CYCLE_TICKS - 1);
+        refundableCoins = Math.clamp(tag.contains("RefundCoins") ? tag.getIntOr("RefundCoins",0) : tag.getIntOr("CoinProgress",0), 0, 63);
+    }
+    public static void serverTick(Level level, BlockPos pos, BlockState state, EssenceWorktableBlockEntity table) {
+        if(level.isClientSide())return;
+        if (table.tickCounter++ % 10 == 0) {
+            EssenceWorktableBlock.upgradeLegacy(level, pos, state);
+            table.connected = table.isConnected(level, pos);
+        }
+        if (table.legacyShards > 0 && table.getItem(0).isEmpty()) {
+            table.setItem(0, new ItemStack(MDKCosmetic.POWER_ESSENCE.get(), table.legacyShards));
+            table.legacyShards = 0;
+            table.setChanged();
+        }
+        if (table.refundableCoins > 0 && table.getItem(1).isEmpty()) {
+            table.setItem(1, new ItemStack(MDKCosmetic.CHARGED_POWER_ESSENCE.get(), table.refundableCoins));
+            table.refundableCoins = 0;
+            table.setChanged();
+        }
+        table.shardProgress=table.exchange(level,pos,0,MDKCosmetic.CHARGED_POWER_ESSENCE.get(),MDKCosmetic.POWER_ESSENCE.get(),SHARD_PAYOUT,table.shardProgress);
+        table.coinProgress=table.exchange(level,pos,2,MDKCosmetic.PURIFIED_COLLECTOR_COIN.get(),MDKCosmetic.CHARGED_POWER_ESSENCE.get(),PAYOUT,table.coinProgress);
+    }
+    private int exchange(Level level,BlockPos pos,int slot,Item currency,Item product,int payout,int elapsed) {
+        var input=getItem(slot);
+        var output=getItem(slot+1);
+        if (!input.is(currency)) {
+            if(elapsed>0) setChanged();
+            return 0;
+        }
+        if (!output.isEmpty() && (!output.is(product) || output.getCount()+payout>output.getMaxStackSize())) return elapsed;
+        boolean supplied=elapsed+1==CYCLE_TICKS?isConnected(level,pos):connected;
+        if (!supplied && !getItem(4).is(MDKCosmetic.POWER_ESSENCE.get())) return elapsed;
+        setChanged();
+        if (elapsed+1<CYCLE_TICKS) return elapsed+1;
+        input.shrink(1);
+        if (!supplied) getItem(4).shrink(1);
+        if (output.isEmpty()) setItem(slot+1,new ItemStack(product,payout));
+        else output.grow(payout);
+        level.playSound(null,pos,SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.BLOCKS,.65F,1.4F);
+        return 0;
     }
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, EssenceWorktableBlockEntity table) {
-        if (level.isClientSide() || (++table.tickCounter % 3) != 0) return;
-        ItemStack input = table.getItem(0);
-        ItemStack output = table.getItem(1);
-        if (input.isEmpty() || !input.is(MDKCosmetic.POWER_ESSENCE.get())) return;
-        if (output.isEmpty() || (output.is(MDKCosmetic.CHARGED_POWER_ESSENCE.get()) && output.getCount() < output.getMaxStackSize())) {
-            input.shrink(1);
-            table.progress++;
-            if (table.progress >= COST) {
-                table.progress = 0;
-                if (output.isEmpty()) table.setItem(1, new ItemStack(MDKCosmetic.CHARGED_POWER_ESSENCE.get()));
-                else output.grow(1);
-                level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.65F, 1.1F);
-            }
-            table.setChanged();
-            // Menu synchronizes data via ContainerData; dirty flag persists fractional progress to NBT.
-        }
+    private boolean isConnected(Level level, BlockPos pos) {
+        return CollectorDeviceConnection.find(level, pos) != null
+                || getBlockState().getValue(EssenceWorktableBlock.PART) == EssenceWorktableBlock.Part.LOWER
+                    && CollectorDeviceConnection.find(level, pos.above()) != null;
     }
-    @Override public void preRemoveSideEffects(net.minecraft.core.BlockPos pos,net.minecraft.world.level.block.state.BlockState next){
-        if(level!=null&&!level.isClientSide()){level.updateNeighbourForOutputSignal(pos,getBlockState().getBlock());}
-        super.preRemoveSideEffects(pos,next);
+
+    void dropLegacyRefunds(Level level, BlockPos pos) {
+        if (legacyShards > 0) net.minecraft.world.Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(),
+                new ItemStack(MDKCosmetic.POWER_ESSENCE.get(), legacyShards));
+        if (refundableCoins > 0) net.minecraft.world.Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(),
+                new ItemStack(MDKCosmetic.CHARGED_POWER_ESSENCE.get(), refundableCoins));
+        legacyShards = refundableCoins = 0;
     }
 }

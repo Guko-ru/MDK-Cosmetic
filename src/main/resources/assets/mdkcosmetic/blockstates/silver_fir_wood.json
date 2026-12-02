@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "mdkcosmetic:block/silver_fir_wood",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "mdkcosmetic:block/silver_fir_wood"
+    },
+    "axis=z": {
+      "model": "mdkcosmetic:block/silver_fir_wood",
+      "x": 90
+    }
+  }
+}

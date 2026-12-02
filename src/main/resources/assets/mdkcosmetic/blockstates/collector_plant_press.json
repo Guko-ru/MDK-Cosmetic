@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "assembled=false,facing=north,active=false": {
+      "model": "mdkcosmetic:block/collector_plant_press"
+    },
+    "assembled=false,facing=north,active=true": {
+      "model": "mdkcosmetic:block/collector_plant_press_active"
+    },
+    "assembled=false,facing=east,active=false": {
+      "model": "mdkcosmetic:block/collector_plant_press",
+      "y": 90
+    },
+    "assembled=false,facing=east,active=true": {
+      "model": "mdkcosmetic:block/collector_plant_press_active",
+      "y": 90
+    },
+    "assembled=false,facing=south,active=false": {
+      "model": "mdkcosmetic:block/collector_plant_press",
+      "y": 180
+    },
+    "assembled=false,facing=south,active=true": {
+      "model": "mdkcosmetic:block/collector_plant_press_active",
+      "y": 180
+    },
+    "assembled=false,facing=west,active=false": {
+      "model": "mdkcosmetic:block/collector_plant_press",
+      "y": 270
+    },
+    "assembled=false,facing=west,active=true": {
+      "model": "mdkcosmetic:block/collector_plant_press_active",
+      "y": 270
+    },
+    "assembled=true,facing=north,active=false": {
+      "model": "mdkcosmetic:block/assembled/collector_plant_press_formed"
+    },
+    "assembled=true,facing=north,active=true": {
+      "model": "mdkcosmetic:block/assembled/collector_plant_press_formed"
+    },
+    "assembled=true,facing=east,active=false": {
+      "model": "mdkcosmetic:block/assembled/collector_plant_press_formed",
+      "y": 90
+    },
+    "assembled=true,facing=east,active=true": {
+      "model": "mdkcosmetic:block/assembled/collector_plant_press_formed",
+      "y": 90
+    },
+    "assembled=true,facing=south,active=false": {
+      "model": "mdkcosmetic:block/assembled/collector_plant_press_formed",
+      "y": 180
+    },
+    "assembled=true,facing=south,active=true": {
+      "model": "mdkcosmetic:block/assembled/collector_plant_press_formed",
+      "y": 180
+    },
+    "assembled=true,facing=west,active=false": {
+      "model": "mdkcosmetic:block/assembled/collector_plant_press_formed",
+      "y": 270
+    },
+    "assembled=true,facing=west,active=true": {
+      "model": "mdkcosmetic:block/assembled/collector_plant_press_formed",
+      "y": 270
+    }
+  }
+}

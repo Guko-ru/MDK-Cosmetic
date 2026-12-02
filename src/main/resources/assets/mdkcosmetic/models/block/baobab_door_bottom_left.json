@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/door_bottom_left",
+  "textures": {
+    "bottom": "mdkcosmetic:block/baobab_door_bottom",
+    "top": "mdkcosmetic:block/baobab_door_top"
+  },
+  "render_type": "minecraft:cutout"
+}

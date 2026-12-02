@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "mdkcosmetic:block/jacaranda_slab"
+    },
+    "type=double": {
+      "model": "mdkcosmetic:block/jacaranda_planks"
+    },
+    "type=top": {
+      "model": "mdkcosmetic:block/jacaranda_slab_top"
+    }
+  }
+}
