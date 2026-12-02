@@ -1,5 +1,6 @@
 package com.mdk.cosmetic;
 
+import com.mdk.cosmetic.progression.ActorSounds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -55,7 +56,11 @@ import org.jetbrains.annotations.Nullable;
  * The animations are synced by vanilla entity data and played on the Uno 3D model.
  * There are no companion/summon mechanics.
  */
-public final class UnoEntity extends Monster {
+public class UnoEntity extends Monster {
+    @Override protected net.minecraft.sounds.SoundEvent getAmbientSound() { return ActorSounds.ORDER.get(); }
+    @Override protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) { return ActorSounds.WOUND.get(); }
+    @Override protected net.minecraft.sounds.SoundEvent getDeathSound() { return ActorSounds.FADE.get(); }
+
     public static final int IDLE = 0;
     public static final int SLASH_LEFT = 1;
     public static final int SLASH_RIGHT = 2;
@@ -169,7 +174,7 @@ public final class UnoEntity extends Monster {
      * All players below two hearts (< 4 HP) outrank healthy players; within each group,
      * the closest player wins. Called before AI ticks so spells and melee share the same target.
      */
-    private void updatePreferredPlayerTarget() {
+    protected void updatePreferredPlayerTarget() {
         if (!(level() instanceof ServerLevel server)) return;
         Player chosen = UnoTargetingRules.select(
                 server.players(),
@@ -293,7 +298,7 @@ public final class UnoEntity extends Monster {
         }
 
         if (isSecondPhase() && blinkCooldown == 0 && distance > 5D && distance < 2500D) {
-            if (blinkNextTo(target)) {
+            if (com.mdk.cosmetic.city.HumanoidBlink.near(this, target)) {
                 blinkCooldown = BLINK_COOLDOWN;
                 return;
             }
@@ -329,7 +334,7 @@ public final class UnoEntity extends Monster {
         castSpell = spell;
         castVictim = target.getUUID();
         castTicks = WINDUP_TICKS;
-        playSound(spell == 1 ? SoundEvents.WITCH_CELEBRATE : SoundEvents.WARDEN_SONIC_CHARGE,
+        playSound(spell == 1 ? ActorSounds.ORDER.get() : ActorSounds.CAST.get(),
                 1.35F, spell == 1 ? 0.75F : 0.67F);
         if (level() instanceof ServerLevel server) server.sendParticles(
                 spell == 1 ? ParticleTypes.WITCH : ParticleTypes.ASH,
@@ -351,14 +356,14 @@ public final class UnoEntity extends Monster {
     }
 
     /** A real throwable poison potion; poison itself never bypasses vanilla resistances. */
-    private void throwPoison(ServerLevel server, LivingEntity target) {
+    protected void throwPoison(ServerLevel server, LivingEntity target) {
         ThrownPotion potion = new ThrownPotion(server,this);
         potion.setItem(PotionContents.createItemStack(Items.SPLASH_POTION,Potions.POISON));
         potion.setPos(getX(),getY()+1.6D,getZ());
         Vec3 aim = target.getEyePosition().subtract(potion.position());
         potion.shoot(aim.x, aim.y+aim.horizontalDistance()*0.10D, aim.z,1.05F,2.5F);
         server.addFreshEntity(potion);
-        server.playSound(null,blockPosition(),SoundEvents.WITCH_THROW,SoundSource.HOSTILE,1.25F,0.8F);
+        server.playSound(null,blockPosition(),ActorSounds.SWEEP.get(),SoundSource.HOSTILE,1.25F,0.8F);
     }
 
     /** Warden sonic mechanics; red-black particles replace the blue visual. */
@@ -374,7 +379,7 @@ public final class UnoEntity extends Monster {
             server.sendParticles(i%3==0 ? black : crimson,p.x,p.y,p.z,2,0.055D,0.055D,0.055D,0.005D);
             if (i%5==0) server.sendParticles(ParticleTypes.SMOKE,p.x,p.y,p.z,1,0.04D,0.04D,0.04D,0.002D);
         }
-        server.playSound(null,blockPosition(),SoundEvents.WARDEN_SONIC_BOOM,SoundSource.HOSTILE,2.0F,0.8F);
+        server.playSound(null,blockPosition(),ActorSounds.IMPACT.get(),SoundSource.HOSTILE,2.0F,0.8F);
         victim.hurt(server.damageSources().sonicBoom(this),10.0F);
         if (delta.lengthSqr()>0.001D) {
             Vec3 push=delta.normalize().scale(1.0D);
@@ -388,7 +393,7 @@ public final class UnoEntity extends Monster {
         playAction(EAT_APPLE);
         // Preserve the Totem of Undying in the offhand while eating.
         // The apple is an ability animation, not an equipment replacement.
-        playSound(SoundEvents.GENERIC_EAT,0.8F,0.8F);
+        playSound(ActorSounds.CITIZEN.get(),0.8F,0.8F);
     }
 
     /** Exactly the two ordinary golden-apple effects, no enchanted-apple buffs. */
@@ -396,37 +401,9 @@ public final class UnoEntity extends Monster {
         if (!isSecondPhase() || !isAlive()) return;
         addEffect(new MobEffectInstance(MobEffects.REGENERATION,20*5,1));
         addEffect(new MobEffectInstance(MobEffects.ABSORPTION,20*120,0));
-        playSound(SoundEvents.PLAYER_BURP,0.75F,0.85F);
+        playSound(ActorSounds.BARGAIN.get(),0.75F,0.85F);
         if (level() instanceof ServerLevel server) server.sendParticles(ParticleTypes.HEART,
                 getX(),getY()+1.3D,getZ(),10,0.45D,0.8D,0.45D,0.12D);
-    }
-
-    /** Enderman audio and a collision-checked arrival next to the target. */
-    private boolean blinkNextTo(LivingEntity target) {
-        if (!(level() instanceof ServerLevel server)) return false;
-        for (int i=0;i<24;i++) {
-            double a=2*Math.PI*random.nextDouble();
-            double r=1.5D+1.1D*random.nextDouble();
-            double x=target.getX()+Math.cos(a)*r;
-            double z=target.getZ()+Math.sin(a)*r;
-            for (int dy=1;dy>=-2;dy--) {
-                double y=Math.floor(target.getY())+dy;
-                BlockPos feet=BlockPos.containing(x,y,z);
-                if (!server.hasChunkAt(feet) || server.getBlockState(feet.below()).isAir()
-                        || !server.getBlockState(feet.below()).blocksMotion()) continue;
-                AABB box=getBoundingBox().move(x-getX(), y-getY(),z-getZ());
-                if (!server.noCollision(this,box)) continue;
-                Vec3 old=position();
-                server.playSound(null,blockPosition(),SoundEvents.ENDERMAN_TELEPORT,SoundSource.HOSTILE,1.4F,0.85F);
-                server.sendParticles(ParticleTypes.PORTAL,old.x,old.y+1D,old.z,30,0.3D,0.8D,0.3D,0.13D);
-                teleportTo(x,y,z);
-                server.playSound(null,blockPosition(),SoundEvents.ENDERMAN_TELEPORT,SoundSource.HOSTILE,1.4F,1.05F);
-                server.sendParticles(ParticleTypes.REVERSE_PORTAL,x,y+1D,z,35,0.35D,0.8D,0.35D,0.1D);
-                getNavigation().stop();
-                return true;
-            }
-        }
-        return false;
     }
 
     /** A short, sustained burst, not a single velocity impulse. */
@@ -445,7 +422,7 @@ public final class UnoEntity extends Monster {
         if (!(level() instanceof ServerLevel server)) return;
         ServerPlayer nearest = server.getEntitiesOfClass(ServerPlayer.class,
                 getBoundingBox().inflate(48.0D),
-                player -> player.isAlive() && !player.isSpectator() && !player.isCreative())
+                player -> player.isAlive() && !player.isSpectator() && !player.isCreative() && !isAlliedTo(player))
                 .stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
         if (nearest == null) return; // A player must be close; retry automatically next tick.
 
@@ -464,7 +441,7 @@ public final class UnoEntity extends Monster {
             setDropChance(slot, 0.0F); // No free copied armor drops / duplication.
         }
         setCanPickUpLoot(false);
-        playSound(SoundEvents.ILLUSIONER_CAST_SPELL, 1.6F, 0.8F);
+        playSound(ActorSounds.CAST.get(), 1.6F, 0.8F);
         server.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + 1.1D, getZ(),
                 90, 0.65D, 0.95D, 0.65D, 0.08D);
         server.sendParticles(ParticleTypes.WITCH, getX(), getY() + 1.0D, getZ(),
@@ -489,7 +466,7 @@ public final class UnoEntity extends Monster {
         // Otherwise the attack interval would double but the damage frame would not.
         pendingImpactTicks = totemRage ? Math.max(1, (ordinaryImpact + 1) / 2) : ordinaryImpact;
         playAction(selected);
-        playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.85F, selected == FINISHER ? 0.66F : 1.04F);
+        playSound(ActorSounds.SWEEP.get(), 0.85F, selected == FINISHER ? 0.66F : 1.04F);
         return true;
     }
 
@@ -526,7 +503,7 @@ public final class UnoEntity extends Monster {
         dashCooldown = 65;
         playAction(DASH);
         continueDash(target);
-        playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.85F);
+        playSound(ActorSounds.SWEEP.get(), 1.0F, 0.85F);
         if (level() instanceof ServerLevel server) server.sendParticles(ParticleTypes.SMOKE,
                 getX(), getY() + 0.65D, getZ(), 23, 0.4D, 0.65D, 0.4D, 0.05D);
     }
@@ -534,7 +511,7 @@ public final class UnoEntity extends Monster {
     private void performSweepBurst() {
         burstCooldown = 150;
         playAction(SWEEP_BURST);
-        playSound(SoundEvents.PLAYER_ATTACK_STRONG, 1F, 0.76F);
+        playSound(ActorSounds.IMPACT.get(), 1F, 0.76F);
         if (!(level() instanceof ServerLevel server)) return;
         server.sendParticles(ParticleTypes.SWEEP_ATTACK, getX(), getY() + 1.0D, getZ(),
                 7, 1.2D, 0.4D, 1.2D, 0D);
@@ -564,7 +541,7 @@ public final class UnoEntity extends Monster {
                 setDeltaMovement(away.x, 0.23D, away.z);
                 hurtMarked = true;
             }
-            playSound(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 0.6F, 1.25F);
+            playSound(ActorSounds.STEP.get(), 0.6F, 1.25F);
             if (level() instanceof ServerLevel server)
                 server.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.8D, getZ(),
                         12, 0.4D, 0.6D, 0.4D, 0.04D);
@@ -592,7 +569,7 @@ public final class UnoEntity extends Monster {
         // A fatal hit leaves Uno at 1 HP. Ensure phase II is active for raycasting.
         if (!isSecondPhase()) activateSecondPhase();
         if (level() instanceof ServerLevel server) {
-            server.playSound(null, blockPosition(), SoundEvents.WARDEN_SONIC_BOOM,
+            server.playSound(null, blockPosition(), ActorSounds.IMPACT.get(),
                     SoundSource.HOSTILE, 1.8F, 0.8F);
             server.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + 1.3D, getZ(),
                     70, 0.7D, 0.9D, 0.7D, 0.1D);

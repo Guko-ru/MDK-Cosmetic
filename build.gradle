@@ -3,18 +3,26 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.148'
 }
 
-version = '1.18.79'
+def neoVersion = providers.gradleProperty('neoVersion').getOrElse('21.1.256')
+version = '1.20.42'
+
+tasks.named('processResources', ProcessResources) {
+    inputs.property('neoVersion', neoVersion)
+    filesMatching('META-INF/neoforge.mods.toml') {
+        filter { line -> line.replace('21.1.265', neoVersion) }
+    }
+}
 group = 'com.mdk.cosmetic'
 
 base {
-    archivesName = 'MDK-Cosmetic-1.21.1-NeoForge'
+    archivesName = "MDK-Cosmetic-1.21.1-NeoForge-${neoVersion}"
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 neoForge {
     enable {
-        version = '21.1.265'
+        version = neoVersion
         disableRecompilation = true
     }
 }
@@ -61,15 +69,358 @@ neoForge {
    systemProperty 'mdkcosmetic.clientRegressions','true'
    programArguments.addAll '--width','854','--height','480'
   }
+  shardGuardClient {
+   client(); sourceSet = sourceSets.validation; gameDirectory = file('run/shard-guard-client')
+   systemProperty 'mdkcosmetic.shardGuardValidation','true'
+   programArguments.addAll '--width','1280','--height','720'
+  }
   clientSmoke {
    client(); sourceSet = sourceSets.validation; gameDirectory = file('run/client-smoke')
    systemProperty 'mdkcosmetic.clientSmoke','true'
    programArguments.addAll '--width','854','--height','480'
   }
+  industryClient {
+   client(); sourceSet = sourceSets.validation; gameDirectory = file('run/industry-client')
+   systemProperty 'mdkcosmetic.clientRegressions', 'true'
+   systemProperty 'mdkcosmetic.industryValidation', 'true'
+   if (project.hasProperty('industryLoad')) systemProperty 'mdkcosmetic.industryLoad', 'true'
+   programArguments.addAll '--width', '1280', '--height', '800'
+  }
+  shipLanClient {
+   client(); sourceSet = sourceSets.validation; gameDirectory = file('run/ship-lan-client')
+   systemProperty 'mdkcosmetic.clientRegressions', 'true'
+   systemProperty 'mdkcosmetic.exchangeValidation', 'true'
+   programArguments.addAll '--width', '960', '--height', '600'
+  }
+  registryLanClient {
+   client(); sourceSet = sourceSets.validation; gameDirectory = file('run/registry-lan-client')
+   systemProperty 'mdkcosmetic.clientRegressions', 'true'
+   systemProperty 'mdkcosmetic.exchangeValidation', 'true'
+   programArguments.addAll '--width', '960', '--height', '600'
+  }
+  industrySoak {
+   server(); sourceSet = sourceSets.validation
+   def id = providers.gradleProperty('industrySoakId').getOrElse('qualification')
+   if (!(id ==~ /[A-Za-z0-9_-]{1,48}/)) throw new GradleException('Invalid industrySoakId')
+   gameDirectory = file("run/industry-soak/${id}")
+   systemProperty 'mdkcosmetic.industrySoakMinutes', providers.gradleProperty('industrySoakMinutes').getOrElse('3')
+   systemProperty 'mdkcosmetic.industrySoakCheckpointSeconds', providers.gradleProperty('industrySoakCheckpointSeconds').getOrElse('30')
+   systemProperty 'mdkcosmetic.industrySoakResume', providers.gradleProperty('industrySoakResume').getOrElse('false')
+   systemProperty 'mdkcosmetic.industrySoakRequireEveryStation', providers.gradleProperty('industrySoakRequireEveryStation').getOrElse('false')
+   programArguments.add '--nogui'
+  }
+  wikiExport {
+   server(); sourceSet = sourceSets.validation; gameDirectory = file('run/wiki-export')
+   systemProperty 'mdkcosmetic.wikiExportFile', project.layout.buildDirectory.file('wiki/catalog.json').get().asFile.absolutePath
+   systemProperty 'mdkcosmetic.wikiVersion', project.version.toString()
+   programArguments.add '--nogui'
+  }
+  expeditionWorldgen {
+   server(); sourceSet = sourceSets.validation; gameDirectory = file('run/expedition-worldgen')
+   systemProperty 'mdkcosmetic.expeditionWorldgen', 'true'
+   programArguments.add '--nogui'
+  }
+  wikiIcons {
+   client(); sourceSet = sourceSets.validation; gameDirectory = file('run/wiki-icons')
+   systemProperty 'mdkcosmetic.wikiIconDirectory', project.layout.buildDirectory.dir('wiki/icons').get().asFile.absolutePath
+   programArguments.addAll '--width', '640', '--height', '480'
+  }
+  swordGallery {
+   client(); sourceSet = sourceSets.validation; gameDirectory = file('run/sword-gallery')
+   systemProperty 'mdkcosmetic.swordGallery', project.layout.buildDirectory.dir('sword-gallery').get().asFile.absolutePath
+   programArguments.addAll '--width', '854', '--height', '480'
+  }
+  wikiNative {
+   client(); sourceSet = sourceSets.validation; gameDirectory = file('run/wiki-native')
+   systemProperty 'mdkcosmetic.wikiNative', 'true'
+   programArguments.addAll '--width', '960', '--height', '600'
+  }
   gameTest {
-   type = 'gameTestServer'; sourceSet = sourceSets.validation; gameDirectory = file('run/game-test')
-   systemProperty 'neoforge.enabledGameTestNamespaces','mdkcosmetic_validation'
+   type = 'gameTestServer'; sourceSet = sourceSets.validation; gameDirectory = file(providers.gradleProperty('withHats').isPresent() ? 'run/game-test-with-hats' : 'run/game-test')
+   systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('gameTestNamespace')
+           .getOrElse('mdkcosmetic_validation,mdkcosmetic_industry_validation')
   }
  }
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+tasks.matching { it.name == 'runIndustrySoak' }.configureEach {
+    doFirst {
+        def directory = file("run/industry-soak/${providers.gradleProperty('industrySoakId').getOrElse('qualification')}")
+        directory.mkdirs()
+        def localEula = new File(directory, 'eula.txt')
+        def acceptedEula = file('run/botany-worldgen/eula.txt')
+        if (!localEula.isFile() && acceptedEula.isFile()) localEula.bytes = acceptedEula.bytes
+        def props = new File(directory, 'server.properties')
+        if (!props.isFile()) props.setText('''server-ip=127.0.0.1
+server-port=0
+level-name=industry-soak-world
+level-type=minecraft\\:flat
+level-seed=113024
+generator-settings={"biome":"minecraft:plains","layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":2},{"block":"minecraft:grass_block","height":1}],"structure_overrides":[],"lakes":false,"features":false}
+generate-structures=false
+view-distance=5
+simulation-distance=5
+online-mode=false
+enable-rcon=false
+enable-query=false
+''', 'UTF-8')
+    }
+}
+
+neoForge.runs {
+ resonancePreview {
+  client(); sourceSet = sourceSets.validation; gameDirectory = file('run/shard-guard-client')
+  systemProperty 'mdkcosmetic.shardGuardValidation','true'
+  systemProperty 'mdkcosmetic.resonancePreview','true'
+  programArguments.addAll '--width','1280','--height','720'
+ }
+}
+
+neoForge.runs {
+ archonClient {
+  client(); sourceSet = sourceSets.validation; gameDirectory = file('run/archon-client')
+  systemProperty 'mdkcosmetic.shardGuardValidation','true'
+  systemProperty 'mdkcosmetic.archonValidation','true'
+  programArguments.addAll '--width','1440','--height','900'
+ }
+}
+
+neoForge.runs {
+ extractorsClient {
+  client(); sourceSet = sourceSets.validation; gameDirectory = file('run/client-regressions')
+  systemProperty 'mdkcosmetic.clientRegressions','true'
+  systemProperty 'mdkcosmetic.extractorsOnly','true'
+  programArguments.addAll '--width','854','--height','480'
+ }
+}
+
+neoForge.runs {
+ machineClient {
+  client(); sourceSet = sourceSets.validation; gameDirectory = file('run/machine-client')
+  systemProperty 'mdkcosmetic.clientRegressions','true'
+  systemProperty 'mdkcosmetic.machineValidation','true'
+  programArguments.addAll '--width','1440','--height','900'
+ }
+}
+
+neoForge.runs {
+ devicesClient {
+  client(); sourceSet = sourceSets.validation; gameDirectory = file('run/devices-client')
+  systemProperty 'mdkcosmetic.clientRegressions','true'
+  systemProperty 'mdkcosmetic.devicesValidation','true'
+  programArguments.addAll '--width','1440','--height','900'
+ }
+}
+
+neoForge.runs {
+ cinderClient {
+  client(); sourceSet = sourceSets.validation; gameDirectory = file('run/cinder-client')
+  systemProperty 'mdkcosmetic.clientRegressions','true'
+  systemProperty 'mdkcosmetic.cinderValidation','true'
+  systemProperty 'mdkcosmetic.cinderQuick', providers.gradleProperty('cinderQuick').getOrElse('false')
+  programArguments.addAll '--width','1440','--height','900'
+ }
+}
+
+// Automation integration validation. Optional APIs are compile-only, never bundled.
+repositories { maven { url='https://maven.createmod.net' } }
+dependencies {
+ compileOnly('com.simibubi.create:create-1.21.1:6.0.10-281:slim') { transitive=false }
+ compileOnly('net.createmod.ponder:ponder-neoforge:1.0.82+mc1.21.1') { transitive=false }
+}
+neoForge.runs {
+ automationClient {
+  client(); sourceSet=sourceSets.validation; gameDirectory=file('run/automation-client')
+  systemProperty 'mdkcosmetic.clientRegressions','true'
+  systemProperty 'mdkcosmetic.automationValidation','true'
+  programArguments.addAll '--width','1440','--height','900'
+ }
+}
+if(providers.gradleProperty('automationCompat').getOrElse('false').toBoolean()) {
+ sourceSets { compat { compileClasspath+=sourceSets.main.output+sourceSets.validation.output;runtimeClasspath+=sourceSets.main.output+sourceSets.validation.output } }
+ configurations { compatImplementation.extendsFrom validationImplementation;compatCompileOnly.extendsFrom validationCompileOnly;compatRuntimeOnly.extendsFrom validationRuntimeOnly }
+ dependencies {
+  compatCompileOnly files('validation-libs/appliedenergistics2-19.2.19.jar','validation-libs/Registrate-MC1.21-1.3.0+67.jar')
+  compatRuntimeOnly files('validation-libs/create-1.21.1-6.0.10.jar','validation-libs/appliedenergistics2-19.2.19.jar','validation-libs/guideme-21.1.22.jar')
+ }
+ neoForge {
+  addModdingDependenciesTo sourceSets.compat
+  mods { mdkcosmetic_validation { sourceSet sourceSets.compat } }
+  runs {
+   automationCompatGameTest {
+    type='gameTestServer';sourceSet=sourceSets.compat;gameDirectory=file('run/automation-compat')
+    systemProperty 'neoforge.enabledGameTestNamespaces','mdkcosmetic_validation'
+   }
+  }
+ }
+}
+
+
+neoForge.runs { expressionsClient { client(); sourceSet=sourceSets.validation; gameDirectory=file("run/expressions-client"); systemProperty "mdkcosmetic.clientRegressions","true"; systemProperty "mdkcosmetic.eyesValidation","true"; programArguments.addAll "--width","1280","--height","800" } }
+
+
+neoForge.runs {
+    cityClient {
+        client()
+        sourceSet = sourceSets.validation
+        gameDirectory = file('run/shard-city-client')
+        systemProperty 'mdkcosmetic.clientRegressions', 'true'
+        systemProperty 'mdkcosmetic.cityValidation', 'true'
+        programArguments.addAll '--width', '1280', '--height', '800'
+    }
+}
+
+neoForge.runs {
+    cityMapsClient {
+        client()
+        sourceSet = sourceSets.validation
+        gameDirectory = file('run/shard-city-maps-client')
+        systemProperty 'mdkcosmetic.clientRegressions', 'true'
+        systemProperty 'mdkcosmetic.cityMapValidation', 'true'
+        programArguments.addAll '--width', '1280', '--height', '800'
+    }
+}
+
+neoForge.runs {
+    spawnerClient {
+        client()
+        sourceSet = sourceSets.validation
+        gameDirectory = file('run/exchange-client')
+        systemProperty 'mdkcosmetic.clientRegressions', 'true'
+        systemProperty 'mdkcosmetic.spawnerValidation', 'true'
+        programArguments.addAll '--width', '1280', '--height', '800'
+    }
+    exchangeClient {
+        client()
+        sourceSet = sourceSets.validation
+        gameDirectory = file(providers.gradleProperty('sacrificeOnly').isPresent() ? 'run/sacrificial-client' : 'run/exchange-client')
+        systemProperty 'mdkcosmetic.clientRegressions', 'true'
+        systemProperty 'mdkcosmetic.exchangeValidation', 'true'
+        systemProperty 'mdkcosmetic.autocraftOnly', providers.gradleProperty('autocraftOnly').getOrElse('false')
+        systemProperty 'mdkcosmetic.largeShipOnly', providers.gradleProperty('largeShipOnly').getOrElse('false')
+        systemProperty 'mdkcosmetic.shipOnly', providers.gradleProperty('shipOnly').getOrElse('false')
+        systemProperty 'mdkcosmetic.shipCatchUpOnly', providers.gradleProperty('shipCatchUpOnly').getOrElse('false')
+        systemProperty 'mdkcosmetic.viewOnly', providers.gradleProperty('viewOnly').getOrElse('false')
+        systemProperty 'mdkcosmetic.aimOnly', providers.gradleProperty('aimOnly').getOrElse('false')
+        systemProperty 'mdkcosmetic.mechanismsOnly', providers.gradleProperty('mechanismsOnly').getOrElse('false')
+        systemProperty 'mdkcosmetic.accessOnly', providers.gradleProperty('accessOnly').getOrElse('false')
+        systemProperty 'mdkcosmetic.glueOnly', providers.gradleProperty('glueOnly').getOrElse('false')
+        systemProperty 'mdkcosmetic.sacrificeOnly', providers.gradleProperty('sacrificeOnly').getOrElse('false')
+        programArguments.addAll '--width', '1280', '--height', '800'
+    }
+    cityWorldgenClient {
+        client()
+        sourceSet = sourceSets.validation
+        gameDirectory = file('run/shard-city-natural-client')
+        systemProperty 'mdkcosmetic.clientRegressions', 'true'
+        systemProperty 'mdkcosmetic.cityWorldgenValidation', 'true'
+        if (providers.gradleProperty('cityWorldgenSeed').isPresent()) {
+            systemProperty 'mdkcosmetic.cityWorldgenSeed', providers.gradleProperty('cityWorldgenSeed').get()
+        }
+        if (providers.gradleProperty('cityWorldgenSave').isPresent()) {
+            systemProperty 'mdkcosmetic.cityWorldgenSave', providers.gradleProperty('cityWorldgenSave').get()
+        }
+        programArguments.addAll '--width', '1280', '--height', '800'
+    }
+}
+
+neoForge.runs {
+    workerClient {
+        client()
+        sourceSet = sourceSets.validation
+        gameDirectory = file('run/worker-client')
+        systemProperty 'mdkcosmetic.clientRegressions', 'true'
+        systemProperty 'mdkcosmetic.workerValidation', 'true'
+        programArguments.addAll '--width', '1280', '--height', '800'
+    }
+}
+
+neoForge.runs {
+    combatGameTest {
+        type = 'gameTestServer'
+        sourceSet = sourceSets.validation
+        gameDirectory = file('run/combat-game-test')
+        systemProperty 'neoforge.enabledGameTestNamespaces', 'mdkcosmetic_combat_validation'
+    }
+}
+
+neoForge.runs {
+    botanyWorldgenServer {
+        server()
+        sourceSet = sourceSets.validation
+        gameDirectory = file('run/botany-worldgen')
+        systemProperty 'mdkcosmetic.botanyWorldgenValidation', 'true'
+        programArguments.add '--nogui'
+    }
+}
+
+def geologyNaturalId = providers.gradleProperty('geologyNaturalId').getOrElse("fresh-${System.currentTimeMillis()}")
+if (!(geologyNaturalId ==~ /[A-Za-z0-9_-]{1,48}/)) throw new GradleException('Invalid geologyNaturalId')
+def geologyNaturalDirectory = file("run/geology-natural/${geologyNaturalId}")
+neoForge.runs {
+    geologyNaturalServer {
+        server()
+        sourceSet = sourceSets.validation
+        gameDirectory = geologyNaturalDirectory
+        systemProperty 'mdkcosmetic.geologyNaturalValidation', 'true'
+        programArguments.add '--nogui'
+    }
+}
+tasks.matching { it.name == 'runGeologyNaturalServer' }.configureEach {
+    doFirst {
+        geologyNaturalDirectory.mkdirs()
+        if (new File(geologyNaturalDirectory, 'geology-natural-world/level.dat').isFile())
+            throw new GradleException('Use a fresh geologyNaturalId to generate a new world')
+        def localEula = new File(geologyNaturalDirectory, 'eula.txt')
+        def acceptedEula = file('run/botany-worldgen/eula.txt')
+        if (!localEula.isFile() && acceptedEula.isFile()) localEula.bytes = acceptedEula.bytes
+        new File(geologyNaturalDirectory, 'server.properties').setText('''server-ip=127.0.0.1
+server-port=0
+level-name=geology-natural-world
+level-type=minecraft\\:normal
+level-seed=1959553999593141316
+generate-structures=true
+view-distance=5
+simulation-distance=5
+online-mode=false
+enable-rcon=false
+enable-query=false
+''', 'UTF-8')
+    }
+}
+
+// Opt-in only. Use the already-installed JEI runtime or supply its absolute JAR path.
+def wikiJeiOption = providers.gradleProperty('withWikiJei')
+if (wikiJeiOption.isPresent()) {
+    def requested = wikiJeiOption.get()
+    def wikiJei = file(requested == '' || requested == 'true'
+            ? 'run/exchange-client/mods/jei-1.21.1-neoforge-19.64.0.453.jar' : requested)
+    if (!wikiJei.isFile()) throw new GradleException("JEI runtime JAR not found: ${wikiJei}")
+    dependencies { validationRuntimeOnly files(wikiJei) }
+    neoForge.runs {
+        wikiJeiValidation {
+            client()
+            sourceSet = sourceSets.validation
+            gameDirectory = file('run/wiki-jei-validation')
+            systemProperty 'mdkcosmetic.clientRegressions', 'true'
+            systemProperty 'mdkcosmetic.wikiJeiValidation', 'true'
+            programArguments.addAll '--width', '1280', '--height', '800'
+        }
+    }
+}
+neoForge.runs {
+    cityBlueprintsValidation {
+        type = 'gameTestServer'
+        sourceSet = sourceSets.validation
+        gameDirectory = file('run/city-blueprints-validation')
+        systemProperty 'neoforge.enabledGameTestNamespaces', 'mdkcosmetic_city_blueprints_validation'
+        systemProperty 'mdkcosmetic.cityBlueprints', file('build/city-schematics/final').absolutePath
+    }
+    specialItemsValidation {
+        type = 'gameTestServer'
+        sourceSet = sourceSets.validation
+        gameDirectory = file('run/special-items-validation')
+        systemProperty 'neoforge.enabledGameTestNamespaces', 'mdkcosmetic_special_items_validation'
+    }
+}

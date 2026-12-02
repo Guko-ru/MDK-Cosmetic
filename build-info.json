@@ -1,24 +1,32 @@
 {
   "loader": "NeoForge",
   "minecraft": "1.21.1",
-  "loader_build": "21.1.265",
-  "mod_version": "1.18.79",
+  "loader_build": "21.1.256",
+  "version": "1.20.42",
   "java": 21,
-  "artifact": "MDK-Cosmetic-1.21.1-NeoForge-1.18.79.jar",
-  "sha256": "5fe6366ee729169e8e14aee7a19d67f43734620be650c69ca2a7cbead58fe1c5",
-  "fabric_api": null,
+  "file": "MDK-Cosmetic-1.21.1-NeoForge-21.1.256-1.20.42.jar",
+  "sha256": "af1c90d528348363a6c6741e9a2e1c756952a7407e8106c104ddb94dda0274c7",
+  "status": "verified",
   "validation": {
-    "required_game_tests_passed": 6,
-    "client_item_models_checked": 1208,
-    "native_slot_hits": true,
-    "machine_tiers": [
-      1,
-      2
-    ],
-    "gui_configurations": 4,
-    "creative_tabs": true,
-    "boss_phases": "black first phase with black effects; opponent skin and equipment in second phase",
-    "fabric_class_references": 0
+    "new_profile_first_person_body": false,
+    "backpack_default": "V",
+    "helpers_default": "H",
+    "saved_control_bindings_preserved": true,
+    "saved_first_person_preferences_preserved": true,
+    "client_muted": true,
+    "two_client_first_person_animation_review": true,
+    "required_gametests_passed": 148
   },
-  "license": "MDK Cosmetic Non-Commercial License 1.1"
+  "previous_artifact_verification": {
+    "sha256": "2352dca4e78e19f5ca1229ad61fd8920e3902465cfea55dc1f6c2f27dbb6a7ed",
+    "validation": {
+      "required_gametests_passed": 191,
+      "multiplayer_registry_items": 557,
+      "multiplayer_block_cases": 852,
+      "workshop_create_pack_lan": true
+    }
+  },
+  "bytes": 11287358,
+  "source_archive": "MDK-Cosmetic-1.21.1-NeoForge-21.1.256-1.20.42-source.zip",
+  "source_sha256": "82af862784e82deb1b75f27df01f5f05e5439f0fe0d08976b4b5148f00abf8bb"
 }

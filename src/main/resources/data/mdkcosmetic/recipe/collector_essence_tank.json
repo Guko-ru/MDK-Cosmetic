@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IGI",
+    "GSG",
+    "IGI"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "G": {
+      "item": "minecraft:tinted_glass"
+    },
+    "S": {
+      "item": "mdkcosmetic:power_essence"
+    }
+  },
+  "result": {
+    "id": "mdkcosmetic:collector_essence_tank",
+    "count": 6
+  }
+}

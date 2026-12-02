@@ -22,5 +22,5 @@
       "trigger": "minecraft:impossible"
     }
   },
-  "parent": "mdkcosmetic:journey"
+  "parent": "mdkcosmetic:root"
 }

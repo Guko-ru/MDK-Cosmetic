@@ -1,0 +1,42 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "mdkcosmetic:green_mystery_pressure_plate",
+          "functions": [
+            {
+              "function": "minecraft:copy_custom_data",
+              "source": "block_entity",
+              "ops": [
+                {
+                  "source": "MDKMysterySkin",
+                  "target": "MDKMysterySkin",
+                  "op": "replace"
+                },
+                {
+                  "source": "MDKAttachmentRadius",
+                  "target": "MDKAttachmentRadius",
+                  "op": "replace"
+                },
+                {
+                  "source": "MDKStaticAttachment",
+                  "target": "MDKStaticAttachment",
+                  "op": "replace"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

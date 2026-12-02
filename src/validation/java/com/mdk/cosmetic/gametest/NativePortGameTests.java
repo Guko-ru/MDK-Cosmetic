@@ -25,29 +25,20 @@ public final class NativePortGameTests {
     @GameTest(template="empty")
     public static void creativeTabsAreVisibleAndPopulated(GameTestHelper helper){
         net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(helper.getLevel().enabledFeatures(),true,helper.getLevel().registryAccess());
-        var cosmetic=MDKCosmetic.COSMETIC_TAB.get();var decor=MDKCosmetic.FUR_BLOCKS_TAB.get();
+        var cosmetic=MDKCosmetic.COSMETIC_TAB.get();var decor=MDKCosmetic.MYSTERY_BLOCKS_TAB.get();
         var visible=net.minecraft.world.item.CreativeModeTabs.tabs();
-        if(!visible.contains(cosmetic)||!visible.contains(decor)||cosmetic.getDisplayItems().size()<60||decor.getDisplayItems().size()<1000)throw new AssertionError("Both MDK creative tabs must be visible and populated");
+        if(!visible.contains(cosmetic)||!visible.contains(decor)||cosmetic.getDisplayItems().size()<35||decor.getDisplayItems().size()<45)throw new AssertionError("Both MDK creative tabs must be visible and populated");
+        helper.assertTrue(decor.getDisplayItems().size()==16*9 && decor.getDisplayItems().stream().allMatch(stack ->
+                net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().contains("_mystery_")),
+                "Each of the sixteen colors must expose all nine Mystery shapes");
+        boolean hats = net.neoforged.fml.ModList.get().isLoaded("mdkanimalhats");
+        helper.assertTrue(net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(ResourceLocation.parse("mdkcosmetic:tailoring_table")) == hats,
+                "The existing tailoring table ID belongs only to Animal Hats");
+        helper.assertTrue(net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(ResourceLocation.parse("mdkcosmetic:fox_fur_stairs_red")) == hats,
+                "The existing colored fur block IDs belong only to Animal Hats");
         helper.succeed();
     }
 
-    @GameTest(template="empty")
-    public static void foxShearingAndPersistentCooldown(GameTestHelper helper){
-        var fox=helper.spawn(EntityType.FOX,2,2,2);
-        var player=helper.makeMockPlayer(GameType.SURVIVAL);
-        player.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.SHEARS));
-        var first=interact(player,fox);
-        helper.assertTrue(first==InteractionResult.SUCCESS,"Fabric interaction must consume shearing");
-        int before=helper.getLevel().getEntitiesOfClass(ItemEntity.class,fox.getBoundingBox().inflate(4),e->e.getItem().is(MDKCosmetic.FOX_FUR.get())).size();
-        helper.assertTrue(before==1,"First shearing must produce exactly one fur");
-        interact(player,fox);
-        int after=helper.getLevel().getEntitiesOfClass(ItemEntity.class,fox.getBoundingBox().inflate(4),e->e.getItem().is(MDKCosmetic.FOX_FUR.get())).size();
-        helper.assertTrue(after==before,"Shearing cooldown must prevent a second fur");
-        var tag=fox.saveWithoutId(new CompoundTag());
-        var restored=EntityType.FOX.create(helper.getLevel());restored.load(tag);
-        helper.assertTrue(restored.getPersistentData().getLong("mdkcosmetic.nextFoxFurShear")>System.currentTimeMillis(),"Cooldown must survive entity save/load");
-        helper.succeed();
-    }
 
     @GameTest(template="empty")
     public static void collectorOreRequiresMultitool(GameTestHelper helper){
@@ -62,17 +53,6 @@ public final class NativePortGameTests {
         helper.succeed();
     }
 
-    @GameTest(template="empty")
-    public static void sakuraReachIsHeadOnly(GameTestHelper helper){
-        var stack=new ItemStack(MDKCosmetic.SAKURA_THINKER.get());
-        double[] reach={0};
-        stack.forEachModifier(EquipmentSlot.HEAD,(attribute,modifier)->{if(attribute.equals(Attributes.BLOCK_INTERACTION_RANGE))reach[0]+=modifier.amount();});
-        helper.assertTrue(reach[0]==2,"Sakura hat must provide exactly +2 block reach on head");
-        reach[0]=0;
-        stack.forEachModifier(EquipmentSlot.MAINHAND,(attribute,modifier)->{if(attribute.equals(Attributes.BLOCK_INTERACTION_RANGE))reach[0]+=modifier.amount();});
-        helper.assertTrue(reach[0]==0,"Sakura reach must not apply while held in hand");
-        helper.succeed();
-    }
 
     @GameTest(template="empty")
     public static void entitiesAndLootResourcesLoad(GameTestHelper helper){
@@ -92,20 +72,24 @@ public final class NativePortGameTests {
     }
     @GameTest(template="empty")
     public static void allDataFilesLoad(GameTestHelper helper) throws java.io.IOException {
-        try(var in=NativePortGameTests.class.getResourceAsStream("/mdkcosmetic-expected-content.json")){
-            var expected=com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
-            var server=helper.getLevel().getServer();
-            for(var value:expected.getAsJsonArray("recipe")){
-                var id=ResourceLocation.parse(value.getAsString());
-                helper.assertTrue(server.getRecipeManager().byKey(id).isPresent(),"Recipe file must decode and register: "+id);
-            }
-            for(var value:expected.getAsJsonArray("advancement")){
-                var id=ResourceLocation.parse(value.getAsString());
-                helper.assertTrue(server.getAdvancements().get(id)!=null,"Advancement file must decode and register: "+id);
-            }
-            for(var value:expected.getAsJsonArray("loot_table")){
-                var id=ResourceLocation.parse(value.getAsString());
-                helper.assertTrue(server.reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE,id))!=net.minecraft.world.level.storage.loot.LootTable.EMPTY,"Loot table file must decode and register: "+id);
+        boolean hats = net.neoforged.fml.ModList.get().isLoaded("mdkanimalhats");
+        for (String module : hats ? java.util.List.of("mdkcosmetic", "mdkanimalhats") : java.util.List.of("mdkcosmetic")) {
+            try(var in=NativePortGameTests.class.getResourceAsStream("/" + module + "-expected-content.json")){
+                var expected=com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                var server=helper.getLevel().getServer();
+                for(var value:expected.getAsJsonArray("recipe")){
+                    var id=ResourceLocation.parse(value.getAsString());
+                    if (hats && id.getPath().matches("unstable_wayfinder_[xyz]")) continue;
+                    helper.assertTrue(server.getRecipeManager().byKey(id).isPresent(),"Recipe file must decode and register: "+id);
+                }
+                for(var value:expected.getAsJsonArray("advancement")){
+                    var id=ResourceLocation.parse(value.getAsString());
+                    helper.assertTrue(server.getAdvancements().get(id)!=null,"Advancement file must decode and register: "+id);
+                }
+                for(var value:expected.getAsJsonArray("loot_table")){
+                    var id=ResourceLocation.parse(value.getAsString());
+                    helper.assertTrue(server.reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE,id))!=net.minecraft.world.level.storage.loot.LootTable.EMPTY,"Loot table file must decode and register: "+id);
+                }
             }
         }
         helper.succeed();

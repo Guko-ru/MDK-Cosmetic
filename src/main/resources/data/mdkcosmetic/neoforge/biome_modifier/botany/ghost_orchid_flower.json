@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#mdkcosmetic:botany/ghost_orchid_flower",
+  "features": "mdkcosmetic:ghost_orchid_flower",
+  "step": "vegetal_decoration"
+}

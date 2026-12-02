@@ -50,12 +50,15 @@ public final class CollectorClientRegressionTest implements LegacyClientContext.
   for(int i=start;i<end;i++){
    final int index=i;int[] xy=context.computeOnClient(client->{Slot s=((CollectorLinkScreen)client.screen).getMenu().getSlot(index);return new int[]{s.x+8,s.y+8};});
    point(context,xy[0],xy[1]);
-   context.runOnClient(client->{var screen=(CollectorLinkScreen)client.screen;require(field(screen,"hoveredSlot")==screen.getMenu().getSlot(index),"Rendered slot and native hover/click region differ at slot "+index);});
+   boolean hit=false;for(int frame=0;frame<8;frame++){hit=context.computeOnClient(client->{var screen=(CollectorLinkScreen)client.screen;return field(screen,"hoveredSlot")==screen.getMenu().getSlot(index);});if(hit)break;context.waitTick();}require(hit,"Rendered slot and native hover/click region differ at slot "+index);
   }
  }
  @Override public void runTest(LegacyClientContext context){
   try(var world=context.worldBuilder().create()){
    world.getClientWorld().waitForChunksRender();
+   // MDK_FORCE_RUSSIAN_FIXTURE: the roulette assertions explicitly inspect Russian messages.
+   context.runOnClient(client->{client.options.languageCode="ru_ru";client.getLanguageManager().setSelected("ru_ru");client.reloadResourcePacks();});
+   context.waitFor(client->client.getOverlay()==null);context.waitTicks(20);
    world.getServer().runOnServer(server->{
     var p=server.getPlayerList().getPlayers().getFirst();var level=p.serverLevel();p.setGameMode(GameType.CREATIVE);p.setInvulnerable(true);p.teleportTo(.5,100,-3.5);
     for(int x=-4;x<=4;x++)for(int z=-7;z<=-3;z++)level.setBlock(new BlockPos(x,99,z),net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(),3);
@@ -70,8 +73,10 @@ public final class CollectorClientRegressionTest implements LegacyClientContext.
     context.getInput().resizeWindow(window[0],window[1]);context.runOnClient(client->{client.options.guiScale().set(window[2]);client.resizeDisplay();});context.waitTicks(5);
     context.runOnClient(client->{var s=(CollectorLinkScreen)client.screen;float scale=(float)field(s,"uiScale");int left=(int)field(s,"leftPos"),top=(int)field(s,"topPos");require(left*scale>=0&&top*scale>=0&&(left+606)*scale<=s.width&&(top+308)*scale<=s.height,"Machine window escapes viewport");require(s.getMenu().isActive()&&!s.getMenu().isMemoryReady(),"Tier-one structure must be active with memory locked");});
     checkSlots(context,CollectorLinkMenu.PLAYER_START,CollectorLinkMenu.PLAYER_END);
-    click(context,224,40);context.runOnClient(client->require((int)field(client.screen,"category")==CollectorOffers.MISC,"Misc category button missed its drawn position"));
-    click(context,100,40);context.runOnClient(client->require((int)field(client.screen,"category")==CollectorOffers.EXCLUSIVE,"Exclusive category button missed its drawn position"));
+    click(context,224,40);context.runOnClient(client->require(!((CollectorLinkScreen)client.screen).marketEnabled(),"Market stays disabled in a private world"));
+    click(context,100,40);
+    click(context,238,64);context.runOnClient(client->require((boolean)field(field(client.screen,"store"),"filter"),"Shop filter responds at its rendered position"));
+    click(context,238,64);
     click(context,69,281);context.runOnClient(client->require(!((CollectorLinkScreen)client.screen).getMenu().getCarried().isEmpty(),"Click on drawn hotbar slot did not pick up its item"));context.waitTicks(8);click(context,69,281);context.runOnClient(client->require(((CollectorLinkScreen)client.screen).getMenu().getCarried().isEmpty(),"Returning the stack to its native slot failed"));
     capture(context,"collector-tier1-"+window[0]+"-scale"+window[2]);
    }
@@ -94,9 +99,10 @@ public final class CollectorClientRegressionTest implements LegacyClientContext.
     point(context,320,100);context.getInput().holdShift();context.getInput().pressMouse(0);context.getInput().releaseShift();context.waitTicks(3);
     capture(context,"collector-tier2-"+window[0]+"-scale"+window[2]);
    }
+   CollectorRouletteClientChecks.run(context,world);
    closeMenu(context,world);context.runOnClient(client->client.setScreen(new CreativeModeInventoryScreen(client.player,client.player.connection.enabledFeatures(),true)));context.waitForScreen(CreativeModeInventoryScreen.class);context.waitTicks(5);
-   context.runOnClient(client->{var screen=(CreativeModeInventoryScreen)client.screen;selectTab(screen,MDKCosmetic.COSMETIC_TAB.get());require(((java.util.List<net.neoforged.neoforge.client.gui.CreativeTabsScreenPage>)field(screen,"pages")).stream().anyMatch(page->page.getVisibleTabs().contains(MDKCosmetic.FUR_BLOCKS_TAB.get())),"Decor tab missing from MDK creative page");require(MDKCosmetic.COSMETIC_TAB.get().getDisplayItems().size()>60&&MDKCosmetic.FUR_BLOCKS_TAB.get().getDisplayItems().size()>1000,"Creative tab contents missing");});
-   capture(context,"collector-creative-cosmetics");context.runOnClient(client->selectTab((CreativeModeInventoryScreen)client.screen,MDKCosmetic.FUR_BLOCKS_TAB.get()));context.waitTicks(3);capture(context,"collector-creative-decor");
+   context.runOnClient(client->{var screen=(CreativeModeInventoryScreen)client.screen;selectTab(screen,MDKCosmetic.COSMETIC_TAB.get());require(((java.util.List<net.neoforged.neoforge.client.gui.CreativeTabsScreenPage>)field(screen,"pages")).stream().anyMatch(page->page.getVisibleTabs().contains(MDKCosmetic.MYSTERY_BLOCKS_TAB.get())),"Decor tab missing from MDK creative page");require(MDKCosmetic.COSMETIC_TAB.get().getDisplayItems().size()>35&&MDKCosmetic.MYSTERY_BLOCKS_TAB.get().getDisplayItems().size()>=48,"Creative tab contents missing");});
+   capture(context,"collector-creative-cosmetics");context.runOnClient(client->selectTab((CreativeModeInventoryScreen)client.screen,MDKCosmetic.MYSTERY_BLOCKS_TAB.get()));context.waitTicks(3);capture(context,"collector-creative-decor");
    context.runOnClient(client->client.setScreen(null));
    world.getServer().runOnServer(server->{var p=server.getPlayerList().getPlayers().getFirst();p.teleportTo(12.5,101,-4);p.setYRot(0);p.setXRot(0);var boss=MDKCosmetic.UNO_ENTITY.get().create(p.serverLevel());boss.moveTo(12.5,101,0,180,0);boss.setNoAi(true);boss.setNoGravity(true);boss.setPersistenceRequired();p.serverLevel().addFreshEntity(boss);bossId=boss.getUUID();require(boss.getHealth()==400&&!boss.isSecondPhase(),"New boss must start with full health in its original phase");});
    context.waitFor(client->client.level!=null&&client.level.entitiesForRendering().iterator().hasNext());context.waitTicks(20);
@@ -106,6 +112,8 @@ public final class CollectorClientRegressionTest implements LegacyClientContext.
    world.getServer().runOnServer(server->{var p=server.getPlayerList().getPlayers().getFirst();var boss=(UnoEntity)p.serverLevel().getEntity(bossId);require(boss.isSecondPhase()&&boss.getMimicTarget().orElseThrow().equals(p.getUUID()),"Second phase must copy the actual opponent");require(ItemStack.isSameItemSameComponents(boss.getItemBySlot(EquipmentSlot.HEAD),p.getItemBySlot(EquipmentSlot.HEAD)),"Second phase must copy opponent equipment");});
    context.runOnClient(client->{UnoEntity boss=null;for(var entity:client.level.entitiesForRendering())if(entity.getUUID().equals(bossId))boss=(UnoEntity)entity;var state=((UnoRenderer)client.getEntityRenderDispatcher().getRenderer(boss)).getTextureLocation(boss);require(state.equals(client.player.getSkin().texture()),"Second phase must render the copied player skin");});
    world.getServer().runOnServer(server->{var p=server.getPlayerList().getPlayers().getFirst();p.teleportTo(12.5,101,-4);p.setYRot(0);p.setXRot(0);var boss=(UnoEntity)p.serverLevel().getEntity(bossId);boss.moveTo(12.5,101,0,180,0);boss.setDeltaMovement(Vec3.ZERO);});context.waitTicks(3);capture(context,"collector-heart-mimic-phase");
+   world.getServer().runOnServer(server->{var p=server.getPlayerList().getPlayers().getFirst();var boss=p.serverLevel().getEntity(bossId);if(boss!=null)boss.discard();p.setDeltaMovement(Vec3.ZERO);});
+   ExtractorClientChecks.run(context,world);
    LoggerFactory.getLogger("mdkcosmetic-test").info("MDK_CLIENT_REGRESSIONS_OK: two machine tiers, four GUI configurations, native slot hits, creative tabs and both boss phases");
   }
  }

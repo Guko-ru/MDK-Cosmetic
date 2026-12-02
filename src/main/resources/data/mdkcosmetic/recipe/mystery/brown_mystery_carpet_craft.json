@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "=="
+  ],
+  "key": {
+    "=": {
+      "item": "mdkcosmetic:brown_mystery_slab"
+    }
+  },
+  "result": {
+    "id": "mdkcosmetic:brown_mystery_carpet",
+    "count": 3
+  }
+}
