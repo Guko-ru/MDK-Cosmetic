@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "mdkcosmetic:silver_fir_wall_sign",
+    "mdkcosmetic:redwood_wall_sign",
+    "mdkcosmetic:black_mangrove_wall_sign",
+    "mdkcosmetic:baobab_wall_sign",
+    "mdkcosmetic:jacaranda_wall_sign",
+    "mdkcosmetic:ghaf_wall_sign",
+    "mdkcosmetic:tamarack_wall_sign",
+    "mdkcosmetic:stone_pine_wall_sign",
+    "mdkcosmetic:hornbeam_wall_sign",
+    "mdkcosmetic:paperbark_wall_sign"
+  ]
+}

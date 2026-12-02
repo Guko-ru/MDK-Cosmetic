@@ -12,7 +12,7 @@ public final class CollectorEquipmentData {
     private static final String KEY = "MDKCollectorEquipment";
     private CollectorEquipmentData() {}
 
-    private static CompoundTag tag(Player player) {
+    static CompoundTag tag(Player player) {
         return com.mdk.cosmetic.platform.PersistentData.of(player).getCompound(KEY);
     }
     private static void store(Player player, CompoundTag tag) {
@@ -58,8 +58,10 @@ public final class CollectorEquipmentData {
     }
     // 0 = no fear, 1 = flee, 2 = hostile provocation. Default retains existing armor behavior.
     public static int fearMode(Player player) {
-        return tag(player).contains("FearMode") ? get(player, "FearMode") : 1;
+        String key=CollectorArmorTiers.fullSet(player,4)?"T4FearMode":"FearMode";return tag(player).contains(key)?get(player,key):1;
     }
+    public static boolean t1Flag(Player player,String setting){var data=tag(player);return !data.contains("T1"+setting)||data.getBoolean("T1"+setting);}
+    public static int t1Speed(Player player){var data=tag(player);return data.contains("T1Speed")?Math.clamp(data.getInt("T1Speed"),0,10):10;}
     public static int visualType(Player player) {
         ItemStack stack = backpack(player);
         if (stack.is(MDKCosmetic.COLLECTOR_BACKPACK_BASIC.get())) return 1;
@@ -67,7 +69,7 @@ public final class CollectorEquipmentData {
     }
     public static void syncVisual(ServerPlayer owner) {
         var packet = new CollectorEquipmentVisualPayload(owner.getUUID().toString(), visualType(owner),
-                CollectorBackpackData.linked(backpack(owner)));
+                CollectorBackpackData.linked(backpack(owner)),CollectorBackpackSkins.resolve(owner,CollectorBackpackSkins.selected(owner)));
         for (ServerPlayer target : owner.serverLevel().players()) {
             if (target.distanceToSqr(owner) < 16384.0 || target == owner)
                 Networking.sendToPlayer(target, packet);
@@ -76,5 +78,6 @@ public final class CollectorEquipmentData {
     public static void copyTo(Player previous, Player next) {
         CompoundTag data = com.mdk.cosmetic.platform.PersistentData.of(previous).getCompound(KEY);
         if (!data.isEmpty()) com.mdk.cosmetic.platform.PersistentData.of(next).put(KEY, data.copy());
+        if(com.mdk.cosmetic.platform.PersistentData.of(previous).contains("MDKArchonMemory"))com.mdk.cosmetic.platform.PersistentData.of(next).put("MDKArchonMemory",com.mdk.cosmetic.platform.PersistentData.of(previous).getCompound("MDKArchonMemory").copy());
     }
 }

@@ -13,6 +13,6 @@ public final class CollectorVoidPortalBlock extends Block {
 
     @Override public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         if (entity instanceof ServerPlayer player && !player.isSpectator())
-            CollectorVoidPortalController.enter(player, pos);
+            CollectorVoidPortalController.queueEntrance(player);
     }
 }

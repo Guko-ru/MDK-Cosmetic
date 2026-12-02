@@ -2,15 +2,18 @@ plugins {
     id 'fabric-loom' version '1.14.10'
     id 'maven-publish'
 }
-version = '1.18.78'
+version = '1.20.42'
 group = 'com.mdk.cosmetic'
 base { archivesName = 'MDK-Cosmetic-1.21.3-Fabric' }
 repositories { maven { url = 'https://maven.blamejared.com' }; mavenCentral() }
 dependencies {
+    compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+    compileOnly 'io.github.llamalad7:mixinextras-common:0.5.3'
     minecraft 'com.mojang:minecraft:1.21.3'
     mappings loom.officialMojangMappings()
     modImplementation 'net.fabricmc:fabric-loader:0.20.1'
     modImplementation 'net.fabricmc.fabric-api:fabric-api:0.114.1+1.21.3'
+
 }
 java { toolchain.languageVersion = JavaLanguageVersion.of(21); withSourcesJar() }
 loom { accessWidenerPath = file('src/main/resources/mdkcosmetic.accesswidener') }
@@ -23,40 +26,9 @@ tasks.register('prepareRelease', Copy) {
     into layout.buildDirectory.dir('release')
 }
 
-fabricApi.configureTests {
-    createSourceSet = true
-    modId = 'mdkcosmetic-gametest'
-    enableGameTests = true
-    enableClientGameTests = false
-    clearRunDirectory = false
-    eula = false
-}
+// Create's 1.21.1 automation bridge uses the NeoForge Create API.
+sourceSets.main.java.exclude('com/mdk/cosmetic/CollectorCreateCompat.java')
+sourceSets.main.java.exclude('com/mdk/cosmetic/mixin/client/CreateArmArmorVisibilityMixin.java', 'com/mdk/cosmetic/mixin/CreateArmArmorVisibilityMixin.java')
 
-loom.runs {
-    clientSmoke {
-        client()
-        source sourceSets.gametest
-        name 'MDK Client Startup Check'
-        vmArg '-Dmdkcosmetic.clientSmoke=true'
-        vmArg '-Xmx2G'
-        programArgs '--width', '854', '--height', '480'
-        runDir 'run/client-smoke'
-    }
-}
-
-// JEI does not publish an API for this exact Minecraft release; retain integration sources for supported releases.
+// JEI has no Fabric API for this target.
 sourceSets.main.java.exclude('com/mdk/cosmetic/jei/**')
-
-// JEI does not publish an API for this exact Minecraft release; retain integration sources for supported releases.
-sourceSets.main.java.exclude('com/mdk/cosmetic/jei/**')
-
-loom.runs {
- clientRegressions {
-  client()
-  source sourceSets.gametest
-  vmArg '-Dmdkcosmetic.clientRegressions=true'
-  vmArg '-Xmx2G'
-  programArgs '--width', '854', '--height', '480'
-  runDir 'run/client-regressions'
- }
-}

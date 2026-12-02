@@ -14,7 +14,7 @@
       "com.mdk.cosmetic.MDKCosmetic"
     ],
     "client": [
-      "com.mdk.cosmetic.client.FoxHatClient"
+      "com.mdk.cosmetic.client.CollectorClient"
     ]
   },
   "mixins": [
@@ -22,7 +22,8 @@
     {
       "config": "mdkcosmetic.client.mixins.json",
       "environment": "client"
-    }
+    },
+    "mdkcosmetic.armor.mixins.json"
   ],
   "accessWidener": "mdkcosmetic.accesswidener",
   "depends": {
@@ -30,5 +31,8 @@
     "minecraft": "1.21.3",
     "java": ">=21",
     "fabric-api": ">=0.114.1+1.21.3"
+  },
+  "suggests": {
+    "jei": "*"
   }
 }

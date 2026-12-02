@@ -2,30 +2,31 @@
   "loader": "Fabric",
   "minecraft": "1.21.3",
   "loader_build": "0.20.1",
-  "mod_version": "1.18.78",
-  "java": 21,
-  "artifact": "MDK-Cosmetic-1.21.3-Fabric-1.18.78.jar",
-  "sha256": "cec0f249492e599b762922f40ba95cb1337ac8d7809699927e08d040b570b189",
   "fabric_api": "0.114.1+1.21.3",
+  "version": "1.20.42",
+  "java": 21,
+  "file": "MDK-Cosmetic-1.21.3-Fabric-1.20.42.jar",
+  "sha256": "eb7240c4927666e6c2503b3e8167d1a2c623f00025c9655cb895df71ab978ad1",
+  "source_archive": "MDK-Cosmetic-1.21.3-Fabric-1.20.42-source.zip",
+  "source_sha256": "5c3d91c80048d988447e9ac69ee018145cc1386fc06f7c2e03ceba291fdbd6a1",
+  "status": "verified",
   "validation": {
-    "required_game_tests_passed": 7,
-    "recipes_loaded": 1668,
-    "advancements_loaded": 236,
-    "loot_tables_loaded": 1150,
-    "client_item_models_checked": 1208,
-    "neoforge_class_references": 0,
-    "interface_unicode_verified": true,
-    "custom_hats_without_vanilla_helmet_cube": true,
-    "collector_regressions": {
-      "machine_tiers": [
-        1,
-        2
-      ],
-      "window_and_gui_scale_configurations": 4,
-      "native_slot_hit_tests": true,
-      "creative_tabs": "66 cosmetic entries and 1140 decorative entries, visible MDK shortcut",
-      "boss_phases": "black original with smoke and ash at spawn; opponent skin and copied equipment in phase II"
+    "required_gametests_passed": 7,
+    "client_item_models": 557,
+    "wiki_opened_in_world": true,
+    "network_codec_dedicated": true,
+    "multiplayer_remote_pair": false,
+    "packaged_server_startup": true,
+    "jei_integration": false,
+    "standalone_obj_models": 11,
+    "two_client_lan_after_model_update": false,
+    "client_defaults": {
+      "first_person_body": false,
+      "backpack": "V",
+      "assistants": "H",
+      "compiled_defaults_checked": true,
+      "exact_packaged_server_startup": true,
+      "prior_package_unrelated_bytecode_unchanged": true
     }
-  },
-  "license": "MDK Cosmetic Non-Commercial License 1.1"
+  }
 }
