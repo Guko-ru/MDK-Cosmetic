@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "mdkcosmetic:item/shard_guard_helmet",
+    "model": {
+      "type": "mdkcosmetic:collector_equipment",
+      "item": "mdkcosmetic:shard_guard_helmet"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "mdkcosmetic:unstable_wayfinder_x",
+    "mdkcosmetic:unstable_wayfinder_y",
+    "mdkcosmetic:unstable_wayfinder_z",
+    "mdkcosmetic:stable_wayfinder"
+  ]
+}

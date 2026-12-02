@@ -1,5 +1,4 @@
 package com.mdk.cosmetic;
-
 import java.util.List;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -13,13 +12,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-
 /** Server-side portable furnace. Everything, including work in progress, lives on the backpack item. */
 public final class CollectorBackpackFurnace {
     private CollectorBackpackFurnace() {}
     public static final String ITEM_KEY = "FurnaceItems";
     private static final String[] DATA_KEYS = {"FurnaceBurn", "FurnaceBurnTotal", "FurnaceProgress", "FurnaceCookTime"};
-
     public static List<ItemStack> read(ItemStack backpack, HolderLookup.Provider provider) {
         List<ItemStack> values = new java.util.ArrayList<>();
         for (int i = 0; i < 3; i++) values.add(ItemStack.EMPTY);
@@ -31,7 +28,6 @@ public final class CollectorBackpackFurnace {
         }
         return values;
     }
-
     public static void save(ItemStack backpack, SimpleContainer inventory, HolderLookup.Provider provider) {
         CompoundTag data = CollectorBackpackData.read(backpack);
         ListTag result = new ListTag();
@@ -46,12 +42,10 @@ public final class CollectorBackpackFurnace {
         data.put(ITEM_KEY, result);
         CollectorBackpackData.write(backpack, data);
     }
-
     public static boolean isEmpty(ItemStack backpack, HolderLookup.Provider provider) {
         for (ItemStack item : read(backpack, provider)) if (!item.isEmpty()) return false;
         return true;
     }
-
     static SimpleContainer trackedInventory(ItemStack backpack, HolderLookup.Provider provider) {
         final boolean[] loading = {true};
         SimpleContainer inventory = new SimpleContainer(3) {
@@ -65,7 +59,6 @@ public final class CollectorBackpackFurnace {
         loading[0] = false;
         return inventory;
     }
-
     static ContainerData data(ItemStack backpack) {
         return new ContainerData() {
             @Override public int get(int index) {
@@ -81,12 +74,10 @@ public final class CollectorBackpackFurnace {
             @Override public int getCount() { return DATA_KEYS.length; }
         };
     }
-
     public static FurnaceMenu open(int id, Inventory playerInventory, ItemStack backpack) {
         return new PortableMenu(id, playerInventory, backpack,
                 trackedInventory(backpack, playerInventory.player.registryAccess()), data(backpack));
     }
-
     public static final class PortableMenu extends FurnaceMenu {
         public final ItemStack backpack;
         public final SimpleContainer storage;
@@ -99,7 +90,6 @@ public final class CollectorBackpackFurnace {
             return player.getInventory().getItem(player.getInventory().getSelectedSlot()) == backpack;
         }
     }
-
     public static void onTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         for (int slot = 0; slot <= 36; slot++) {
@@ -122,7 +112,6 @@ public final class CollectorBackpackFurnace {
             if (equipped) CollectorEquipmentData.setBackpack(player, backpack);
         }
     }
-
     private static void cook(ServerPlayer player, ItemStack backpack, SimpleContainer storage) {
         ItemStack input = storage.getItem(0);
         ItemStack fuel = storage.getItem(1);
@@ -132,13 +121,13 @@ public final class CollectorBackpackFurnace {
         int burnTotal = Math.max(0, state.getIntOr(DATA_KEYS[1],0));
         int progress = Math.max(0, state.getIntOr(DATA_KEYS[2],0));
         var match = input.isEmpty() ? java.util.Optional.<net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.SmeltingRecipe>>empty()
-                : player.level().recipeAccess().getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(input), player.level());
-        ItemStack result = match.isPresent() ? match.get().value().assemble(new SingleRecipeInput(input),player.registryAccess()) : ItemStack.EMPTY;
+                : player.level().getServer().getRecipeManager().getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(input), player.level());
+        ItemStack result = match.isPresent() ? match.get().value().assemble(new SingleRecipeInput(input), player.registryAccess()) : ItemStack.EMPTY;
         boolean possible = !result.isEmpty() && (output.isEmpty() ||
                 ItemStack.isSameItemSameComponents(output, result) && output.getCount() + result.getCount() <= output.getMaxStackSize());
         if (burn > 0) burn--;
         if (possible && burn == 0 && !fuel.isEmpty()) {
-            int burnTime = com.mdk.cosmetic.platform.FurnaceFuel.burnTime(player.level(),fuel);
+            int burnTime = fuel.getBurnTime(RecipeType.SMELTING, player.level().fuelValues());
             if (burnTime > 0) {
                 burn = burnTime;
                 burnTotal = burnTime;

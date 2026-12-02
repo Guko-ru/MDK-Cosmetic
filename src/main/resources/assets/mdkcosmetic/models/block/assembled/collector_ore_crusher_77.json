@@ -1,0 +1,156 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": true,
+  "textures": {
+    "particle": "mdkcosmetic:block/industry_machine_charcoal",
+    "charcoal": "mdkcosmetic:block/industry_machine_charcoal",
+    "steel_rib": "mdkcosmetic:block/industry_machine_steel_rib",
+    "stonework": "mdkcosmetic:block/industry_machine_stonework"
+  },
+  "elements": [
+    {
+      "from": [
+        0.0,
+        7.0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        10.8,
+        16.0
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#stonework"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#stonework"
+        }
+      }
+    },
+    {
+      "from": [
+        0.0,
+        10.9,
+        13.5
+      ],
+      "to": [
+        16.0,
+        15.4,
+        16.0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#steel_rib"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#steel_rib",
+          "cullface": "south"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#steel_rib"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#steel_rib"
+        }
+      }
+    },
+    {
+      "from": [
+        0.0,
+        10.86,
+        0.0
+      ],
+      "to": [
+        16.0,
+        11.2,
+        12.0
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#charcoal"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#charcoal",
+          "cullface": "west"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#charcoal",
+          "cullface": "east"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#charcoal"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#charcoal"
+        }
+      }
+    }
+  ]
+}

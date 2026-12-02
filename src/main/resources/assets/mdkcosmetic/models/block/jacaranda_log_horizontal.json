@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column_horizontal",
+  "textures": {
+    "end": "mdkcosmetic:block/jacaranda_log_top",
+    "side": "mdkcosmetic:block/jacaranda_log"
+  }
+}

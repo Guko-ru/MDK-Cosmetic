@@ -1,5 +1,4 @@
 package com.mdk.cosmetic.client;
-
 import java.util.List;
 import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
@@ -8,7 +7,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
-
 /** Text is 0.85x vanilla subtitle size and word-wrapped by pixel width into centered lines. */
 public final class CollectorDialogueOverlay {
     private static String dialogue="";

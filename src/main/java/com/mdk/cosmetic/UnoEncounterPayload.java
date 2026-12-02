@@ -1,5 +1,4 @@
 package com.mdk.cosmetic;
-
 import com.mdk.cosmetic.client.UnoEncounterOverlay;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -7,7 +6,6 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-
 /** Client-only screen encounter cue; no control packets or commands. */
 public record UnoEncounterPayload(int blackoutTicks,int shakeTicks) implements CustomPacketPayload {
     public static final Type<UnoEncounterPayload> TYPE = new Type<>(

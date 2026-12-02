@@ -18,16 +18,16 @@ public final class CollectorHeartWorldEvents {
         if (!(event.getEntity() instanceof ElderGuardian elder)
                 || !(elder.level() instanceof ServerLevel level) || elder.tickCount % 100 != 0) return;
         final String flag = "MDKCollectorHeartSpawnChecked";
-        if (com.mdk.cosmetic.platform.PersistentData.of(elder).getBooleanOr(flag,false)) return;
+        if (elder.getPersistentData().getBooleanOr(flag,false)) return;
         CollectorHeartSpawnData saved = CollectorHeartSpawnData.get(level);
         if (saved.registered(elder.blockPosition())) {
-            com.mdk.cosmetic.platform.PersistentData.of(elder).putBoolean(flag, true);
+            elder.getPersistentData().putBoolean(flag, true);
             return;
         }
         if (!level.getEntitiesOfClass(CollectorHeartEntity.class, elder.getBoundingBox().inflate(100),
                 h -> !h.isDecoy()).isEmpty()) {
             saved.mark(elder.blockPosition());
-            com.mdk.cosmetic.platform.PersistentData.of(elder).putBoolean(flag, true);
+            elder.getPersistentData().putBoolean(flag, true);
             return;
         }
         CollectorHeartEntity heart = MDKCosmetic.COLLECTOR_HEART_ENTITY.get().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
@@ -35,6 +35,6 @@ public final class CollectorHeartWorldEvents {
         heart.snapTo(elder.getX(), elder.getY(), elder.getZ(), 0, 0);
         if (!level.addFreshEntity(heart)) return;
         saved.mark(elder.blockPosition());
-        com.mdk.cosmetic.platform.PersistentData.of(elder).putBoolean(flag, true);
+        elder.getPersistentData().putBoolean(flag, true);
     }
 }

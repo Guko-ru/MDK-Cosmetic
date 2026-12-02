@@ -3,6 +3,8 @@ package com.mdk.cosmetic.jei;
 import com.mdk.cosmetic.MDKCosmetic;
 import com.mdk.cosmetic.CollectorOffers;
 import com.mdk.cosmetic.CollectorMemoryStructure;
+import com.mdk.cosmetic.CollectorFarm;
+import com.mdk.cosmetic.CollectorGeology;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import java.util.ArrayList;
@@ -11,7 +13,6 @@ import java.util.List;
 /** JEI-only representations of the actual workstation mechanics. */
 public final class JeiData {
     private JeiData() {}
-    public record Sewing(ItemStack fur, ItemStack thread, ItemStack result) {}
     public record Processing(ItemStack input, ItemStack result, String note) {}
     public record Trade(ItemStack coins, ItemStack product, int stress) {}
     public record BackpackUpgrade(ItemStack backpack, ItemStack shards, ItemStack coin, ItemStack result) {}
@@ -20,8 +21,70 @@ public final class JeiData {
     }
 
     public record Cell(int x, int y, int z, ItemStack item, boolean original) {}
-    public record Structure(boolean upgrade, boolean finalTier, List<Cell> cells) {
+    public record Structure(boolean upgrade, boolean finalTier, List<Cell> cells, String titleOverride) {
+        public Structure(boolean upgrade, boolean finalTier, List<Cell> cells) {
+            this(upgrade, finalTier, cells, null);
+        }
         public int size() { return upgrade ? 5 : 3; }
+    }
+
+    public static Structure farm(boolean trees) {
+        var cells = new ArrayList<Cell>();
+        for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) for (int x = -1; x <= 1; x++) {
+            if (CollectorFarm.coreCell(x, y, z)) {
+                cells.add(new Cell(x, y, z, new ItemStack(trees ? CollectorFarm.TREE_ITEM.get() : CollectorFarm.CROP_ITEM.get()), false));
+            } else if (CollectorFarm.casingCell(x, y, z)) {
+                cells.add(new Cell(x, y, z, new ItemStack(CollectorFarm.CASING_ITEM.get()), false));
+            }
+        }
+        return new Structure(false, false, List.copyOf(cells), trees ? "farm_tree_title" : "farm_crop_title");
+    }
+    public static Structure industry(boolean extractor) {
+        var cells = new ArrayList<Cell>();
+        if (extractor) {
+            for (int y = 0; y < 5; y++) for (int z = -2; z <= 2; z++) for (int x = -2; x <= 2; x++) {
+                if (!com.mdk.cosmetic.CollectorExtractor.shell(x, y, z)) continue;
+                var item = x == 0 && z == 0 && y == 4
+                        ? com.mdk.cosmetic.CollectorEssenceIndustry.EXTRACTOR_ITEM.get()
+                        : com.mdk.cosmetic.CollectorEssenceIndustry.CASING_ITEM.get();
+                cells.add(new Cell(x, y - 2, z, new ItemStack(item), false));
+            }
+        } else {
+            for (int z = -1; z <= 1; z++) for (int x = 0; x <= 1; x++)
+                cells.add(new Cell(x, 0, z, new ItemStack(com.mdk.cosmetic.CollectorEssenceIndustry.TANK_ITEM.get()), false));
+        }
+        return new Structure(extractor, false, List.copyOf(cells), extractor ? "industry_extractor_title" : "industry_tank_title");
+    }
+    public static Structure press(boolean wood) {
+        var cells = new ArrayList<Cell>();
+        int back = wood ? 3 : 2;
+        var core = wood ? com.mdk.cosmetic.CollectorEssenceIndustry.WOOD_PRESS_ITEM : com.mdk.cosmetic.CollectorEssenceIndustry.PLANT_PRESS_ITEM;
+        var casing = wood ? com.mdk.cosmetic.CollectorEssenceIndustry.WOOD_PRESS_CASING_ITEM : com.mdk.cosmetic.CollectorEssenceIndustry.PLANT_PRESS_CASING_ITEM;
+        for (int y = 0; y <= 2; y++) for (int z = 0; z <= back; z++) for (int x = -1; x <= 1; x++) {
+            if (!com.mdk.cosmetic.CollectorLiquidProcessor.shell(x, y, z, wood)) continue;
+            var item = x == 0 && y == 0 && z == 0 ? core.get() : casing.get();
+            cells.add(new Cell(x, y - 1, z - 1, new ItemStack(item), false));
+        }
+        return new Structure(wood, false, List.copyOf(cells), wood ? "industry_wood_press_title" : "industry_plant_press_title");
+    }
+
+    public static Structure geology(boolean compressor) {
+        return geology(compressor ? CollectorGeology.COMPRESSOR_ITEM.get() : CollectorGeology.GENERATOR_ITEM.get(),
+                compressor ? "geology_structure_compressor" : "geology_structure_generator");
+    }
+
+    public static Structure crusher() {
+        return geology(CollectorGeology.CRUSHER_ITEM.get(), "geology_structure_crusher");
+    }
+
+    private static Structure geology(net.minecraft.world.item.Item controller, String title) {
+        var cells = new ArrayList<Cell>();
+        for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) for (int x = -1; x <= 1; x++) {
+            if (CollectorFarm.coreCell(x, y, z)) cells.add(new Cell(x, y, z, new ItemStack(controller), false));
+            else if (CollectorFarm.casingCell(x, y, z))
+                cells.add(new Cell(x, y, z, new ItemStack(CollectorGeology.CASING_ITEM.get()), false));
+        }
+        return new Structure(false, false, List.copyOf(cells), title);
     }
     /** Coordinates come from the exact same placement rules as CollectorMemoryStructure. */
     public static Structure structure(boolean upgrade) { return structure(upgrade ? 1 : 0); }
@@ -55,27 +118,6 @@ public final class JeiData {
         return new Structure(upgrade,finalTier,List.copyOf(cells));
     }
 
-    public static List<Sewing> sewing() {
-        List<Sewing> result = new ArrayList<>();
-        result.add(new Sewing(new ItemStack(MDKCosmetic.FOX_FUR.get(), 5), new ItemStack(Items.STRING, 3), new ItemStack(MDKCosmetic.FOX_HAT.get())));
-        result.add(new Sewing(new ItemStack(MDKCosmetic.PANDA_FUR.get(), 12), new ItemStack(Items.STRING, 5), new ItemStack(MDKCosmetic.PANDA_HAT.get())));
-        result.add(new Sewing(new ItemStack(MDKCosmetic.CAT_FUR.get(), 4), new ItemStack(Items.STRING, 2), new ItemStack(MDKCosmetic.CAT_EARS.get())));
-        result.add(new Sewing(new ItemStack(MDKCosmetic.ALLAY_FIBERS.get(), 27), new ItemStack(Items.STRING, 7), new ItemStack(MDKCosmetic.ALLAY_HAT.get())));
-        result.add(new Sewing(new ItemStack(MDKCosmetic.AXOLOTL_SHED.get(), 8), new ItemStack(Items.STRING, 4), new ItemStack(MDKCosmetic.AXOLOTL_HAT.get())));
-        result.add(new Sewing(new ItemStack(MDKCosmetic.RABBIT_FUR.get(), 7), new ItemStack(Items.STRING, 2), new ItemStack(MDKCosmetic.RABBIT_EARS.get())));
-        result.add(new Sewing(new ItemStack(MDKCosmetic.SQUID_INK_CLOT.get(), 12), new ItemStack(Items.STRING, 4), new ItemStack(MDKCosmetic.OCTOPUS_HAT.get())));
-        result.add(new Sewing(new ItemStack(MDKCosmetic.GLOW_SQUID_INK_CLOT.get(), 10), new ItemStack(Items.STRING, 7), new ItemStack(MDKCosmetic.GLOW_SQUID_HAT.get())));
-        result.add(new Sewing(new ItemStack(MDKCosmetic.CAMEL_FUR.get(), 12), new ItemStack(Items.STRING, 5), new ItemStack(MDKCosmetic.CAMEL_HAT.get())));
-        result.add(new Sewing(new ItemStack(MDKCosmetic.COW_FUR.get(), 12), new ItemStack(Items.STRING, 5), new ItemStack(MDKCosmetic.COW_HAT.get())));
-        result.add(new Sewing(new ItemStack(MDKCosmetic.MOOSHROOM_FUR.get(), 12), new ItemStack(Items.STRING, 5), new ItemStack(MDKCosmetic.MOOSHROOM_HAT.get())));
-        result.add(new Sewing(new ItemStack(MDKCosmetic.POLAR_BEAR_FUR.get(), 12), new ItemStack(Items.STRING, 5), new ItemStack(MDKCosmetic.POLAR_BEAR_HAT.get())));
-        result.add(new Sewing(new ItemStack(MDKCosmetic.LLAMA_FUR.get(), 12), new ItemStack(Items.STRING, 5), new ItemStack(MDKCosmetic.LLAMA_HAT.get())));
-        result.add(new Sewing(new ItemStack(Items.WHITE_WOOL, 12), new ItemStack(Items.STRING, 5), new ItemStack(MDKCosmetic.SHEEP_HAT.get())));
-        result.add(new Sewing(new ItemStack(MDKCosmetic.WOLF_FUR.get(), 12), new ItemStack(Items.STRING, 5), new ItemStack(MDKCosmetic.WOLF_HAT.get())));
-        result.add(new Sewing(new ItemStack(MDKCosmetic.HORSE_FUR.get(), 14), new ItemStack(Items.STRING, 6), new ItemStack(MDKCosmetic.HORSE_HAT.get())));
-        result.add(new Sewing(new ItemStack(MDKCosmetic.DONKEY_FUR.get(), 14), new ItemStack(Items.STRING, 6), new ItemStack(MDKCosmetic.DONKEY_HAT.get())));
-        return List.copyOf(result);
-    }
     public static List<BackpackUpgrade> backpackUpgrades() {
         return List.of(new BackpackUpgrade(
             new ItemStack(MDKCosmetic.COLLECTOR_BACKPACK_BASIC.get()),
@@ -84,14 +126,17 @@ public final class JeiData {
             new ItemStack(MDKCosmetic.COLLECTOR_BACKPACK_REINFORCED.get())));
     }
     public static List<Processing> processing() {
-        return List.of(new Processing(new ItemStack(MDKCosmetic.POWER_ESSENCE.get(), 64),
-                new ItemStack(MDKCosmetic.CHARGED_POWER_ESSENCE.get()),
-                "64 shards -> 1 coin; progress is retained"));
+        return List.of(new Processing(new ItemStack(MDKCosmetic.CHARGED_POWER_ESSENCE.get()),
+                        new ItemStack(MDKCosmetic.POWER_ESSENCE.get(),com.mdk.cosmetic.EssenceWorktableBlockEntity.SHARD_PAYOUT),
+                        "1 coin -> 64 shards"),new Processing(new ItemStack(MDKCosmetic.PURIFIED_COLLECTOR_COIN.get()),
+                new ItemStack(MDKCosmetic.CHARGED_POWER_ESSENCE.get(),com.mdk.cosmetic.EssenceWorktableBlockEntity.PAYOUT),
+                "1 purified coin -> 16 coins"));
     }
     public static List<Trade> trades() {
         List<Trade> result = new ArrayList<>();
         for (int i = 0; i < CollectorOffers.COUNT; i++) {
-            result.add(new Trade(new ItemStack(MDKCosmetic.CHARGED_POWER_ESSENCE.get(), CollectorOffers.cost(i)),
+            if(!CollectorOffers.purchasable(i))continue;
+            result.add(new Trade(new ItemStack(CollectorOffers.currency(i), CollectorOffers.cost(i)),
                     CollectorOffers.preview(i), CollectorOffers.stress(i)));
         }
         return List.copyOf(result);

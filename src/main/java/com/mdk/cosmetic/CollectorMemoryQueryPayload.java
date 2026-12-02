@@ -1,5 +1,4 @@
 package com.mdk.cosmetic;
-
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -7,7 +6,6 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-
 /** Localized search candidates, matched by the client, checked against real storage by the server. */
 public record CollectorMemoryQueryPayload(int menuId, String query, String matchingItemIds)
         implements CustomPacketPayload {

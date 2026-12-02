@@ -1,5 +1,4 @@
 package com.mdk.cosmetic;
-
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -7,7 +6,6 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-
 /** Client-localized search terms; actual inventory changes are validated by the server. */
 public record CollectorBackpackQueryPayload(int menuId,String query,String matchingIds) implements CustomPacketPayload {
     public static final Type<CollectorBackpackQueryPayload> TYPE=new Type<>(

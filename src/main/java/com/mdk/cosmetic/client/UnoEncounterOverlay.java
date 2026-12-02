@@ -1,25 +1,21 @@
 package com.mdk.cosmetic.client;
-
 import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
-
 /** Short blackout + crimson greeting + camera shake when the End dragon is defeated. */
 public final class UnoEncounterOverlay {
     private static long start = -1L;
     private static long blackMs;
     private static long shakeMs;
     private UnoEncounterOverlay() { }
-
     public static void receive(int blackoutTicks,int cameraShakeTicks) {
         start = Util.getMillis();
         blackMs = Math.min(8000,Math.max(0,blackoutTicks)*50L);
         shakeMs = Math.min(3500,Math.max(0,cameraShakeTicks)*50L);
     }
-
     public static void onRenderGui(RenderGuiEvent.Post event) {
         if (start < 0L) return;
         long ms=Util.getMillis()-start;
@@ -46,7 +42,6 @@ public final class UnoEncounterOverlay {
             g.pose().popMatrix();
         }
     }
-
     /** World camera tremor; yaw, pitch and roll are visual only, no player input changed. */
     public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
         if(start<0) return;

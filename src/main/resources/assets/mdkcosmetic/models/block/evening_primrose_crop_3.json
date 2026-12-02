@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/crop",
+  "textures": {
+    "crop": "mdkcosmetic:block/evening_primrose_crop_3"
+  },
+  "render_type": "minecraft:cutout"
+}

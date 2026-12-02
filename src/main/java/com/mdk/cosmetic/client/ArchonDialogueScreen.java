@@ -1,0 +1,83 @@
+package com.mdk.cosmetic.client;
+import com.mdk.cosmetic.endcity.ArchonDialogue;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.network.chat.Component;
+import net.minecraft.ChatFormatting;
+import net.neoforged.neoforge.network.PacketDistributor;
+public final class ArchonDialogueScreen extends Screen {
+    private final ArchonDialogue.View view;
+    private int left,top,w,h,storyHeight,columns,rowHeight;
+    private final net.minecraft.world.item.ItemStack coin = new net.minecraft.world.item.ItemStack(com.mdk.cosmetic.MDKCosmetic.PURIFIED_COLLECTOR_COIN.get());
+    private final net.minecraft.world.item.ItemStack clock = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CLOCK);
+    ArchonDialogueScreen(ArchonDialogue.View view){super(view.speaker());this.view=view;}
+    public static void show(ArchonDialogue.View view){Minecraft.getInstance().setScreen(new ArchonDialogueScreen(view));}
+    public static void dismiss(long ticket){
+        var game=Minecraft.getInstance();
+        if(game.screen instanceof ArchonDialogueScreen current && current.view.ticket()==ticket) game.setScreen(null);
+    }
+    @Override public void removed(){
+        super.removed();
+        if(Minecraft.getInstance().getConnection()!=null) net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new ArchonDialogue.Choice(view.ticket(),-1));
+    }
+    public ArchonDialogue.View view(){return view;}
+    @Override public boolean isPauseScreen(){return false;}
+    @Override protected void init(){
+        w=Math.min(width-18,386); columns=view.rows().size()>5?2:1;
+        int lines=font.split(view.story(),w-30).size();
+        storyHeight=Math.max(26,lines*(font.lineHeight+1)+6);
+        int n=(view.rows().size()+columns-1)/columns;
+        rowHeight=Math.min(25,Math.max(17,(height-60-storyHeight)/Math.max(1,n)));
+        h=51+storyHeight+n*rowHeight; left=(width-w)/2;top=(height-h)/2;
+        int buttonW=(w-24-(columns-1)*4)/columns;
+        for(int i=0;i<view.rows().size();i++){
+            var row=view.rows().get(i);
+            var button=new Button(left+12+(i%columns)*(buttonW+4),top+40+storyHeight+i/columns*rowHeight,buttonW,rowHeight-2,row.label(),
+                    b->net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new ArchonDialogue.Choice(view.ticket(),row.action())),supplier->supplier.get()){
+                @Override protected void renderContents(GuiGraphics g,int mx,int my,float partial){
+                    int x=getX(),y=getY(); boolean hover=active&&isHoveredOrFocused();
+                    g.fillGradient(x,y,x+getWidth(),y+getHeight(),hover?0xff50405c:0xff2c2836,0xff211e29);
+                    g.renderOutline(x,y,getWidth(),getHeight(),hover?0xffd9afd9:active?0xff886f62:0xff4f4856);
+                    g.renderItem(row.icon(),x+3,y+(getHeight()-16)/2);
+                    int color=active?0xffe8ded6:0xffaaa1b1;
+                    if(row.action()>=10 && row.action()<=16 && getHeight()>=19) {
+                        var title=row.icon().getHoverName();
+                        if(font.width(title)<=getWidth()-26) g.drawString(font,title,x+22,y+2,color,false);
+                        else g.textRenderer().acceptScrolling(title,x+22,y,x+getWidth()-4,y+12,color);
+                        int price=ArchonDialogue.cost(row.action()-10);
+                        int lineY=y+getHeight()-10;
+                        drawSmallIcon(g,coin,x+22,lineY);
+                        String count="×"+price;
+                        g.drawString(font,count,x+32,lineY+1,0xffe4c99b,false);
+                        if(row.label().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tr
+                                && tr.getKey().equals("archon.mdkcosmetic.wait_trade") && tr.getArgs().length>1) {
+                            int next=x+38+font.width(count);
+                            drawSmallIcon(g,clock,next,lineY);
+                            g.drawString(font,ArchonDialogue.text("minutes",tr.getArgs()[1]),next+10,lineY+1,0xffb9a7ca,false);
+                        }
+                    } else g.textRenderer().acceptScrolling(getMessage(),x+22,y,x+getWidth()-4,y+getHeight(),color);
+                }
+            };
+            button.active=row.enabled();addRenderableWidget(button);
+        }
+    }
+    private void drawSmallIcon(GuiGraphics g,net.minecraft.world.item.ItemStack item,int x,int y) {
+        var pose=g.pose();
+        pose.pushMatrix(); pose.translate(x, y); pose.scale(.5f, .5f);
+        g.renderItem(item,0,0); pose.popMatrix();
+    }
+    @Override public void render(GuiGraphics g,int mx,int my,float partial){
+        super.renderBackground(g,mx,my,partial);
+        g.fillGradient(left,top,left+w,top+h,0xff211c2b,0xff191922);
+        g.renderOutline(left,top,w,h,0xffa28a71);
+        g.drawString(font,title,left+12,top+8,0xffefd6ac);
+        g.drawString(font,ArchonDialogue.text("reputation",view.reputation()),left+12,top+21,0xffc3a7e3);
+        g.fill(left+12,top+32,left+w-12,top+33,0xff69536c);
+        int y=top+39;for(var line:font.split(view.story(),w-30)){g.drawString(font,line,left+14,y,0xffddd1e1,false);y+=font.lineHeight+1;}
+        for(var child:children())if(child instanceof Button widget) widget.render(g,mx,my,partial);
+        for(var widget:children())if(widget instanceof Button b&&b.isMouseOver(mx,my)&&font.width(b.getMessage())>b.getWidth()-30)
+            g.setTooltipForNextFrame(font,font.split(b.getMessage(),Math.min(220,width-16)),mx,my);
+    }
+}

@@ -1,5 +1,4 @@
 package com.mdk.cosmetic;
-
 import com.mdk.cosmetic.client.CollectorDialogueOverlay;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -7,7 +6,6 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-
 /** Dedicated overlay message for short, properly wrapped, small soul dialogue. */
 public record CollectorDialoguePayload(String message,int color) implements CustomPacketPayload {
     public static final Type<CollectorDialoguePayload> TYPE=new Type<>(
