@@ -2,33 +2,34 @@
   "loader": "Fabric",
   "minecraft": "26.1",
   "loader_build": "0.20.1",
-  "mod_version": "1.18.78",
-  "java": 25,
-  "artifact": "MDK-Cosmetic-26.1-Fabric-1.18.78.jar",
-  "sha256": "b816d20f8d96a060dcfabdd4741780f432851acf1bcb25ff5c5edfe67203cf62",
   "fabric_api": "0.145.1+26.1",
+  "version": "1.20.42",
+  "java": 25,
+  "file": "MDK-Cosmetic-26.1-Fabric-1.20.42.jar",
+  "sha256": "c7f44379da9d8b45c70701ad16a1b15a863a767f0e0e9261ec3c507e5e7fb6b2",
+  "source_archive": "MDK-Cosmetic-26.1-Fabric-1.20.42-source.zip",
+  "source_sha256": "a0f590592518361a5eec6ae1cfd4ca7c6f5fb867e4dc2a2b6bde57ba14fa0c4e",
+  "status": "verified",
   "validation": {
-    "required_game_tests_passed": 9,
-    "recipes_loaded": 1668,
-    "advancements_loaded": 236,
-    "loot_tables_loaded": 1150,
-    "client_item_models_checked": 1208,
-    "neoforge_class_references": 0,
-    "interface_unicode_verified": true,
-    "custom_hats_without_vanilla_helmet_cube": true,
-    "multiblock_preview_3d": "27 real item models rendered through native picture-in-picture GUI",
-    "deferred_armor_render": "12 equipment submissions across 3 poses, hats, dye colors and glint rendered on GPU",
-    "collector_regressions": {
-      "machine_tiers": [
-        1,
-        2
-      ],
-      "window_and_gui_scale_configurations": 4,
-      "native_slot_hit_tests": true,
-      "creative_tabs": "66 cosmetic entries and 1140 decorative entries, visible MDK shortcut",
-      "boss_phases": "black original with smoke and ash at spawn; opponent skin and copied equipment in phase II"
-    },
-    "armor_trim_atlas": "vanilla atlas definition and real stitched sprite verified in client"
-  },
-  "license": "MDK Cosmetic Non-Commercial License 1.1"
+    "required_gametests_passed": 10,
+    "client_item_models": 557,
+    "standalone_obj_models": 11,
+    "wiki_opened_in_world": true,
+    "packaged_server_startup": true,
+    "crusher_opened_from_world": true,
+    "two_client_lan_after_model_update": false,
+    "wiki_ore_crusher_3d_preview": true,
+    "jei_integration": true,
+    "jei_runtime_started": true,
+    "client_defaults": {
+      "first_person_body": false,
+      "backpack": "V",
+      "assistants": "H",
+      "compiled_defaults_checked": true,
+      "exact_packaged_server_startup": true,
+      "prior_package_unrelated_bytecode_unchanged": true,
+      "fresh_client_controls_and_opt_in_body_animation": true,
+      "muted": true
+    }
+  }
 }

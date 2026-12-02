@@ -18,7 +18,7 @@ import org.joml.Matrix3x2f;
 public final class MultiblockPreview {
  public record Cell(int x,int y,int z,ItemStack item) {}
  public static void initialize(){PictureInPictureRendererRegistry.register(context->new Renderer(context.bufferSource()));}
- public static void submit(GuiGraphicsExtractor graphics,List<Cell> cells,float yaw,float elevation,float unit){graphics.guiRenderState.addPicturesInPictureState(new State(List.copyOf(cells),yaw,elevation,unit,new Matrix3x2f(graphics.pose()),graphics.scissorStack.peek()));}
+ public static void submit(GuiGraphicsExtractor graphics,List<Cell> cells,float yaw,float elevation,float unit){((com.mdk.cosmetic.mixin.client.GuiGraphicsStateAccess) graphics).mdk$state().addPicturesInPictureState(new State(List.copyOf(cells),yaw,elevation,unit,new Matrix3x2f(graphics.pose()),graphics.scissorStack.peek()));}
  public record State(List<Cell> cells,float yaw,float elevation,float unit,Matrix3x2f pose,ScreenRectangle scissorArea) implements PictureInPictureRenderState {
   public int x0(){return 0;}public int y0(){return 0;}public int x1(){return 166;}public int y1(){return 160;}public float scale(){return 1F;}
   public ScreenRectangle bounds(){var bounds=new ScreenRectangle(0,0,166,160).transformMaxBounds(pose);return scissorArea==null?bounds:bounds.intersection(scissorArea);}

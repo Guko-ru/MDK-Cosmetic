@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#mdkcosmetic:botany/desert_globemallow_flower",
+  "features": "mdkcosmetic:desert_globemallow_flower",
+  "step": "vegetal_decoration"
+}

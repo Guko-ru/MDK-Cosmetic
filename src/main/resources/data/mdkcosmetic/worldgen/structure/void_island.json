@@ -1,0 +1,7 @@
+{
+  "type": "mdkcosmetic:void_island",
+  "biomes": "minecraft:the_void",
+  "step": "surface_structures",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {}
+}

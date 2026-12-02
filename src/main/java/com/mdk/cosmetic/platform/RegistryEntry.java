@@ -10,7 +10,13 @@ public final class RegistryEntry<R,T extends R> implements Supplier<T> {
     private final Supplier<T> factory;
     private T value;
     RegistryEntry(Registry<R> registry,Identifier id,Supplier<T> factory){this.registry=registry;this.id=id;this.factory=factory;}
-    void register(){ if(value==null)try(var context=RegistryContext.enter(registry,id)){T made=factory.get();value=registry==null?made:Registry.register(registry,id,made);} }
+    void register() {
+        if (value != null) return;
+        try (var ignored = RegistryContext.enter(registry, id)) {
+            T created = factory.get();
+            value = registry == null ? created : Registry.register(registry, id, created);
+        }
+    }
     @Override public T get(){ if(value==null) throw new IllegalStateException("Registry entry used before registration: "+id);return value; }
     public Holder.Reference<R> holder(){ return registry.getOrThrow(ResourceKey.create(registry.key(),id)); }
     public Identifier getId(){ return id; }
