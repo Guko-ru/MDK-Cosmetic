@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "mdkcosmetic:block/redwood_planks",
+    "side": "mdkcosmetic:block/redwood_planks",
+    "top": "mdkcosmetic:block/redwood_planks"
+  }
+}

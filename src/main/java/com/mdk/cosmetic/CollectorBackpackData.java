@@ -172,9 +172,17 @@ public final class CollectorBackpackData {
         return whitelist(backpack) ? match : !match;
     }
 
+    public static CollectorMemoryCoreBlockEntity accessibleCore(ItemStack backpack, net.minecraft.world.entity.player.Player player) {
+        if (player.getServer() == null) return null;
+        var core = remoteCore(backpack, player.getServer());
+        return core != null && core.access().permits(player, CollectorMemoryAccess.STORAGE) ? core : null;
+    }
+
     public static CollectorMemoryCoreBlockEntity remoteCore(ItemStack backpack, MinecraftServer server) {
         CompoundTag data = read(backpack);
         if (!data.getBoolean("Linked") || !data.hasUUID("MemoryId")) return null;
+        var moving=CollectorAirships.linkedMemory(server,data.getUUID("MemoryId"));
+        if(moving!=null)return moving;
         ResourceLocation id = ResourceLocation.tryParse(data.getString("Dimension"));
         if (id == null) return null;
         ResourceKey<Level> dimension = ResourceKey.create(Registries.DIMENSION, id);
@@ -208,7 +216,8 @@ public final class CollectorBackpackData {
     private static void migrateLegacyModules(ItemStack backpack, HolderLookup.Provider provider) {
         CompoundTag data = read(backpack);
         if (data.contains("UpgradeItems", 9)) {
-            // Older builds used 2 positions: filter / magnet. Convert those safely.
+            // A filter left in a full bag's upgrade slot must remain reclaimable in its live menu.
+            if (data.getBoolean("LegacyFilterMigrated")) return;
             ListTag old = data.getList("UpgradeItems", 10);
             boolean legacy = false;
             for (int i = 0; i < old.size(); i++) {
@@ -216,25 +225,36 @@ public final class CollectorBackpackData {
                 if (item.is(MDKCosmetic.COLLECTOR_BACKPACK_FILTER.get())) legacy = true;
             }
             if (!legacy) return;
-            List<ItemStack> migrated = new ArrayList<>();
-            for (int i = 0; i < UPGRADE_SLOTS; i++) migrated.add(ItemStack.EMPTY);
+
+            List<ItemStack> upgrades = new ArrayList<>();
+            for (int slot = 0; slot < UPGRADE_SLOTS; slot++) upgrades.add(ItemStack.EMPTY);
+            var contents = items(backpack, provider);
+            boolean remote = linked(backpack);
+            boolean recovered = false;
             for (int i = 0; i < old.size(); i++) {
-                ItemStack item = ItemStack.parseOptional(provider, old.getCompound(i).getCompound("Stack"));
-                if (item.isEmpty()) continue;
-                if (item.is(MDKCosmetic.COLLECTOR_BACKPACK_FILTER.get())) {
-                    // Keep the legacy item as a reclaimable item; the magnet now owns its filter.
-                    List<ItemStack> contents = items(backpack, provider);
+                CompoundTag entry = old.getCompound(i);
+                int index = entry.getInt("Slot");
+                if (index < 0 || index >= UPGRADE_SLOTS) continue;
+                ItemStack item = ItemStack.parseOptional(provider, entry.getCompound("Stack"));
+                if (!remote && item.is(MDKCosmetic.COLLECTOR_BACKPACK_FILTER.get())) {
                     int free = -1;
-                    for (int j = 0; j < capacity(backpack); j++) if (contents.get(j).isEmpty()) { free = j; break; }
-                    if (free >= 0 && !linked(backpack)) { contents.set(free, item); saveItems(backpack, contents, provider); }
-                    else migrated.set(0, item); // never silently delete a player's item
-                } else {
-                    int destination = item.is(MDKCosmetic.COLLECTOR_BACKPACK_MAGNET.get()) ? 1 : 0;
-                    if (!migrated.get(destination).isEmpty()) destination = 2;
-                    migrated.set(destination, item);
+                    for (int slot = 0; slot < capacity(backpack); slot++) {
+                        if (contents.get(slot).isEmpty()) {
+                            free = slot;
+                            break;
+                        }
+                    }
+                    if (free >= 0) {
+                        contents.set(free, item);
+                        recovered = true;
+                        continue;
+                    }
                 }
+                upgrades.set(index, item);
             }
-            saveUpgradeItems(backpack, migrated, provider);
+            if (recovered) saveItems(backpack, contents, provider);
+            saveUpgradeItems(backpack, upgrades, provider);
+            flag(backpack, "LegacyFilterMigrated", true);
             return;
         }
         boolean changed = false;

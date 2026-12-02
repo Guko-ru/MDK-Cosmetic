@@ -2,7 +2,7 @@ plugins {
  id 'java-library'
  id 'net.minecraftforge.gradle' version '7.0.40'
 }
-version = '1.18.79'
+version = '1.20.42'
 group = 'com.mdk.cosmetic'
 base.archivesName = 'MDK-Cosmetic-1.21.4-Forge'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
@@ -13,28 +13,26 @@ minecraft {
  runs {
   configureEach {
    workingDir.convention layout.projectDirectory.dir('run')
-   args '--mixin.config=mdkcosmetic.forge.mixins.json'
+   args '--mixin.config=mdkcosmetic.forge.mixins.json', '--mixin.config=mdkcosmetic.armor.mixins.json', '--mixin.config=mdkcosmetic.map_compat.mixins.json'
    // Keep development launcher files in the selected Gradle cache.
    environment 'APPDATA',new File(gradle.gradleUserHomeDir,'caches/forge-runtime-appdata').absolutePath
   }
   register('client') {
    if(project.hasProperty('validationRun')) {
     workingDir = layout.projectDirectory.dir('run/client-' + project.property('validationRun'))
-    args '--mixin.config=mdkcosmetic.validation.mixins.json','--width','854','--height','480'
+    args '--width','854','--height','480'
     systemProperty(project.property('validationRun')=='smoke'?'mdkcosmetic.clientSmoke':'mdkcosmetic.clientRegressions','true')
     mods {
      mdkcosmetic { source sourceSets.main }
-     mdkcosmetic_validation { source sourceSets.validation }
     }
    }
   }
   register('server') { args '--nogui' }
   register('gameTestServer') {
-   workingDir = layout.projectDirectory.dir('run/game-test')
+   workingDir = layout.projectDirectory.dir('run/forge42-validation')
    systemProperty 'forge.enabledGameTestNamespaces','mdkcosmetic_validation'
    mods {
     mdkcosmetic { source sourceSets.main }
-    mdkcosmetic_validation { source sourceSets.validation }
    }
   }
  }
@@ -48,18 +46,54 @@ repositories {
 }
 dependencies {
  implementation minecraft.dependency('net.minecraftforge:forge:1.21.4-54.1.22')
+
+
 }
 tasks.withType(JavaCompile).configureEach { options.encoding='UTF-8' }
 tasks.named('jar',Jar) {
  from('LICENSE.md') { into('META-INF'); rename { 'LICENSE-MDK-COSMETIC.txt' } }
  exclude('**/*.bbmodel','**/*.psd','**/*.blend','**/*~','**/*.bak','**/*.orig')
- manifest { attributes('Implementation-Title':'MDK Cosmetic','Implementation-Version':project.version,'MixinConfigs':'mdkcosmetic.forge.mixins.json') }
+ manifest { attributes('Implementation-Title':'MDK Cosmetic','Implementation-Version':project.version,'MixinConfigs':'mdkcosmetic.forge.mixins.json,mdkcosmetic.armor.mixins.json,mdkcosmetic.map_compat.mixins.json') }
 }
 tasks.register('prepareRelease',Copy) {
  dependsOn tasks.named('build')
  from(layout.buildDirectory.dir('libs')) { include('*.jar'); exclude('*-sources.jar','*-javadoc.jar') }
  into(layout.buildDirectory.dir('release'))
 }
+tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xmaxerrs', '800'] }
 
-// No JEI API is published for this exact game release; retain integration sources.
+sourceSets.main.java.exclude('com/mdk/cosmetic/CollectorCreateCompat.java')
+dependencies {
+ implementation 'io.github.llamalad7:mixinextras-forge:0.5.4'
+ compileOnly 'io.github.llamalad7:mixinextras-common:0.5.4'
+}
+configurations {
+ embeddedForgeLibraries {
+  transitive = false
+ }
+}
+dependencies {
+ embeddedForgeLibraries 'io.github.llamalad7:mixinextras-forge:0.5.4'
+}
+tasks.named('jar', Jar) {
+ from(configurations.embeddedForgeLibraries) { into 'META-INF/jarjar' }
+ from('gradle/forge-embedded-libraries.json') {
+  into 'META-INF/jarjar'
+  rename { 'metadata.json' }
+ }
+}
+def validationJar = tasks.register('validationJar', Jar) {
+ archiveFileName = 'mdk-forge-42-validation.jar'
+ destinationDirectory = layout.projectDirectory.dir('run/forge42-validation/mods')
+ from sourceSets.validation.output
+}
+tasks.register('validationClientFixture', Copy) {
+ from validationJar
+ into layout.projectDirectory.dir('run/client-smoke/mods')
+}
+tasks.matching { name == 'runGameTestServer' }.configureEach {
+ dependsOn validationJar
+}
+
+// JEI was not released for Minecraft 1.21.4.
 sourceSets.main.java.exclude('com/mdk/cosmetic/jei/**')

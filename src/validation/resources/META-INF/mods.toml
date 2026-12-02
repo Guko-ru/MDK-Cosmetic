@@ -1,5 +1,5 @@
 modLoader="javafml"
-loaderVersion="[53,)"
+loaderVersion="[54,)"
 license="Test-only"
 [[mods]]
 modId="mdkcosmetic_validation"

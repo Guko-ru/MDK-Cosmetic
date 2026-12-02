@@ -1,6 +1,7 @@
 package com.mdk.cosmetic.platform;
 import java.util.*;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.Holder;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
@@ -8,6 +9,7 @@ import net.minecraft.world.entity.ai.attributes.*;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.eventbus.api.Event;
 public final class ForgeGameplayEvents {
@@ -18,9 +20,12 @@ public final class ForgeGameplayEvents {
   public void setInvulnerable(boolean value){invulnerable=value;} public boolean isInvulnerable(){return invulnerable;}
  }
  public static final class BlockDropsEvent extends Event {
-  private final BlockState state;private final Entity breaker;private final ItemStack tool;private final BlockPos pos;private final List<ItemEntity> drops;
-  public BlockDropsEvent(BlockState state,Entity breaker,ItemStack tool,BlockPos pos,List<ItemEntity> drops){this.state=state;this.breaker=breaker;this.tool=tool;this.pos=pos;this.drops=drops;}
-  public BlockState getState(){return state;} public Entity getBreaker(){return breaker;} public ItemStack getTool(){return tool;} public BlockPos getPos(){return pos;} public List<ItemEntity> getDrops(){return drops;}
+  private final ServerLevel level;private final BlockState state;private final BlockEntity blockEntity;private final Entity breaker;private final ItemStack tool;private final BlockPos pos;private final List<ItemEntity> drops;
+  private int droppedExperience;
+  public BlockDropsEvent(ServerLevel level,BlockState state,BlockEntity blockEntity,Entity breaker,ItemStack tool,BlockPos pos,List<ItemEntity> drops){this.level=level;this.state=state;this.blockEntity=blockEntity;this.breaker=breaker;this.tool=tool;this.pos=pos;this.drops=drops;}
+  public BlockEntity getBlockEntity(){return blockEntity;}
+  public ServerLevel getLevel(){return level;} public BlockState getState(){return state;} public Entity getBreaker(){return breaker;} public ItemStack getTool(){return tool;} public BlockPos getPos(){return pos;} public List<ItemEntity> getDrops(){return drops;}
+  public void setDroppedExperience(int value){droppedExperience=value;} public int getDroppedExperience(){return droppedExperience;}
  }
  public static final class ItemAttributeModifierEvent extends Event {
   private final ItemStack stack;private final List<ItemAttributeModifiers.Entry> entries;

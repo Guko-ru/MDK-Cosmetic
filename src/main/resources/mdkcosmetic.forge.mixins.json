@@ -3,22 +3,29 @@
   "package": "com.mdk.cosmetic.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "ItemPropertiesMixin",
-    "BlockPropertiesMixin",
-    "SquidMovementMixin",
-    "PickupTargetMixin",
-    "SoulAllianceMixin",
     "ForgeLivingTickMixin",
-    "ForgeItemProtectionMixin",
     "BlockLootMixin",
-    "ItemStackHooksMixin"
+    "ItemStackHooksMixin",
+    "ForgeItemProtectionMixin",
+    "ItemPickupTargetAccessor",
+    "SignBlockEntityTypeAccessor",
+    "ForgeBlockDataMixin",
+    "ForgeTracking",
+    "ForgeTracking$Tracked",
+    "ForgeShipRespawnMixin",
+    "ForgeDualSweepMixin",
+    "ForgeVoidChunkLightingMixin"
   ],
   "client": [
-    "client.EquipmentRenderStateMixin",
-    "client.EquipmentExtractionMixin",
     "client.ForgeArmorLayerMixin",
     "client.ForgeHudMixin",
-    "client.CosmeticItemTintSourcesMixin"
+    "client.ForgeRenderLevelMixin",
+    "client.ForgeModelDiscoveryMixin",
+    "client.ForgeEquipmentTintMixin",
+    "client.CosmeticItemTintSourcesMixin",
+    "client.CosmeticItemPredicatesMixin",
+    "client.CosmeticSpecialModelsMixin",
+    "client.ForgeStandaloneModelMixin"
   ],
   "injectors": {
     "defaultRequire": 1

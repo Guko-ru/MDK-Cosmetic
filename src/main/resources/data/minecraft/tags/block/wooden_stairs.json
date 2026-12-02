@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "mdkcosmetic:silver_fir_stairs",
+    "mdkcosmetic:redwood_stairs",
+    "mdkcosmetic:black_mangrove_stairs",
+    "mdkcosmetic:baobab_stairs",
+    "mdkcosmetic:jacaranda_stairs",
+    "mdkcosmetic:ghaf_stairs",
+    "mdkcosmetic:tamarack_stairs",
+    "mdkcosmetic:stone_pine_stairs",
+    "mdkcosmetic:hornbeam_stairs",
+    "mdkcosmetic:paperbark_stairs"
+  ]
+}

@@ -1,38 +1,84 @@
 package com.mdk.cosmetic;
 
+import java.util.List;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.ToolMaterial;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 
+
+
+
 /** Collector's enchantment is intrinsic and restored if the sword is disenchanted. */
+
 public final class CollectorSwordItem extends SwordItem {
+
     public CollectorSwordItem(ToolMaterial tier, Properties properties) {super(tier, 3, -2.4F, properties);}
-    @Override public boolean isFoil(ItemStack stack) {return true;}
+
+    // Each blade has its own animated inlay. A second purple foil pass would tint every tier.
+
+    @Override public boolean isFoil(ItemStack stack) {return false;}
+
     @Override public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+
         super.inventoryTick(stack,level,entity,slot,selected);
+
         if (level.isClientSide() || !(entity instanceof Player)) return;
+
+        PedestalSkills.initializeSword(stack);
+
         Holder<Enchantment> collector=level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+
                 .getOrThrow(CollectorEssenceDrops.COLLECTOR);
+
         if (EnchantmentHelper.getItemEnchantmentLevel(collector,stack)==0) stack.enchant(collector,1);
+
+        if (entity instanceof ServerPlayer player) CollectorSwordProgress.remember(player, stack);
+
     }
-    @Override public InteractionResult use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack=player.getItemInHand(hand);
-        if (player.getCooldowns().isOnCooldown(stack)) return InteractionResult.FAIL;
-        if (!level.isClientSide() && player instanceof ServerPlayer server) {
-            CollectorSwordWave.start(server);
-            player.getCooldowns().addCooldown(stack,1200); // 60 seconds
-        }
-        return InteractionResult.SUCCESS;
+
+    @Override public Component getName(ItemStack stack) {
+
+        return Component.translatable("item.mdkcosmetic.collector_sword_tier", super.getName(stack), CollectorSwordProgress.tier(stack))
+
+                .withStyle(switch (CollectorSwordProgress.tier(stack)) {
+
+                    case 1 -> net.minecraft.ChatFormatting.AQUA;
+
+                    case 3 -> net.minecraft.ChatFormatting.GOLD;
+
+                    case 4 -> net.minecraft.ChatFormatting.DARK_GRAY;
+
+                    default -> net.minecraft.ChatFormatting.LIGHT_PURPLE;
+
+                });
+
     }
+
+    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+
+        int tier = CollectorSwordProgress.tier(stack);
+
+        lines.add(Component.translatable(tier == 4 ? "item.mdkcosmetic.collector_sword_max" : "item.mdkcosmetic.collector_sword_kills",
+
+                CollectorSwordProgress.kills(stack), CollectorSwordProgress.goal(tier)).withStyle(net.minecraft.ChatFormatting.GRAY));
+
+        lines.add(Component.translatable("pedestal.mdkcosmetic.sword_tip",
+
+                Component.keybind("key.mdkcosmetic.sword_wheel")).withStyle(net.minecraft.ChatFormatting.AQUA));
+
+    }
+
+
+
 }
+
