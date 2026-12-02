@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "mdkcosmetic:shard_guard_helmet"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mdkcosmetic:shard_guard_chestplate"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mdkcosmetic:shard_guard_leggings"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mdkcosmetic:shard_guard_boots"
+        }
+      ],
+      "condition": {
+        "chance": 0.05,
+        "type": "minecraft:random_chance"
+      }
+    }
+  ]
+}

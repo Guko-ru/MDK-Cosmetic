@@ -14,19 +14,43 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.core.registries.Registries;
+import net.minecraftforge.eventbus.api.listener.Priority;
+import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.event.level.SleepFinishedTimeEvent;
+import net.minecraftforge.event.TickEvent.PlayerTickEvent;
 
 /** Server-only gateway lifecycle, activation and returning home. */
+@EventBusSubscriber(modid = MDKCosmetic.MOD_ID)
 public final class CollectorVoidPortalController {
     public static final ResourceKey<Level> VOID = ResourceKey.create(Registries.DIMENSION,
             Identifier.fromNamespaceAndPath(MDKCosmetic.MOD_ID, "void"));
+    private static final boolean TRACE_RETURN = "true".equalsIgnoreCase(System.getenv("MDK_DEBUG_VOID_PORTALS"));
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("mdkcosmetic-void");
+    private static final java.util.Map<ServerPlayer, Long> LAST_MOVEMENT_TRACE = new java.util.WeakHashMap<>();
+    private static final java.util.Map<ServerPlayer, ResourceKey<Level>> PENDING_ENTRANCES = new java.util.WeakHashMap<>();
     private CollectorVoidPortalController() {}
+
+    @SubscribeEvent(priority = Priority.LOWEST)
+    public static void finishSleep(SleepFinishedTimeEvent event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || !level.dimension().equals(VOID)) return;
+        // DerivedLevelData reads the shared clock but ignores attempts to write into it.
+        ServerLevel overworld = level.getServer().overworld();
+        overworld.clockManager().setTotalTicks(overworld.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.WORLD_CLOCK)
+                        .getOrThrow(net.minecraft.world.clock.WorldClocks.OVERWORLD), event.getNewTime());
+        if (overworld.getGameRules().get(GameRules.ADVANCE_WEATHER) && overworld.isRaining()) {
+            overworld.resetWeatherCycle();
+        }
+    }
 
     private static Direction connectorFace(ServerLevel level, BlockPos soulPos) {
         for (Direction side : Direction.Plane.HORIZONTAL) {
@@ -89,10 +113,15 @@ public final class CollectorVoidPortalController {
         return null;
     }
 
-    public static void enter(ServerPlayer player, BlockPos portalPos) {
-        if (!(player.level() instanceof ServerLevel origin) || origin.dimension().equals(VOID)) return;
+    static void queueEntrance(ServerPlayer player) {
+        var dimension = player.level().dimension();
+        if (!dimension.equals(VOID)) PENDING_ENTRANCES.put(player,dimension);
+    }
+
+    private static void enter(ServerPlayer player, ServerLevel origin, BlockPos portalPos) {
         CollectorMemoryCoreBlockEntity memory = memoryBelowPortal(origin, portalPos);
         if (memory == null) return;
+        if (!memory.access().permits(player, CollectorMemoryAccess.PORTAL)) { CollectorMemoryAccess.denied(player); return; }
         ServerLevel destination = origin.getServer().getLevel(VOID);
         if (destination == null) {
             player.sendOverlayMessage(Component.translatable("message.mdkcosmetic.void_unavailable"));
@@ -106,6 +135,8 @@ public final class CollectorVoidPortalController {
         ensurePlatform(destination, center);
         boolean first = state.markWelcomed(id);
         Vec3 landing = new Vec3(center.getX() + 0.5, center.getY() + 1.0, center.getZ() + 0.5);
+        if (TRACE_RETURN) LOG.info("MDK_VOID_ENTRY CONTACT {} portal={} accepted={} destination={}",
+                player.getScoreboardName(),portalPos,player.position(),landing);
         origin.playSound(null, portalPos, SoundEvents.END_PORTAL_SPAWN, SoundSource.BLOCKS, 0.7f, 1.4f);
         player.teleport(new TeleportTransition(destination, landing, Vec3.ZERO,
                 player.getYRot(), player.getXRot(), TeleportTransition.PLAY_PORTAL_SOUND));
@@ -134,20 +165,65 @@ public final class CollectorVoidPortalController {
         }
     }
 
-    public static void leave(ServerPlayer player) {
-        if (!player.level().dimension().equals(VOID)) return;
-        // Return specifically to the Overworld, never to a Nether respawn anchor.
-        ServerLevel overworld = com.mdk.cosmetic.platform.ServerAccess.get(player).overworld();
-        if ((player.getRespawnConfig()==null?Level.OVERWORLD:player.getRespawnConfig().respawnData().dimension()).equals(Level.OVERWORLD)) {
-            // Vanilla validates the saved bed and falls back to the world spawn if missing.
-            player.teleport(player.findRespawnPositionAndUseSpawnBlock(
-                    false, TeleportTransition.PLAY_PORTAL_SOUND));
-        } else {
-            BlockPos spawn = overworld.getRespawnData().pos();
-            player.teleport(new TeleportTransition(overworld,
-                    Vec3.atBottomCenterOf(spawn).add(0.0, 1.0, 0.0), Vec3.ZERO,
-                    player.getYRot(), player.getXRot(), TeleportTransition.PLAY_PORTAL_SOUND));
+    @SubscribeEvent
+    public static void travelAfterMovement(PlayerTickEvent.Post event) {
+        if (!(event.player() instanceof ServerPlayer player)) return;
+        var queuedEntrance = PENDING_ENTRANCES.remove(player);
+        if (!player.isAlive() || player.isSpectator()) return;
+        var level = player.level();
+        var dimension = level.dimension();
+        // Use the accepted server position. A dimension change from entityInside can re-enter
+        // movement packet processing while the packet still describes the old dimension.
+        if (!dimension.equals(VOID)) {
+            if (dimension.equals(queuedEntrance)) {
+                var entrance = touchingBlock(level, player.getBoundingBox(), MDKCosmetic.COLLECTOR_VOID_PORTAL.get());
+                if (entrance != null) enter(player,level,entrance);
+            }
+            return;
         }
-        CollectorVoidAchievements.onReturn(player);
+        BlockPos beam = touchingBlock(level, player.getBoundingBox(), MDKCosmetic.COLLECTOR_VOID_RETURN.get());
+        if (beam == null) return;
+        if (TRACE_RETURN) LOG.info("MDK_VOID_RETURN CONTACT {} beam={} pos={} onGround={} vanillaCooldown={}",
+                player.getScoreboardName(), beam, player.position(), player.onGround(), player.isOnPortalCooldown());
+        leave(player);
+    }
+
+    static BlockPos touchingBlock(ServerLevel level, AABB bounds, Block block) {
+        var interior = bounds.deflate(1.0E-7);
+        var first = BlockPos.containing(interior.minX, interior.minY, interior.minZ);
+        var last = BlockPos.containing(interior.maxX, interior.maxY, interior.maxZ);
+        for (BlockPos candidate : BlockPos.betweenClosed(first,last)) {
+            if (level.hasChunkAt(candidate) && level.getBlockState(candidate).is(block))
+                return candidate.immutable();
+        }
+        return null;
+    }
+
+    static void traceMovementContact(ServerPlayer player, BlockPos beam) {
+        if (!TRACE_RETURN || !player.level().dimension().equals(VOID)) return;
+        long tick = player.level().getGameTime();
+        var previous = LAST_MOVEMENT_TRACE.put(player,tick);
+        if (previous == null || previous != tick)
+            LOG.info("MDK_VOID_RETURN MOVE_CONTACT {} beam={} pos={}", player.getScoreboardName(), beam, player.position());
+    }
+
+    private static void leave(ServerPlayer player) {
+        var transition = CollectorShip.boundReturn(player);
+        if (transition == null) {
+            // The ordinary exit resolves the Overworld bed or spawn. A VOID bed remains a respawn point.
+            ServerLevel overworld = com.mdk.cosmetic.platform.ServerAccess.get(player).overworld();
+            if ((player.getRespawnConfig() == null || player.getRespawnConfig().respawnData().dimension().equals(Level.OVERWORLD))) {
+                transition = player.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.PLAY_PORTAL_SOUND);
+            } else {
+                BlockPos spawn = overworld.getRespawnData().pos();
+                transition = new TeleportTransition(overworld, Vec3.atBottomCenterOf(spawn).add(0,1,0), Vec3.ZERO,
+                        player.getYRot(), player.getXRot(), TeleportTransition.PLAY_PORTAL_SOUND);
+            }
+        }
+        player.teleport(transition);
+        if (TRACE_RETURN) LOG.info("MDK_VOID_RETURN RESULT {} requested={} actual={} pos={}",
+                player.getScoreboardName(), transition.newLevel().dimension().identifier(),
+                player.level().dimension().identifier(), player.position());
+        if (!player.level().dimension().equals(VOID)) CollectorVoidAchievements.onReturn(player);
     }
 }

@@ -8,9 +8,14 @@ import net.minecraft.world.entity.player.Inventory;
 
 public final class CollectorSmelterScreen extends AbstractContainerScreen<CollectorSmelterMenu> {
     public CollectorSmelterScreen(CollectorSmelterMenu menu,Inventory inv,Component title){
-        super(menu,inv,title,176,198);inventoryLabelY=99;
+        super(menu,inv,title, 176, 198);inventoryLabelY=99;
     }
     private void fill(GuiGraphicsExtractor g,int x,int y,int w,int h,int color){g.fill(leftPos+x,topPos+y,leftPos+x+w,topPos+y+h,color);}
+    @Override public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+        renderMachineBackground(graphics, partial, mouseX, mouseY);
+        super.extractContents(graphics, mouseX, mouseY, partial);
+    }
+
     private void renderMachineBackground(GuiGraphicsExtractor g,float partial,int mx,int my){
         fill(g,0,0,176,198,0xFF191121);fill(g,2,2,172,194,0xFF392748);
         fill(g,6,18,164,77,0xFF251B30);fill(g,6,104,164,90,0xFF24172E);
@@ -28,8 +33,7 @@ public final class CollectorSmelterScreen extends AbstractContainerScreen<Collec
         g.centeredText(font,title,88,6,0xFFFFD8FF);
         g.text(font,Component.translatable("container.inventory"),8,99,0xFFDFBDE8,false);
     }
-    @Override public void extractBackground(GuiGraphicsExtractor graphics,int mouseX,int mouseY,float partial) {}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float partial){
-        extractTransparentBackground(g);renderMachineBackground(g,partial,mx,my);super.extractRenderState(g,mx,my,partial);extractTooltip(g,mx,my);
+        extractBackground(g,mx,my,partial);super.extractRenderState(g,mx,my,partial);extractTooltip(g,mx,my);
     }
 }

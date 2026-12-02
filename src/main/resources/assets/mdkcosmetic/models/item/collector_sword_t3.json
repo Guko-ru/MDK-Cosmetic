@@ -1,0 +1,134 @@
+{
+  "loader": "forge:obj",
+  "render_type": "mdkcosmetic:collector_sword_metal",
+  "model": "mdkcosmetic:models/item/swords/t3.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "emissive_ambient": true,
+  "textures": {
+    "hilt": "mdkcosmetic:block/baked_items/swords/t3_hilt",
+    "blade": "mdkcosmetic:block/baked_items/swords/t3_blade",
+    "particle": "mdkcosmetic:block/baked_items/swords/t3_hilt"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        90,
+        48,
+        -90
+      ],
+      "translation": [
+        -4.140571630204659,
+        -4.57316866619619,
+        0
+      ],
+      "scale": [
+        0.6351446718419196,
+        0.6351446718419196,
+        0.6351446718419196
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "translation": [
+        0,
+        -4.6704,
+        0
+      ],
+      "scale": [
+        0.48,
+        0.48,
+        0.48
+      ]
+    },
+    "ground": {
+      "rotation": [
+        -37,
+        90,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.36,
+        0.36,
+        0.36
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        0.75,
+        0.75
+      ],
+      "scale": [
+        1.18,
+        1.18,
+        1.18
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        -10,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        0.25,
+        0
+      ],
+      "scale": [
+        1.18,
+        1.18,
+        1.18
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        0.75,
+        0.75
+      ],
+      "scale": [
+        1.18,
+        1.18,
+        1.18
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        -10,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        0.25,
+        0
+      ],
+      "scale": [
+        1.18,
+        1.18,
+        1.18
+      ]
+    }
+  }
+}

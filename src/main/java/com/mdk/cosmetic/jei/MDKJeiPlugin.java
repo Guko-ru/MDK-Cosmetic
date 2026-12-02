@@ -1,6 +1,8 @@
 package com.mdk.cosmetic.jei;
 
 import com.mdk.cosmetic.MDKCosmetic;
+import com.mdk.cosmetic.CollectorMeteorRecipes;
+import com.mdk.cosmetic.CollectorFarm;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.constants.VanillaTypes;
@@ -36,42 +38,126 @@ import java.util.List;
 public final class MDKJeiPlugin implements IModPlugin {
     private static String tr(String key) { return Component.translatable("jei.mdkcosmetic." + key).getString(); }
     public static final RecipeType<JeiData.BackpackUpgrade> BACKPACK_UPGRADE = RecipeType.create(MDKCosmetic.MOD_ID,"backpack_upgrade",JeiData.BackpackUpgrade.class);
-    public static final RecipeType<JeiData.Sewing> SEWING = RecipeType.create(MDKCosmetic.MOD_ID, "tailoring", JeiData.Sewing.class);
     public static final RecipeType<JeiData.Processing> PROCESS = RecipeType.create(MDKCosmetic.MOD_ID, "collector_processing", JeiData.Processing.class);
     public static final RecipeType<JeiData.Trade> TRADE = RecipeType.create(MDKCosmetic.MOD_ID, "collector_trades", JeiData.Trade.class);
     public static final RecipeType<JeiData.Structure> SMALL = RecipeType.create(MDKCosmetic.MOD_ID, "collector_3x3", JeiData.Structure.class);
     public static final RecipeType<JeiData.Structure> LARGE = RecipeType.create(MDKCosmetic.MOD_ID, "collector_5x5_upgrade", JeiData.Structure.class);
     public static final RecipeType<JeiData.Structure> FINAL = RecipeType.create(MDKCosmetic.MOD_ID, "collector_void_final", JeiData.Structure.class);
+    public static final RecipeType<JeiData.Structure> FARMS = RecipeType.create(MDKCosmetic.MOD_ID, "collector_farms", JeiData.Structure.class);
+    public static final RecipeType<CollectorMeteorRecipes.Recipe> METEOR =
+            RecipeType.create(MDKCosmetic.MOD_ID, "meteor_assembly", CollectorMeteorRecipes.Recipe.class);
+    public static final RecipeType<JeiData.Structure> INDUSTRY_STRUCTURE =
+            RecipeType.create(MDKCosmetic.MOD_ID, "industry_structure", JeiData.Structure.class);
 
     @Override public Identifier getPluginUid() { return Identifier.fromNamespaceAndPath(MDKCosmetic.MOD_ID, "integrated_jei"); }
     @Override public void registerCategories(IRecipeCategoryRegistration registration) {
         IGuiHelper gui = registration.getJeiHelpers().getGuiHelper();
         registration.addRecipeCategories(
                 new WorkCategory<>(BACKPACK_UPGRADE,"backpack_upgrade",new ItemStack(MDKCosmetic.COLLECTOR_BACKPACK_REINFORCED.get()),gui,3),
-                new WorkCategory<>(SEWING, "tailoring", new ItemStack(MDKCosmetic.TAILORING_TABLE_ITEM.get()), gui, 0),
                 new WorkCategory<>(PROCESS, "processing", new ItemStack(MDKCosmetic.ESSENCE_WORKTABLE_ITEM.get()), gui, 1),
                 new WorkCategory<>(TRADE, "trades", new ItemStack(MDKCosmetic.COLLECTOR_LINK_ITEM.get()), gui, 2),
                 new StructureCategory(SMALL, "structure_small", new ItemStack(MDKCosmetic.COLLECTOR_LINK_ITEM.get()), gui),
                 new StructureCategory(LARGE, "structure_large", new ItemStack(MDKCosmetic.COLLECTOR_MEMORY_CORE_ITEM.get()), gui),
-                new StructureCategory(FINAL, "structure_final", new ItemStack(MDKCosmetic.COLLECTOR_METEOR_BLOCK_ITEM.get()), gui));
+                new StructureCategory(FINAL, "structure_final", new ItemStack(MDKCosmetic.COLLECTOR_METEOR_BLOCK_ITEM.get()), gui),
+                new StructureCategory(FARMS, "farm_title", new ItemStack(CollectorFarm.CROP_ITEM.get()), gui),
+                new StructureCategory(INDUSTRY_STRUCTURE, "industry_structure_title",
+                        new ItemStack(com.mdk.cosmetic.CollectorEssenceIndustry.EXTRACTOR_ITEM.get()), gui),
+                new PedestalCategory(gui),
+                new MeteorCategory(gui));
     }
     @Override public void registerRecipes(IRecipeRegistration registration) {
+        registration.addRecipes(PedestalCategory.TYPE,PedestalCategory.entries());
         registration.addRecipes(BACKPACK_UPGRADE, JeiData.backpackUpgrades());
-        registration.addRecipes(SEWING, JeiData.sewing());
         registration.addRecipes(PROCESS, JeiData.processing());
         registration.addRecipes(TRADE, JeiData.trades());
         registration.addRecipes(SMALL, List.of(JeiData.structure(false)));
         registration.addRecipes(LARGE, List.of(JeiData.structure(true)));
         registration.addRecipes(FINAL, List.of(JeiData.structure(2)));
+        registration.addRecipes(FARMS, List.of(JeiData.farm(false), JeiData.farm(true)));
+        registration.addRecipes(METEOR, CollectorMeteorRecipes.recipes());
+        registration.addRecipes(INDUSTRY_STRUCTURE, List.of(JeiData.industry(true), JeiData.industry(false), JeiData.press(false), JeiData.press(true)));
     }
     @Override public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
+        registration.addRecipeCatalyst(new ItemStack(com.mdk.cosmetic.CollectorWeaponPedestal.ITEM.get()),PedestalCategory.TYPE);
         registration.addRecipeCatalyst(new ItemStack(MDKCosmetic.COLLECTOR_BACKPACK_BASIC.get()), BACKPACK_UPGRADE);
-        registration.addRecipeCatalyst(new ItemStack(MDKCosmetic.TAILORING_TABLE_ITEM.get()), SEWING);
         registration.addRecipeCatalyst(new ItemStack(MDKCosmetic.ESSENCE_WORKTABLE_ITEM.get()), PROCESS);
         registration.addRecipeCatalyst(new ItemStack(MDKCosmetic.COLLECTOR_LINK_ITEM.get()), SMALL, TRADE);
         registration.addRecipeCatalyst(new ItemStack(MDKCosmetic.COLLECTOR_SOUL_STORAGE_ITEM.get()), SMALL, LARGE, TRADE);
         registration.addRecipeCatalyst(new ItemStack(MDKCosmetic.COLLECTOR_MEMORY_CORE_ITEM.get()), LARGE, FINAL);
-        registration.addRecipeCatalyst(new ItemStack(MDKCosmetic.COLLECTOR_METEOR_BLOCK_ITEM.get()), FINAL);
+        registration.addRecipeCatalyst(new ItemStack(MDKCosmetic.COLLECTOR_METEOR_BLOCK_ITEM.get()), FINAL, METEOR);
+        registration.addRecipeCatalyst(new ItemStack(com.mdk.cosmetic.CollectorEssenceIndustry.EXTRACTOR_ITEM.get()), INDUSTRY_STRUCTURE);
+        registration.addRecipeCatalyst(new ItemStack(com.mdk.cosmetic.CollectorEssenceIndustry.TANK_ITEM.get()), INDUSTRY_STRUCTURE);
+        registration.addRecipeCatalyst(new ItemStack(com.mdk.cosmetic.CollectorEssenceIndustry.PLANT_PRESS_ITEM.get()), INDUSTRY_STRUCTURE);
+        registration.addRecipeCatalyst(new ItemStack(com.mdk.cosmetic.CollectorEssenceIndustry.WOOD_PRESS_ITEM.get()), INDUSTRY_STRUCTURE);
+        registration.addRecipeCatalyst(new ItemStack(CollectorFarm.CROP_ITEM.get()), FARMS);
+        registration.addRecipeCatalyst(new ItemStack(CollectorFarm.TREE_ITEM.get()), FARMS);
+        registration.addRecipeCatalyst(new ItemStack(CollectorFarm.CASING_ITEM.get()), FARMS);
+    }
+
+    private static final class MeteorCategory implements IRecipeCategory<CollectorMeteorRecipes.Recipe> {
+        private static final int WIDTH = 184;
+        private static final int[] GRID_X = {10, 66, 122};
+        private static final String[] PANELS = {"meteor_left", "meteor_rear", "meteor_right"};
+        private final IDrawable icon;
+        private final IDrawable background;
+
+        MeteorCategory(IGuiHelper gui) {
+            icon = gui.createDrawableIngredient(VanillaTypes.ITEM_STACK, new ItemStack(MDKCosmetic.COLLECTOR_METEOR_BLOCK_ITEM.get()));
+            background = gui.createBlankDrawable(WIDTH, 150);
+        }
+
+        @Override public RecipeType<CollectorMeteorRecipes.Recipe> getRecipeType() { return METEOR; }
+        @Override public Component getTitle() { return Component.translatable("jei.mdkcosmetic.meteor_title"); }
+        @Override public IDrawable getIcon() { return icon; }
+        @Override public IDrawable getBackground() { return background; }
+        @Override public Identifier getRegistryName(CollectorMeteorRecipes.Recipe recipe) {
+            return Identifier.fromNamespaceAndPath(MDKCosmetic.MOD_ID, "meteor/" + recipe.id());
+        }
+
+        @Override public void setRecipe(IRecipeLayoutBuilder builder, CollectorMeteorRecipes.Recipe recipe, IFocusGroup focuses) {
+            for (int face = 0; face < 3; face++) {
+                for (int cell = 0; cell < 9; cell++) {
+                    var examples = recipe.cells().get(face * 9 + cell).examples();
+                    builder.addSlot(RecipeIngredientRole.INPUT, GRID_X[face] + cell % 3 * 17, 32 + cell / 3 * 17)
+                            .addItemStacks(examples);
+                }
+            }
+            builder.addSlot(RecipeIngredientRole.OUTPUT, 84, 89).addItemStack(recipe.output());
+        }
+
+        @Override public void draw(CollectorMeteorRecipes.Recipe recipe, IRecipeSlotsView view, GuiGraphicsExtractor graphics, double mx, double my) {
+            var font = Minecraft.getInstance().font;
+            graphics.fill(1, 1, WIDTH - 1, 149, 0xFF171020);
+            graphics.outline(1, 1, WIDTH - 2, 148, 0xFF694785);
+            drawCaption(graphics, "meteor_stage", 7, 0xFFE5CDFF);
+            for (int face = 0; face < 3; face++) {
+                int x = GRID_X[face];
+                int rim = face == 1 ? 0xFFC895FF : 0xFF8062A2;
+                graphics.centeredText(font, tr(PANELS[face]), x + 25, 20, rim);
+                graphics.outline(x - 2, 30, 53, 53, rim);
+                for (int cell = 0; cell < 9; cell++) {
+                    int px = x + cell % 3 * 17, py = 32 + cell / 3 * 17;
+                    graphics.fill(px, py, px + 16, py + 16, cell == 4 ? 0xFF48315A : 0xFF292035);
+                }
+            }
+            graphics.fill(81, 86, 103, 108, 0xFF3D2951);
+            graphics.outline(81, 86, 22, 22, 0xFFC895FF);
+            drawCaption(graphics, "meteor_attach", 112, 0xFFD2BFE0);
+            drawCaption(graphics, recipe.swapCenters() ? "meteor_swap" : "meteor_front", 122, 0xFFAF9DBD);
+            drawCaption(graphics, "meteor_output", 132, 0xFFAF9DBD);
+        }
+
+        private static void drawCaption(GuiGraphicsExtractor graphics, String key, int y, int color) {
+            var font = Minecraft.getInstance().font;
+            String text = tr(key);
+            float scale = Math.min(1.0F, (WIDTH - 16.0F) / Math.max(1, font.width(text)));
+            var pose = graphics.pose();
+            pose.pushPose();
+            pose.translate(WIDTH / 2F, y, 0);
+            pose.scale(scale, scale, 1);
+            graphics.centeredText(font, text, 0, 0, color);
+            pose.popPose();
+        }
     }
 
     private static final class WorkCategory<T> implements IRecipeCategory<T> {
@@ -86,8 +172,7 @@ public final class MDKJeiPlugin implements IModPlugin {
         }
         @Override public RecipeType<T> getRecipeType() { return type; }
         @Override public Component getTitle() { return name; }
-        @Override public int getWidth() { return background.getWidth(); }
-        @Override public int getHeight() { return background.getHeight(); }
+        @Override public IDrawable getBackground() { return background; }
         @Override public IDrawable getIcon() { return icon; }
         private static void slot(IRecipeLayoutBuilder b, RecipeIngredientRole role, int x,int y,ItemStack stack) {
             b.addSlot(role,x,y).addItemStack(stack);
@@ -98,10 +183,6 @@ public final class MDKJeiPlugin implements IModPlugin {
                 slot(builder,RecipeIngredientRole.INPUT,34,30,r.shards());
                 slot(builder,RecipeIngredientRole.INPUT,61,30,r.coin());
                 slot(builder,RecipeIngredientRole.OUTPUT,130,30,r.result());
-            } else if (recipe instanceof JeiData.Sewing r) {
-                slot(builder,RecipeIngredientRole.INPUT,13,31,r.fur());
-                slot(builder,RecipeIngredientRole.INPUT,45,31,r.thread());
-                slot(builder,RecipeIngredientRole.OUTPUT,127,31,r.result());
             } else if (recipe instanceof JeiData.Processing r) {
                 slot(builder,RecipeIngredientRole.INPUT,19,31,r.input());
                 slot(builder,RecipeIngredientRole.OUTPUT,127,31,r.result());
@@ -155,10 +236,6 @@ public final class MDKJeiPlugin implements IModPlugin {
                 graphics.text(font,tr("upgrade_info"),7,12,c,false);
                 graphics.text(font,tr("upgrade_cost"),9,68,c,false);
                 graphics.text(font,"→",103,35,c,false);
-            } else if (recipe instanceof JeiData.Sewing) {
-                graphics.text(font,tr("sewing_inputs"),11,14,c,false);
-                graphics.text(font,"→",100,35,c,false);
-                graphics.text(font,tr("sewing_info"),10,69,c,false);
             } else if (recipe instanceof JeiData.Processing) {
                 graphics.text(font,tr("processing_inputs"),9,12,c,false);
                 graphics.text(font,"→",94,35,c,false);
@@ -170,7 +247,7 @@ public final class MDKJeiPlugin implements IModPlugin {
     }
 
     /** Interactive, real block-model renderer in the JEI recipe view. */
-    private static final class StructureCategory implements IRecipeCategory<JeiData.Structure> {
+    static final class StructureCategory implements IRecipeCategory<JeiData.Structure> {
         private final RecipeType<JeiData.Structure> type;
         private final Component title;
         private final IDrawable icon, background;
@@ -203,8 +280,7 @@ public final class MDKJeiPlugin implements IModPlugin {
         @Override public RecipeType<JeiData.Structure> getRecipeType() { return type; }
         @Override public Component getTitle() { return title; }
         @Override public IDrawable getIcon() { return icon; }
-        @Override public int getWidth() { return background.getWidth(); }
-        @Override public int getHeight() { return background.getHeight(); }
+        @Override public IDrawable getBackground() { return background; }
 
         @Override public void setRecipe(IRecipeLayoutBuilder builder, JeiData.Structure recipe, IFocusGroup focuses) {
             Map<net.minecraft.world.item.Item, Integer> counts = new LinkedHashMap<>();
@@ -315,31 +391,53 @@ public final class MDKJeiPlugin implements IModPlugin {
         }
 
         private void renderRigidModel(JeiData.Structure recipe, GuiGraphicsExtractor graphics, int size) {
-            var cells=new java.util.ArrayList<com.mdk.cosmetic.client.MultiblockPreview.Cell>();
-            for(var cell:recipe.cells()){
-                if(visibleLayers>0&&cell.y()+size/2+1>visibleLayers)continue;
-                if(onlyNew&&recipe.upgrade()&&cell.original())continue;
-                if(!cell.item().isEmpty())cells.add(new com.mdk.cosmetic.client.MultiblockPreview.Cell(cell.x(),cell.y(),cell.z(),cell.item().copy()));
+            Minecraft mc = Minecraft.getInstance();
+            var pose = graphics.pose();
+            graphics.flush();
+            pose.pushPose();
+            try {
+                pose.translate(83.0, 77.0, 280.0);
+                pose.rotate(Axis.XP.rotationDegrees(elevation));
+                pose.rotate(Axis.YP.rotationDegrees(angle));
+                float unit = (size == 3 ? 20.0f : 12.0f) * zoom;
+                pose.scale(unit, -unit, unit);
+                for (JeiData.Cell cell : recipe.cells()) {
+                    if (visibleLayers > 0 && cell.y() + size / 2 + 1 > visibleLayers) continue;
+                    if (onlyNew && recipe.upgrade() && cell.original()) continue;
+                    if (cell.item().isEmpty()) continue;
+                    pose.pushPose();
+                    try {
+                        pose.translate(cell.x(), cell.y(), cell.z());
+                        mc.getItemRenderer().renderStatic(
+                                cell.item(), ItemDisplayContext.NONE,
+                                0x00F000F0, OverlayTexture.NO_OVERLAY,
+                                pose, graphics.bufferSource(), mc.level, 0);
+                    } finally {
+                        pose.popPose();
+                    }
+                }
+                graphics.flush();
+            } finally {
+                pose.popPose();
             }
-            com.mdk.cosmetic.client.MultiblockPreview.submit(graphics,cells,angle,elevation,(size==3?20F:12F)*zoom);
         }
 
         private void renderLegacyIcons(JeiData.Structure recipe, GuiGraphicsExtractor graphics, int size) {
             final float iconSize = (size == 3 ? 21f : 15f) * zoom;
-            graphics.nextStratum();
+            graphics.flush();
             for (ScreenCell projected : projectCells(recipe, size)) {
                 float left = (float)(projected.x() - iconSize * 0.5f);
                 float top = (float)(projected.y() - iconSize * 0.5f);
                 if (left < 5 || top < 20 || left + iconSize > 161 || top + iconSize > 134) continue;
                 var pose = graphics.pose();
-                pose.pushMatrix();
+                pose.pushPose();
                 try {
-                    pose.translate(left, top);
-                    pose.scale(iconSize / 16f, iconSize / 16f);
+                    pose.translate(left, top, 0);
+                    pose.scale(iconSize / 16f, iconSize / 16f, 1);
                     graphics.item(projected.cell().item(), 0, 0);
-                } finally { pose.popMatrix(); }
+                } finally { pose.popPose(); }
             }
-            graphics.nextStratum();
+            graphics.flush();
         }
 
         private void drawSelectionPanel(GuiGraphicsExtractor graphics, double mx, double my, JeiData.Structure recipe) {
@@ -356,7 +454,7 @@ public final class MDKJeiPlugin implements IModPlugin {
             String label = font.plainSubstrByWidth(selectedStack.getHoverName().getString(), 42);
             graphics.text(font, label, 31, 31, 0xFFF0E6FF, false);
             if (hit(mx, my, 11, 25, 27, 41)) {
-                graphics.setTooltipForNextFrame(font, selectedStack, (int)mx, (int)my);
+                graphics.extractTooltip(font, selectedStack, (int)mx, (int)my);
             }
 
             if (selectedCell != null) {
@@ -378,7 +476,8 @@ public final class MDKJeiPlugin implements IModPlugin {
             if (autoSpin && lastRenderMillis>0) angle+=(Math.min(100,now-lastRenderMillis)*0.015f);
             lastRenderMillis=now;
             graphics.text(Minecraft.getInstance().font,
-                    recipe.finalTier() ? tr("final_title") : (recipe.upgrade() ? tr("upgrade_title") : tr("base_title")),
+                    recipe.titleOverride() != null ? tr(recipe.titleOverride())
+                            : recipe.finalTier() ? tr("final_title") : (recipe.upgrade() ? tr("upgrade_title") : tr("base_title")),
                     6,6,0xFFE7DAFF,false);
             graphics.fill(4,19,162,135,0xA0101623);
             graphics.outline(4,19,158,116,0xFF4B5567);

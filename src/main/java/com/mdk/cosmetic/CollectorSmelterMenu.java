@@ -35,7 +35,7 @@ public final class CollectorSmelterMenu extends AbstractContainerMenu {
     public int total(){return Math.max(1,data.get(3));}
     public boolean isLit(){return data.get(0)>0;}
     @Override public boolean stillValid(Player player){return link==null ||
-            link.memoryCore()==container && player.distanceToSqr(link.getBlockPos().getX()+0.5,
+            container instanceof CollectorMemoryCoreBlockEntity core && core.access().permits(player,CollectorMemoryAccess.STORAGE) && link.memoryCore()==container && player.distanceToSqr(link.getBlockPos().getX()+0.5,
             link.getBlockPos().getY()+0.5,link.getBlockPos().getZ()+0.5)<64.0;}
     @Override public ItemStack quickMoveStack(Player player,int slotIndex){
         if(slotIndex<0||slotIndex>=slots.size())return ItemStack.EMPTY;
