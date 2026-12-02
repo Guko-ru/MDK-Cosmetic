@@ -1,0 +1,12 @@
+{
+  "structures": [
+    { "structure": "mdkcosmetic:archon_city", "weight": 1 }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 144,
+    "separation": 64,
+    "salt": 53036917,
+    "exclusion_zone": { "other_set": "minecraft:end_cities", "chunk_count": 10 }
+  }
+}

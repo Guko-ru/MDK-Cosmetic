@@ -8,7 +8,7 @@
   ],
   "key": {
     "S": "mdkcosmetic:power_essence",
-    "C": "mdkcosmetic:charged_power_essence",
+    "C": "minecraft:ender_eye",
     "I": "minecraft:iron_block"
   },
   "result": {

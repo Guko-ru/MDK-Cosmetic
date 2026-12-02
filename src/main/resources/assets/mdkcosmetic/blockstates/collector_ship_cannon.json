@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"mdkcosmetic:block/collector_ship_cannon"},"facing=east":{"model":"mdkcosmetic:block/collector_ship_cannon","y":90},"facing=south":{"model":"mdkcosmetic:block/collector_ship_cannon","y":180},"facing=west":{"model":"mdkcosmetic:block/collector_ship_cannon","y":270}}}

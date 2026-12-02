@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PHP",
+    "COC",
+    "RSR"
+  ],
+  "key": {
+    "P": "#minecraft:planks",
+    "H": "minecraft:iron_hoe",
+    "C": "minecraft:copper_ingot",
+    "O": "minecraft:composter",
+    "R": "minecraft:redstone",
+    "S": "mdkcosmetic:power_essence"
+  },
+  "result": {
+    "id": "mdkcosmetic:collector_crop_farm",
+    "count": 1
+  }
+}

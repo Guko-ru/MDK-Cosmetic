@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
-    "mdkcosmetic:collector_chestplate"
+    "mdkcosmetic:collector_chestplate",
+    "mdkcosmetic:shard_guard_chestplate",
+    "mdkcosmetic:archon_chestplate",
+    "mdkcosmetic:cinder_chestplate"
   ]
 }

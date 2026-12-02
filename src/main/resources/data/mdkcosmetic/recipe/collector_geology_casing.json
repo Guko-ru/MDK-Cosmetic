@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CIC",
+    "IRI",
+    "CIC"
+  ],
+  "key": {
+    "C": "mdkcosmetic:collector_extract_casing",
+    "I": "minecraft:iron_ingot",
+    "R": "minecraft:amethyst_shard"
+  },
+  "result": {
+    "id": "mdkcosmetic:collector_geology_casing",
+    "count": 8
+  }
+}

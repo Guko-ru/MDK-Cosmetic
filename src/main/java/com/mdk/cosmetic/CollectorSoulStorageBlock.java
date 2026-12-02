@@ -1,6 +1,6 @@
 package com.mdk.cosmetic;
 
-import org.jetbrains.annotations.Nullable;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -20,6 +20,8 @@ public final class CollectorSoulStorageBlock extends Block implements EntityBloc
             CollectorStorageItem.setStress(result,storage.getStress(),storage.everActivated());
         return java.util.List.of(result);
     }
+
+    @Override protected void onRemove(BlockState s,Level l,BlockPos p,BlockState next,boolean moving){if(!s.is(next.getBlock())&&!l.isClientSide())CollectorResonanceData.invalidateNearby(l,p);super.onRemove(s,l,p,next,moving);}
 
     public CollectorSoulStorageBlock(Properties properties) { super(properties); }
 

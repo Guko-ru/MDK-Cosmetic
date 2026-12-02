@@ -4,24 +4,31 @@ license="MDK Cosmetic Non-Commercial License 1.1"
 
 [[mods]]
 modId="mdkcosmetic"
-version="1.18.79"
+version="1.20.42"
 displayName="MDK Cosmetic"
 authors="MDK"
 description='''
-Decorative cosmetics and a tailoring workstation.
+Collector progression, equipment, animated eyes and Mystery blocks.
 '''
 
 [[dependencies.mdkcosmetic]]
 modId="forge"
 mandatory=true
-versionRange="[53.1.16,)"
+versionRange="[53.1.16,54)"
 ordering="NONE"
 side="BOTH"
 
 [[dependencies.mdkcosmetic]]
 modId="minecraft"
 mandatory=true
-versionRange="[1.21.3]"
+versionRange="[1.21.3,1.21.4)"
 ordering="NONE"
 side="BOTH"
 
+# Optional: direct arm targets and shared-inventory identity for Create 6 logistics.
+[[dependencies.mdkcosmetic]]
+modId="create"
+mandatory=false
+versionRange="[6.0.10,7.0)"
+ordering="AFTER"
+side="BOTH"

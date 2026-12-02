@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "#s#",
+    "#s#"
+  ],
+  "key": {
+    "#": "mdkcosmetic:orange_mystery_block",
+    "s": "minecraft:stick"
+  },
+  "result": {
+    "id": "mdkcosmetic:orange_mystery_fence",
+    "count": 3
+  }
+}

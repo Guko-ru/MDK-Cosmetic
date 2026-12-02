@@ -1,32 +1,15 @@
-# MDK Cosmetic — Forge 1.21.3
+# MDK Cosmetic 1.20.42
 
-**Project version:** 1.18.79  
-**Forge target and minimum required version:** 53.1.16  
-**Minecraft:** 1.21.3  
-**Java:** JDK 21
+Спасибо, что играете с MDK Cosmetic. Thanks for playing with MDK Cosmetic.
 
-MDK Cosmetic adds collectible cosmetics, a multiblock Collector progression system, equipment, backpacks, bosses, custom structures and the VOID dimension.
+Minecraft 1.21.3 · Forge 53.1.16
 
-## Build
+## Локальная вики / Offline wiki
 
-On Windows, extract the entire ZIP and run `build_mod.bat`. The console remains open and writes `BUILD_LOG.txt` upon running. Gradle 9.8.2 is downloaded automatically if it is not installed. The initial build requires Internet access.
+1. Распакуйте весь архив и откройте [wiki/index.html](wiki/index.html) в браузере с JavaScript.
+2. Для ванильных текстур в послойных схемах можно загрузить их из установленной копии Minecraft. Один раз выполните `python wiki/load-local-textures.py "путь/к/1.21.1.jar"`, затем обновите страницу.
+3. В игре вики открывается кнопкой MDK Cosmetic в меню паузы.
 
-Alternatively, with Gradle installed, run:
+Extract this archive and open [wiki/index.html](wiki/index.html) in a browser with JavaScript enabled. To add vanilla block textures to the layered 3D diagrams, run `python wiki/load-local-textures.py "path/to/1.21.1.jar"` using a local Minecraft Java installation. The pause menu button opens the in-game wiki.
 
-```sh
-gradle --no-daemon clean prepareRelease
-```
-
-The release-ready mod JAR is copied to `build/release/` on a successful build. The `blockbench/` folder holds editable development assets and is **not packed into the JAR**.
-
-## Compatibility
-
-Keep the existing registry IDs intact when upgrading existing worlds; in particular, the Collector's Multitool still uses the historical ID `mdkcosmetic:collector_pickaxe` to preserve saved inventories and references. This project specifically targets Forge 53.1.16. Use only the Minecraft and Forge versions listed above.
-
-## License
-
-See `LICENSE.md` for the **MDK Cosmetic Non-Commercial License 1.1**. Commercial exploitation of covered MDK Cosmetic materials requires prior written permission, subject to the express exceptions in that license. Applicable third-party component licenses remain unaffected.
-
-## Testing status
-
-Built and tested with the native Forge client and server. 7 required GameTests passed; 1208 item models loaded. Client checks covered two machine tiers, four window/GUI configurations, inventory and memory slot clicks, both creative tabs, and both boss phases.
+[Лицензия / License](LICENSE.md)

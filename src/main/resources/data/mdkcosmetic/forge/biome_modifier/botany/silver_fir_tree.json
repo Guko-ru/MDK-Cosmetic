@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#mdkcosmetic:botany/silver_fir_tree",
+  "features": "mdkcosmetic:silver_fir_tree",
+  "step": "local_modifications"
+}

@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#mdkcosmetic:botany/black_mangrove_tree",
+  "features": "mdkcosmetic:black_mangrove_tree",
+  "step": "local_modifications"
+}
