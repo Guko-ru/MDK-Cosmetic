@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CPC",
+    "HFH",
+    "CSC"
+  ],
+  "key": {
+    "C": {
+      "item": "mdkcosmetic:collector_plant_press_casing"
+    },
+    "P": {
+      "item": "minecraft:piston"
+    },
+    "H": {
+      "item": "minecraft:iron_nugget"
+    },
+    "F": {
+      "item": "minecraft:composter"
+    },
+    "S": {
+      "item": "mdkcosmetic:power_essence"
+    }
+  },
+  "result": {
+    "id": "mdkcosmetic:collector_plant_press",
+    "count": 1
+  }
+}

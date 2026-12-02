@@ -14,6 +14,7 @@ public final class CollectorCasingBlock extends Block {
             BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && !level.isClientSide()) {
             CollectorSoulStorageBlockEntity.disassembleNear(level, pos);
+            CollectorResonanceData.invalidateNearby(level,pos);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }

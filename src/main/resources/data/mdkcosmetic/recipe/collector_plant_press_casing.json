@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CGC",
+    "GSG",
+    "CGC"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "S": {
+      "item": "mdkcosmetic:power_essence"
+    }
+  },
+  "result": {
+    "id": "mdkcosmetic:collector_plant_press_casing",
+    "count": 8
+  }
+}

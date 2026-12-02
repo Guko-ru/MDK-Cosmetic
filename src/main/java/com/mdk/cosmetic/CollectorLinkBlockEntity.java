@@ -24,6 +24,19 @@ public final class CollectorLinkBlockEntity extends BaseContainerBlockEntity {
     // coin input, result preview, recovery input
     private NonNullList<ItemStack> items=NonNullList.withSize(3,ItemStack.EMPTY);
     private boolean active;
+    private final java.util.Set<java.util.UUID> viewers=new java.util.HashSet<>();
+    private int clientViewers;
+    private float mouth,oldMouth;
+    public void startViewing(Player p){if(level!=null&&!level.isClientSide()&&viewers.add(p.getUUID()))CollectorResonanceData.sync(this);}
+    public void stopViewing(Player p){if(level!=null&&!level.isClientSide()&&viewers.remove(p.getUUID()))CollectorResonanceData.sync(this);}
+    public int viewerCount(){return level!=null&&level.isClientSide()?clientViewers:viewers.size();}
+    public float mouth(float partial){return oldMouth+(mouth-oldMouth)*partial;}
+    public static void clientTick(CollectorLinkBlockEntity link){link.oldMouth=link.mouth;link.mouth=net.minecraft.util.Mth.approach(link.mouth,link.clientViewers>0?1:0,.12F);}
+    @Override public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket(){return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);}
+    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries){var t=new CompoundTag();t.putInt("MechanicalViewers",viewers.size());return t;}
+    @Override public void handleUpdateTag(CompoundTag tag,HolderLookup.Provider registries){clientViewers=Math.clamp(tag.getInt("MechanicalViewers"),0,1024);}
+    @Override public void onDataPacket(net.minecraft.network.Connection connection,net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket packet,HolderLookup.Provider registries){handleUpdateTag(packet.getTag(),registries);}
+
     /** 2 seconds of server-side preparation before a preview stack becomes available. */
     public static final int TRADE_TICKS = 40;
     private int tradeTicks;
@@ -53,7 +66,7 @@ public final class CollectorLinkBlockEntity extends BaseContainerBlockEntity {
         return new CollectorLinkMenu(id,inv,this,data,this);
     }
     @Override public boolean canPlaceItem(int slot,ItemStack item) {
-        if (slot==0) return item.is(MDKCosmetic.CHARGED_POWER_ESSENCE.get());
+        if (slot==0) return item.is(MDKCosmetic.POWER_ESSENCE.get())||item.is(MDKCosmetic.CHARGED_POWER_ESSENCE.get())||item.is(MDKCosmetic.PURIFIED_COLLECTOR_COIN.get());
         if (slot==2) return item.is(MDKCosmetic.CHARGED_POWER_ESSENCE.get())
                 || item.is(MDKCosmetic.POWER_ESSENCE.get());
         return false;
@@ -73,29 +86,8 @@ public final class CollectorLinkBlockEntity extends BaseContainerBlockEntity {
         items=NonNullList.withSize(3,ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag,items,registries);
         items.set(1,ItemStack.EMPTY);
-        int persisted=tag.getInt("CollectorTradeOffer");
-        int format=tag.getInt("CollectorOfferFormat");
-        if (format>=3 && tag.contains("CollectorTradeOfferId")) {
-            // Stable item identifiers: adding/removing offers cannot select a wrong item.
-            int found=CollectorOffers.indexOfId(tag.getString("CollectorTradeOfferId"));
-            persisted=found>=0 ? found : 0;
-        } else if (format==2) {
-            // The v1.18.30 catalogue had 5 exclusives, then 17 hats, then misc.
-            // Removed hats redirect to the first exclusive; all misc ids shift by 17.
-            if (persisted>=5 && persisted<22) persisted=0;
-            else if (persisted>=22) persisted-=17;
-        } else {
-            // Legacy 5-button market: white block, helmet, chest, legs, boots.
-            persisted = switch (persisted) {
-                case 0 -> CollectorOffers.indexAt(CollectorOffers.MISC,0);
-                case 1 -> 0; // helmet
-                case 2 -> 1; // chestplate
-                case 3 -> 2; // leggings
-                case 4 -> 3; // boots
-                default -> 0;
-            };
-        }
-        selectedOffer=Math.clamp(persisted,0,CollectorOffers.COUNT-1);
+        int persisted=tag.contains("CollectorTradeOfferId")?CollectorOffers.indexOfId(tag.getString("CollectorTradeOfferId")):-1;
+        selectedOffer=CollectorOffers.purchasable(persisted)?persisted:0;
         tradeTicks=0; // no free output / preparation after unloading or reloading
     }
     public CollectorSoulStorageBlockEntity core() {
@@ -117,8 +109,9 @@ public final class CollectorLinkBlockEntity extends BaseContainerBlockEntity {
         return core==null?0:core.getStress();
     }
     public boolean isActive() { return active; }
+    public boolean offerUnlocked(int id){return !CollectorOffers.requiresMemory(id)||memoryCore()!=null;}
     public void selectOffer(int id) {
-        if (level==null || level.isClientSide() || id<0 || id>=CollectorOffers.COUNT) return;
+        if (level==null || level.isClientSide() || id<0 || id>=CollectorOffers.COUNT || !CollectorOffers.purchasable(id) || !offerUnlocked(id)) return;
         if (selectedOffer==id) return;
         selectedOffer=id;
         tradeTicks=0;
@@ -127,22 +120,22 @@ public final class CollectorLinkBlockEntity extends BaseContainerBlockEntity {
     }
     /** Server validates offer, price, output count and active structure. */
     public boolean canCompleteTrade() {
-        if (level==null || level.isClientSide() || !active || tradeTicks<TRADE_TICKS) return false;
+        if (level==null || level.isClientSide() || !active || tradeTicks<TRADE_TICKS || !CollectorOffers.purchasable(selectedOffer) || !offerUnlocked(selectedOffer)) return false;
         CollectorSoulStorageBlockEntity core=core();
         ItemStack expected=CollectorOffers.preview(selectedOffer);
         return core!=null && core.isAssembled() && core.getStress()<100
-                && items.get(0).is(MDKCosmetic.CHARGED_POWER_ESSENCE.get())
+                && items.get(0).is(CollectorOffers.currency(selectedOffer))
                 && items.get(0).getCount()>=CollectorOffers.cost(selectedOffer)
                 && ItemStack.isSameItemSameComponents(items.get(1),expected)
                 && items.get(1).getCount()==expected.getCount();
     }
     public void completeTrade(Player player) {
         // onTake runs after vanilla takes output. Recheck inputs and structure.
-        if(level==null || level.isClientSide() || !active || tradeTicks<TRADE_TICKS) return;
+        if(level==null || level.isClientSide() || !active || tradeTicks<TRADE_TICKS || !CollectorOffers.purchasable(selectedOffer) || !offerUnlocked(selectedOffer)) return;
         CollectorSoulStorageBlockEntity core=core();
         if(core==null || !core.isAssembled() || core.getStress()>=100) return;
         ItemStack coins=items.get(0);
-        if(!coins.is(MDKCosmetic.CHARGED_POWER_ESSENCE.get())
+        if(!coins.is(CollectorOffers.currency(selectedOffer))
                 || coins.getCount()<CollectorOffers.cost(selectedOffer)) return;
         coins.shrink(CollectorOffers.cost(selectedOffer));
         items.set(1,ItemStack.EMPTY);
@@ -165,6 +158,8 @@ public final class CollectorLinkBlockEntity extends BaseContainerBlockEntity {
     }
     public static void serverTick(Level level,BlockPos pos,BlockState state,CollectorLinkBlockEntity link) {
         if(level.isClientSide()) return;
+        if(level.getGameTime()%10==0&&level instanceof net.minecraft.server.level.ServerLevel server){boolean changed=link.viewers.removeIf(id->{var p=server.getServer().getPlayerList().getPlayer(id);return p==null||!(p.containerMenu instanceof CollectorLinkMenu menu)||!menu.usesController(link);});if(changed)CollectorResonanceData.sync(link);}
+
         if ((level.getGameTime()+(pos.asLong()&31))%10==0) {
             boolean formed=CollectorStructure.inspect(level,pos,state.getValue(CollectorLinkBlock.FACING)).formed();
             link.active=formed;
@@ -184,8 +179,8 @@ public final class CollectorLinkBlockEntity extends BaseContainerBlockEntity {
         }
         // The output is a protected, unpersisted preview. No coins: no animation.
         // The client sees the server-synchronized progress via ContainerData index 2.
-        boolean offer=link.active && core!=null && core.isAssembled() && core.getStress()<100
-                && link.items.get(0).is(MDKCosmetic.CHARGED_POWER_ESSENCE.get())
+        boolean offer=CollectorOffers.purchasable(link.selectedOffer) && link.offerUnlocked(link.selectedOffer) && link.active && core!=null && core.isAssembled() && core.getStress()<100
+                && link.items.get(0).is(CollectorOffers.currency(link.selectedOffer))
                 && link.items.get(0).getCount()>=CollectorOffers.cost(link.selectedOffer);
         if (!offer) {
             if (link.tradeTicks!=0 || !link.items.get(1).isEmpty()) {

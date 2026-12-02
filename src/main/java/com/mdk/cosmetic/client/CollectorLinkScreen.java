@@ -1,5 +1,6 @@
 package com.mdk.cosmetic.client;
 
+import com.mdk.cosmetic.CollectorAutocraft;
 import com.mdk.cosmetic.CollectorLinkMenu;
 import com.mdk.cosmetic.CollectorLinkBlockEntity;
 import com.mdk.cosmetic.CollectorMemoryQueryPayload;
@@ -22,17 +23,30 @@ import org.lwjgl.glfw.GLFW;
 /** Compact, resolution-adaptive screen. All inventory slot positions are defined in CollectorLinkMenu. */
 public final class CollectorLinkScreen extends AbstractContainerScreen<CollectorLinkMenu> {
     private static final int W = 606, H = 308;
-    private static final int SHOP_COLS = 7, SHOP_ROWS = 2;
-    private static final int SHOP_X = 17, SHOP_Y = 60, SHOP_DX = 33, SHOP_DY = 26;
-    private static final int SHOP_SCROLL_X = 252, SHOP_SCROLL_Y = 60, SHOP_SCROLL_H = 48;
     private static final int STORE_X = 310, STORE_Y = 91;
     private static final int SCROLL_X = 546, SCROLL_Y = 91, SCROLL_H = 72;
     private static final int SEARCH_X = 305, SEARCH_Y = 53;
 
-    private int category = CollectorOffers.EXCLUSIVE;
-    private int offerRow;
+    private final EquipmentResonanceTheme theme=new EquipmentResonanceTheme();
+    private final CollectorRouletteOverlay roulette;
+    public CollectorRouletteOverlay roulette(){return roulette;}
+    private CollectorStorePanel store;
+    private CollectorAutocraftPanel autocraft;
+    private CollectorSmelterPanel smelter;
+    private CollectorMemoryAccessPanel access;
+    public static void receiveAccess(com.mdk.cosmetic.CollectorMemoryAccessPayload.Snapshot packet) {
+        if (net.minecraft.client.Minecraft.getInstance().screen instanceof CollectorLinkScreen screen
+                && screen.menu.containerId == packet.menu() && screen.access != null) screen.access.receive(packet);
+    }
+    public boolean marketEnabled(){return store!=null&&store.enabled();}
+    public static void receiveMarket(com.mdk.cosmetic.CollectorMarket.Snapshot packet){
+        if(net.minecraft.client.Minecraft.getInstance().screen instanceof CollectorLinkScreen screen && screen.menu.containerId==packet.menu() && screen.store!=null)screen.store.receive(packet);
+    }
+    void receiveAutocraft(CollectorAutocraft.Snapshot packet){
+        if (autocraft != null) autocraft.accept(packet);
+    }
     private boolean draggingMemoryScrollbar;
-    private boolean draggingShopScrollbar;
+    private int capturedMemoryButton = -1;
     private float uiScale = 1.0F;
     private EditBox search;
     private List<SearchEntry> localDictionary;
@@ -40,6 +54,7 @@ public final class CollectorLinkScreen extends AbstractContainerScreen<Collector
 
     public CollectorLinkScreen(CollectorLinkMenu menu, Inventory playerInv, Component title) {
         super(menu, playerInv, title);
+        roulette=new CollectorRouletteOverlay(menu);
         imageWidth = W;
         imageHeight = H;
         inventoryLabelX = 61;
@@ -54,8 +69,11 @@ public final class CollectorLinkScreen extends AbstractContainerScreen<Collector
         super.init();
         leftPos = Math.round((width / uiScale - imageWidth) / 2.0F);
         topPos = Math.round((height / uiScale - imageHeight) / 2.0F);
-        category = CollectorOffers.category(menu.getSelectedOffer());
-        offerRow = 0;
+        store=new CollectorStorePanel(menu,theme,leftPos,topPos);
+        if (autocraft == null) autocraft=new CollectorAutocraftPanel(menu,theme,store.categories(),leftPos,topPos);
+        else autocraft.move(leftPos,topPos);
+        access=new CollectorMemoryAccessPanel(menu,theme,leftPos,topPos);
+        smelter=new CollectorSmelterPanel(menu,theme,leftPos,topPos);
         search = new EditBox(font, leftPos + SEARCH_X + 3, topPos + SEARCH_Y + 4, 230, 14,
                 Component.translatable("screen.mdkcosmetic.search"));
         search.setMaxLength(64);
@@ -68,11 +86,18 @@ public final class CollectorLinkScreen extends AbstractContainerScreen<Collector
 
     @Override public void containerTick() {
         super.containerTick();
+        roulette.tick();
+        if(store!=null)store.tick();
+        if(autocraft!=null)autocraft.tick();
         if (search != null) search.setEditable(menu.isMemoryReady());
     }
 
     /** Never let the inventory key (normally E) close the screen while typing in search. */
     @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if(access.open())return access.key(keyCode,scanCode,modifiers);
+        if(roulette.isOpen())return roulette.keyPressed(keyCode,modifiers);
+        if(autocraft.key(keyCode,scanCode,modifiers))return true;
+        if(!autocraft.isOpen()&&store.key(keyCode,scanCode,modifiers))return true;
         if (search != null && search.isFocused()) {
             if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
                 search.setFocused(false);
@@ -85,6 +110,8 @@ public final class CollectorLinkScreen extends AbstractContainerScreen<Collector
     }
 
     @Override public boolean charTyped(char codePoint, int modifiers) {
+        if(access.open()){access.type(codePoint,modifiers);return true;}
+        if(roulette.isOpen()||autocraft.type(codePoint,modifiers)||!autocraft.isOpen()&&store.type(codePoint,modifiers))return true;
         if (search != null && search.isFocused()) {
             search.charTyped(codePoint, modifiers);
             return true;
@@ -117,7 +144,7 @@ public final class CollectorLinkScreen extends AbstractContainerScreen<Collector
     }
 
     private void rect(GuiGraphics g, int x, int y, int w, int h, int color) {
-        g.fill(leftPos + x, topPos + y, leftPos + x + w, topPos + y + h, color);
+        g.fill(leftPos + x, topPos + y, leftPos + x + w, topPos + y + h, theme.tint(color));
     }
     private void border(GuiGraphics g, int x, int y, int w, int h, int color) {
         rect(g, x, y, w, 1, color); rect(g, x, y + h - 1, w, 1, color);
@@ -127,23 +154,6 @@ public final class CollectorLinkScreen extends AbstractContainerScreen<Collector
         rect(g, x - 1, y - 1, 18, 18, 0xFF8566A4);
         rect(g, x, y, 16, 16, 0xFF231829);
     }
-    private void tab(GuiGraphics g, int x, int y, int w, int h, boolean active) {
-        rect(g, x, y, w, h, active ? 0xFF71459A : 0xFF422B58);
-        border(g, x, y, w, h, active ? 0xFFE4B1FF : 0xFF9266AC);
-        rect(g, x + 4, y + 4, w - 8, 1, active ? 0xFFBF83DE : 0xFF674B7B);
-    }
-    private int offerRows() { return Math.max(1, (CollectorOffers.count(category) + SHOP_COLS - 1) / SHOP_COLS); }
-    private int offerMaxRow() { return Math.max(0, offerRows() - SHOP_ROWS); }
-    private void category(int next) { if (next != category) { category = next; offerRow = 0; } }
-
-    private int hoveredOffer(int x, int y) {
-        if (x < SHOP_X || y < SHOP_Y) return -1;
-        int col = (x - SHOP_X) / SHOP_DX, row = (y - SHOP_Y) / SHOP_DY;
-        if (col >= SHOP_COLS || row >= SHOP_ROWS) return -1;
-        int xx = SHOP_X + col * SHOP_DX, yy = SHOP_Y + row * SHOP_DY;
-        if (x >= xx + 29 || y >= yy + 23) return -1;
-        return CollectorOffers.indexAt(category, (offerRow + row) * SHOP_COLS + col);
-    }
     private void action(int id) {
         if (minecraft != null && minecraft.gameMode != null)
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
@@ -152,24 +162,42 @@ public final class CollectorLinkScreen extends AbstractContainerScreen<Collector
         int totalRows = Math.max(1, (menu.getMemoryTotal() + CollectorLinkMenu.MEMORY_COLUMNS - 1) / CollectorLinkMenu.MEMORY_COLUMNS);
         return Math.clamp(SCROLL_H * CollectorLinkMenu.MEMORY_ROWS / totalRows, 12, SCROLL_H);
     }
-    private int offerThumbHeight() {
-        return Math.clamp(SHOP_SCROLL_H * SHOP_ROWS / offerRows(), 12, SHOP_SCROLL_H);
-    }
     private void seekMemory(double logicalY) {
         int h = thumbHeight();
         double ratio = Math.clamp((logicalY - topPos - SCROLL_Y - h / 2.0D) / Math.max(1, SCROLL_H - h), 0.0D, 1.0D);
         action(3000 + (int)Math.round(ratio * 1000.0D));
     }
-    private void seekShop(double logicalY) {
-        int h = offerThumbHeight();
-        double ratio = Math.clamp((logicalY - topPos - SHOP_SCROLL_Y - h / 2.0D) / Math.max(1, SHOP_SCROLL_H - h), 0.0D, 1.0D);
-        offerRow = (int)Math.round(ratio * offerMaxRow());
-    }
-
     @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if(capturedMemoryButton==button)capturedMemoryButton=-1;
         // Entry points receive physical GUI coordinates, then convert to the virtual canvas.
         double vx = mouseX / uiScale, vy = mouseY / uiScale;
         int x = (int)vx - leftPos, y = (int)vy - topPos;
+        if(access.open()){access.click(vx,vy,button);return true;}
+        if(roulette.isOpen())return roulette.mouseClicked(x,y,button);
+        if(autocraft.isOpen()&&autocraft.click(vx,vy,button)){search.setFocused(false);return true;}
+        if(!menu.smelterOpen()&&autocraft.clickOpen(vx,vy,button,leftPos,topPos)){
+            search.setFocused(false);
+            draggingMemoryScrollbar=false;
+            store.dismissFilter();
+            return true;
+        }
+        if(!autocraft.isOpen()){
+            int result=store.click(vx,vy,button);
+            if(result>=0){search.setFocused(false);if(result>0)action(result-1);return true;}
+            if(!store.market()&&button==0&&x>=55&&x<245&&y>=163&&y<182){
+                search.setFocused(false);draggingMemoryScrollbar=false;roulette.open();return true;
+            }
+        }
+        if(!autocraft.isOpen() && !store.modal() && !menu.smelterOpen() && menu.isMemoryOwner() && button==0
+                && x>=438 && x<553 && y>=217 && y<235) {
+            search.setFocused(false); access.show(); return true;
+        }
+        if(smelter.hitsAuto(vx,vy,button)){
+            search.setFocused(false); store.dismissFilter();
+            if(autocraft.toggleSmelt()) action(CollectorLinkMenu.SMELT_TOGGLE);
+            return true;
+        }
+        if(smelter.click(vx,vy,button)){search.setFocused(false);return true;}
         if (menu.isMemoryReady() && (button == 0 || button == 1)
                 && x >= STORE_X && x < STORE_X + CollectorLinkMenu.MEMORY_COLUMNS * 18
                 && y >= STORE_Y && y < STORE_Y + CollectorLinkMenu.MEMORY_ROWS * 18) {
@@ -180,18 +208,11 @@ public final class CollectorLinkScreen extends AbstractContainerScreen<Collector
                         CollectorLinkMenu.MEMORY_START + row * CollectorLinkMenu.MEMORY_COLUMNS + col,
                         button, button == 0 && hasShiftDown() ? ClickType.QUICK_MOVE : ClickType.PICKUP,
                         minecraft.player);
+                capturedMemoryButton = button;
                 return true;
             }
         }
         if (button == 0) {
-            if (x >= 13 && x < 188 && y >= 30 && y < 51) { category(CollectorOffers.EXCLUSIVE); return true; }
-            if (x >= 192 && x < 281 && y >= 30 && y < 51) { category(CollectorOffers.MISC); return true; }
-            if (x >= SHOP_SCROLL_X - 2 && x < SHOP_SCROLL_X + 14
-                    && y >= SHOP_SCROLL_Y && y < SHOP_SCROLL_Y + SHOP_SCROLL_H) {
-                draggingShopScrollbar = true; seekShop(vy); return true;
-            }
-            int offer = hoveredOffer(x, y);
-            if (offer >= 0) { action(offer); return true; }
             if (menu.isMemoryReady() && x >= SCROLL_X - 2 && x < SCROLL_X + 13
                     && y >= SCROLL_Y && y < SCROLL_Y + SCROLL_H) {
                 draggingMemoryScrollbar = true; seekMemory(vy); return true;
@@ -200,52 +221,50 @@ public final class CollectorLinkScreen extends AbstractContainerScreen<Collector
         return super.mouseClicked(vx, vy, button);
     }
     @Override public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
-        if (draggingShopScrollbar && button == 0) { seekShop(mouseY / uiScale); return true; }
+        if(capturedMemoryButton==button)return true;
+        if(roulette.isOpen())return true;
+        if(access.open())return true;
+        if (autocraft.isOpen()&&(autocraft.drag(mouseY/uiScale,button)||autocraft.covers(mouseX/uiScale,mouseY/uiScale))) return true;
+        if (!autocraft.isOpen()&&store.drag(mouseY / uiScale,button)) return true;
+        if (smelter.drag(mouseY/uiScale,button)) return true;
         if (draggingMemoryScrollbar && button == 0) { seekMemory(mouseY / uiScale); return true; }
         return super.mouseDragged(mouseX / uiScale, mouseY / uiScale, button, dx / uiScale, dy / uiScale);
     }
     @Override public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        draggingShopScrollbar = false;
+        if(capturedMemoryButton==button){capturedMemoryButton=-1;return true;}
+        if(roulette.isOpen())return true;
+        store.release();
+        if(access.open())return true;
+        smelter.release();
         draggingMemoryScrollbar = false;
+        if (autocraft.release()||autocraft.covers(mouseX/uiScale,mouseY/uiScale)) return true;
         return super.mouseReleased(mouseX / uiScale, mouseY / uiScale, button);
     }
     @Override public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if(roulette.isOpen())return roulette.mouseScrolled(scrollY);
+        if(access.open()){access.scroll(scrollY);return true;}
+        if (autocraft.isOpen()&&autocraft.scroll(mouseX/uiScale,mouseY/uiScale,scrollY))return true;
+        if (smelter.scroll(mouseX/uiScale,mouseY/uiScale,scrollY))return true;
         double x = mouseX / uiScale - leftPos, y = mouseY / uiScale - topPos;
         if (menu.isMemoryReady() && x >= 302 && x < 565 && y >= 82 && y < 169) {
             int n = Math.max(1, Math.min(4, (int)Math.ceil(Math.abs(scrollY))));
             for (int i = 0; i < n; i++) action(scrollY > 0 ? 2000 : 2001);
             return true;
         }
-        if (x >= 13 && x < 281 && y >= SHOP_Y - 3 && y < SHOP_Y + SHOP_ROWS * SHOP_DY + 2) {
-            offerRow = Math.clamp(offerRow - (int)Math.signum(scrollY), 0, offerMaxRow());
-            return true;
-        }
+        if(!autocraft.isOpen()&&store.scroll(mouseX/uiScale,mouseY/uiScale,scrollY))return true;
         return super.mouseScrolled(mouseX / uiScale, mouseY / uiScale, scrollX, scrollY);
     }
 
     @Override protected void renderBg(GuiGraphics g, float partial, int mouseX, int mouseY) {
-        rect(g, 0, 0, W, H, 0xFF15101D);
-        border(g, 0, 0, W, H, 0xFF784E9B);
-        rect(g, 5, 5, W - 10, H - 10, 0xFF261C32);
-        rect(g, 9, 22, 277, 164, 0xFF342640);
-        rect(g, 9, 191, 277, 108, 0xFF201729);
-        rect(g, 293, 22, 304, 277, 0xFF342640);
-        rect(g, 289, 22, 2, 277, 0xFF9959C5);
-        tab(g, 13, 30, 175, 21, category == CollectorOffers.EXCLUSIVE);
-        tab(g, 192, 30, 89, 21, category == CollectorOffers.MISC);
-        for (int row = 0; row < SHOP_ROWS; row++) for (int col = 0; col < SHOP_COLS; col++) {
-            int offer = CollectorOffers.indexAt(category, (offerRow + row) * SHOP_COLS + col);
-            if (offer < 0) continue;
-            int x = SHOP_X + col * SHOP_DX, y = SHOP_Y + row * SHOP_DY;
-            rect(g, x, y, 29, 23, offer == menu.getSelectedOffer() ? 0xFF68408E : 0xFF23182D);
-            border(g, x, y, 29, 23, offer == menu.getSelectedOffer() ? 0xFFF3C2FF : 0xFF8F5BAF);
-        }
-        // The store now uses a browser-style scrollbar, not arrow buttons.
-        rect(g, SHOP_SCROLL_X, SHOP_SCROLL_Y, 9, SHOP_SCROLL_H, 0xFF190E25);
-        int shopThumb = offerThumbHeight();
-        int shopOffset = offerMaxRow() == 0 ? 0 : (SHOP_SCROLL_H - shopThumb) * offerRow / offerMaxRow();
-        rect(g, SHOP_SCROLL_X + 1, SHOP_SCROLL_Y + shopOffset, 7, shopThumb, 0xFF9D65C6);
-        border(g, SHOP_SCROLL_X + 1, SHOP_SCROLL_Y + shopOffset, 7, shopThumb, 0xFFE0B2FB);
+        theme.update(minecraft==null?null:minecraft.player);
+        theme.background(g,leftPos,topPos,W,H,net.minecraft.Util.getMillis()/1000.0);
+        theme.panel(g,leftPos+9,topPos+22,277,164);
+        theme.panel(g,leftPos+9,topPos+191,277,108);
+        theme.panel(g,leftPos+293,topPos+22,304,277);
+        g.fill(leftPos+289,topPos+22,leftPos+291,topPos+299,theme.accent());
+        rect(g,55,163,190,19,0xFF513367);border(g,55,163,190,19,0xFFBA86E0);
+        rect(g,58,165,184,1,0x6676C7E5);
+        g.drawCenteredString(font,Component.translatable("roulette.mdkcosmetic.open"),leftPos+150,topPos+169,0xFFF1D8FF);
         slotBg(g, 42, 140); slotBg(g, 222, 140); slotBg(g, 571, 29);
         rect(g, 75, 145, 132, 6, 0xFF160F22);
         int progress = menu.getProgress();
@@ -276,31 +295,34 @@ public final class CollectorLinkScreen extends AbstractContainerScreen<Collector
             int offset = (SCROLL_H - th) * menu.getMemoryRow() / maxRow;
             rect(g, SCROLL_X + 1, SCROLL_Y + offset, 8, th, 0xFF9F65C6);
             border(g, SCROLL_X + 1, SCROLL_Y + offset, 8, th, 0xFFE0B2FB);
-            for (int i = 0; i < 9; i++) slotBg(g, 319 + i % 3 * 18, 207 + i / 3 * 18);
-            slotBg(g, 393, 225);
-            slotBg(g, 452, 222); slotBg(g, 532, 222);
-            rect(g, 475, 226, 48, 7, 0xFF180E21);
-            rect(g, 476, 227, Math.min(46, menu.getSmeltProgress() * 46 / menu.getSmeltTime()), 5, 0xFFCF7EF4);
+            if (!menu.smelterOpen()) {
+                for (int i = 0; i < 9; i++) slotBg(g, 319 + i % 3 * 18, 207 + i / 3 * 18);
+                slotBg(g, 393, 225);
+                autocraft.renderOpen(g, mouseX, mouseY, leftPos, topPos);
+            }
+            smelter.render(g,mouseX,mouseY);
         }
     }
 
     @Override protected void renderLabels(GuiGraphics g, int mx, int my) {
         g.drawCenteredString(font, title, imageWidth / 2, 7, 0xFFE9C8FB);
-        g.drawCenteredString(font, Component.translatable("screen.mdkcosmetic.exclusive"), 100, 36, 0xFFF2D6FF);
-        g.drawCenteredString(font, Component.translatable("screen.mdkcosmetic.misc"), 236, 36, 0xFFF2D6FF);
+        int selected=menu.getSelectedOffer();
+        String label=font.plainSubstrByWidth(CollectorOffers.preview(selected).getHoverName().getString(),260);
+        g.drawCenteredString(font,CollectorOffers.bundled(selected)?label+" ×"+CollectorOffers.quantity(selected):label,147,127,CollectorOffers.requiresMemory(selected)?0xFFFFD27A:0xFFE6CBF6);
+        g.drawCenteredString(font,Component.translatable("screen.mdkcosmetic.selected_cost",CollectorOffers.cost(selected),new ItemStack(CollectorOffers.currency(selected)).getHoverName()),147,135,CollectorOffers.purifiedPrice(selected)?0xFFFFD27A:0xFFBBA5CC);
         g.drawString(font, Component.translatable("screen.mdkcosmetic.stress"), 306, 27, 0xFFE6CBF6, false);
         g.drawString(font, menu.getStress() + "%", 530, 27, 0xFFFAEEFF, false);
         g.drawString(font, Component.translatable("container.inventory"), 61, 196, 0xFFD6BBEA, false);
         if (menu.isMemoryReady()) {
             g.drawString(font, Component.translatable("screen.mdkcosmetic.memory"), 310, 78, 0xFFE8CCFC, false);
             g.drawString(font, Integer.toString(menu.getMemoryTotal()), 524, 78, 0xFFC19AD7, false);
-            g.drawString(font, Component.translatable("screen.mdkcosmetic.crafting"), 310, 188, 0xFFE8CCFC, false);
-            g.drawString(font, Component.translatable("screen.mdkcosmetic.smelting_no_fuel"), 439, 188, 0xFFE8CCFC, false);
+            if (!menu.smelterOpen())
+                g.drawString(font, Component.translatable("screen.mdkcosmetic.crafting"), 310, 188, 0xFFE8CCFC, false);
         } else {
-            g.drawCenteredString(font, Component.translatable("screen.mdkcosmetic.memory_locked"), 446, 128, 0xFFCAA9D9);
+            g.drawCenteredString(font, Component.translatable(menu.isPrivateMemory() ? "memory_access.mdkcosmetic.private" : menu.isUnclaimedMemory() ? "memory_access.mdkcosmetic.unclaimed" : "screen.mdkcosmetic.memory_locked"), 446, 128, 0xFFCAA9D9);
         }
-        if (!menu.isActive())
-            g.drawCenteredString(font, Component.translatable("screen.mdkcosmetic.structure_required"), 147, 168, 0xFFFF9A9A);
+        if (!menu.isActive() && (store==null || !store.market()))
+            g.drawCenteredString(font, Component.translatable("screen.mdkcosmetic.structure_required"), 147, 184, 0xFFFF9A9A);
     }
 
     private static String compactCount(long count) {
@@ -310,21 +332,6 @@ public final class CollectorLinkScreen extends AbstractContainerScreen<Collector
         if (count >= 1000L) return (count / 1000L) + "k";
         return Long.toString(count);
     }
-    /** Shop items are drawn on top of the slots and strictly clipped to each icon.
-     *  Some detailed item models are physically larger than a vanilla GUI sprite.
-     *  Clipping prevents geometry from spilling over nearby buttons and inventory. */
-    private void renderShopIcons(GuiGraphics g) {
-        for (int row = 0; row < SHOP_ROWS; row++) for (int col = 0; col < SHOP_COLS; col++) {
-            int offer = CollectorOffers.indexAt(category, (offerRow + row) * SHOP_COLS + col);
-            if (offer < 0) continue;
-            int x = SHOP_X + col * SHOP_DX + 6;
-            int y = SHOP_Y + row * SHOP_DY + 3;
-            clipItemStart(g, x, y);
-            g.renderItem(CollectorOffers.preview(offer), leftPos + x, topPos + y);
-            g.disableScissor();
-        }
-    }
-
     /** Scissor coordinates use scaled screen pixels, not the virtual GUI canvas. */
     private void clipItemStart(GuiGraphics g, int localX, int localY) {
         int x1 = Math.round((leftPos + localX) * uiScale);
@@ -371,15 +378,34 @@ public final class CollectorLinkScreen extends AbstractContainerScreen<Collector
         g.pose().scale(uiScale, uiScale, 1.0F);
         int logicalX = (int)(mx / uiScale), logicalY = (int)(my / uiScale);
         renderBg(g,partial,logicalX,logicalY);
-        super.render(g, logicalX, logicalY, partial);
-        renderShopIcons(g);
+        boolean covered=autocraft.covers(logicalX,logicalY);
+        super.render(g, roulette.isOpen()||covered?-10000:logicalX, roulette.isOpen()||covered?-10000:logicalY, partial);
         renderMemoryCounts(g);
-        int offer = hoveredOffer(logicalX - leftPos, logicalY - topPos);
-        if (offer >= 0) {
-            ItemStack product = CollectorOffers.preview(offer);
-            g.renderTooltip(font, Component.translatable("screen.mdkcosmetic.offer_price",
-                    product.getHoverName().copy(), product.getCount(), CollectorOffers.cost(offer)), logicalX, logicalY);
-        } else renderTooltip(g, logicalX, logicalY);
+        if(!roulette.isOpen()){
+            if(!covered&&(autocraft.isOpen()||!store.modal())){
+                renderTooltip(g,logicalX,logicalY);
+                smelter.tooltip(g,logicalX,logicalY);
+            }
+            if(autocraft.isOpen())autocraft.render(g,logicalX,logicalY,partial);
+            else store.render(g,logicalX,logicalY,partial);
+        }
         g.pose().popPose();
+        if(access.open()) {
+            g.flush();
+            g.pose().pushPose();
+            g.pose().translate(0,0,750);
+            g.fill(0,0,width,height,0xC00B0712);
+            g.pose().scale(uiScale,uiScale,1);
+            access.render(g,logicalX,logicalY,partial);
+            g.pose().popPose();
+        }
+        if(roulette.isOpen()){
+            g.flush();
+            renderBlurredBackground(partial);
+            g.fill(0,0,width,height,0xA20B0712);
+            g.pose().pushPose();g.pose().scale(uiScale,uiScale,1);
+            roulette.render(g,leftPos,topPos,uiScale,logicalX,logicalY);
+            g.pose().popPose();
+        }
     }
 }

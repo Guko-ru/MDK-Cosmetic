@@ -1,0 +1,72 @@
+package com.mdk.cosmetic.progression;
+
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+
+public final class ProgressionMilestones {
+    private static final String PARTY = "ExpeditionCombatants";
+
+    private ProgressionMilestones() {}
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener(ProgressionMilestones::damage);
+        NeoForge.EVENT_BUS.addListener(ProgressionMilestones::death);
+    }
+
+    public static void award(ServerPlayer player, String path) {
+        var advancement = player.server.getAdvancements().get(ResourceLocation.fromNamespaceAndPath("mdkcosmetic", "expeditions/" + path));
+        if (advancement != null && !player.getAdvancements().getOrStartProgress(advancement).isDone())
+            player.getAdvancements().award(advancement, "done");
+    }
+
+    static void visit(ServerPlayer player, ProgressionMist.Zone zone, int tier) {
+        if (player.isCreative() || player.tickCount % 20 != 0) return;
+        switch (zone) {
+            case ASH -> { if (tier >= 2) award(player, "ash_entry"); }
+            case ARCHON -> { if (tier >= 3) award(player, "archon_entry"); }
+            case VOID -> { if (tier >= 4) award(player, "void_sight"); }
+            default -> {}
+        }
+    }
+
+    private static String bossAchievement(Entity entity) {
+        if (entity.getType() == EncounterActors.ASH_COLOSSUS.get()) return "ash_colossus";
+        if (entity.getType() == EncounterActors.RIFT_ARCHON.get()) return "rift_archon";
+        return null;
+    }
+
+    private static void damage(LivingDamageEvent.Post event) {
+        var boss = event.getEntity();
+        if (event.getNewDamage() <= 0 || bossAchievement(boss) == null
+                || !(event.getSource().getEntity() instanceof ServerPlayer player) || player.isCreative()) return;
+        var data = boss.getPersistentData();
+        var combatants = data.getCompound(PARTY);
+        if (combatants.size() >= 64) {
+            long cutoff = boss.level().getGameTime() - 12_000;
+            combatants.getAllKeys().stream().filter(key -> combatants.getLong(key) < cutoff).toList().forEach(combatants::remove);
+        }
+        String key = player.getUUID().toString();
+        if (combatants.size() < 64 || combatants.contains(key)) {
+            combatants.putLong(key, boss.level().getGameTime());
+            data.put(PARTY, combatants);
+        }
+    }
+
+    private static void death(LivingDeathEvent event) {
+        var boss = event.getEntity();
+        String achievement = bossAchievement(boss);
+        if (achievement == null || !(boss.level() instanceof ServerLevel level)) return;
+        var combatants = boss.getPersistentData().getCompound(PARTY);
+        long cutoff = level.getGameTime() - 12_000;
+        for (var player : level.getPlayers(p -> !p.isCreative() && !p.isSpectator() && p.distanceToSqr(boss) <= 96 * 96)) {
+            String key = player.getUUID().toString();
+            if (event.getSource().getEntity() == player || combatants.contains(key) && combatants.getLong(key) >= cutoff)
+                award(player, achievement);
+        }
+    }
+}

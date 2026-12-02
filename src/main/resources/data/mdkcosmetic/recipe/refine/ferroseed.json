@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mdkcosmetic:element_ferroseed"
+    }
+  ],
+  "result": {
+    "id": "minecraft:iron_ingot"
+  }
+}

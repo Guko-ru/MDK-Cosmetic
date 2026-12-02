@@ -1,0 +1,45 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SMC",
+    "IDN",
+    "PPP"
+  ],
+  "key": {
+    "S": {
+      "item": "mdkcosmetic:power_essence"
+    },
+    "M": {
+      "item": "mdkcosmetic:charged_power_essence"
+    },
+    "C": {
+      "item": "mdkcosmetic:purified_collector_coin"
+    },
+    "I": {
+      "item": "minecraft:iron_block"
+    },
+    "D": {
+      "item": "minecraft:diamond_block"
+    },
+    "N": {
+      "item": "minecraft:netherite_block"
+    },
+    "P": {
+      "item": "minecraft:tropical_fish"
+    }
+  },
+  "result": {
+    "id": "mdkcosmetic:unstable_wayfinder_z",
+    "count": 1
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "mdkanimalhats"
+      }
+    }
+  ]
+}

@@ -26,10 +26,11 @@ public final class CollectorBackpackItem extends Item {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResultHolder.pass(stack);
         if (level.isClientSide()) return InteractionResultHolder.sidedSuccess(stack, true);
         if (!(player instanceof ServerPlayer server)) return InteractionResultHolder.fail(stack);
-        if (CollectorBackpackData.linked(stack) && CollectorBackpackData.remoteCore(stack, server.getServer()) == null) {
+        if (CollectorBackpackData.linked(stack) && CollectorBackpackData.accessibleCore(stack, server) == null) {
             server.sendSystemMessage(Component.translatable("message.mdkcosmetic.backpack_memory_unavailable"));
             return InteractionResultHolder.fail(stack);
         }
+        if(CollectorBackpackData.linked(stack)){var core=CollectorBackpackData.accessibleCore(stack, server);if(core!=null&&!core.resonance().linked())core.resonance().bind(server);}
         server.openMenu(new SimpleMenuProvider((id, inventory, p) -> new CollectorBackpackMenu(id, inventory),
                 Component.translatable(CollectorBackpackData.linked(stack)
                         ? "menu.mdkcosmetic.collector_memory_terminal"
@@ -56,14 +57,15 @@ public final class CollectorBackpackItem extends Item {
             player.displayClientMessage(Component.translatable("message.mdkcosmetic.backpack_memory_not_ready"), true);
             return InteractionResult.FAIL;
         }
+        if (!core.access().permits(player, CollectorMemoryAccess.STORAGE)) { CollectorMemoryAccess.denied(player); return InteractionResult.FAIL; }
         List<ItemStack> stored = CollectorBackpackData.items(backpack, level.registryAccess());
         if (!core.depositBatch(stored)) {
             player.displayClientMessage(Component.translatable("message.mdkcosmetic.backpack_memory_full"), true);
             return InteractionResult.FAIL;
         }
         CollectorBackpackData.link(backpack, core, level);
+        core.resonance().bind(player);
         if (player instanceof ServerPlayer serverPlayer) CollectorAdvancementEvents.onBackpackLink(serverPlayer);
-        if (!player.getAbilities().instabuild) key.shrink(1);
         player.displayClientMessage(Component.translatable("message.mdkcosmetic.backpack_linked"), true);
         return InteractionResult.SUCCESS;
     }
@@ -79,7 +81,9 @@ public final class CollectorBackpackItem extends Item {
                 CollectorBackpackData.hasFilter(stack, context.registries())
                         ? Component.translatable("tooltip.mdkcosmetic.installed")
                         : Component.translatable("tooltip.mdkcosmetic.not_installed")));
-        tooltip.add(Component.translatable("tooltip.mdkcosmetic.backpack_equip_hint"));
+        tooltip.add(Component.translatable("tooltip.mdkcosmetic.backpack_equip_hint",
+                Component.keybind("key.mdkcosmetic.equipment"),
+                Component.keybind("key.mdkcosmetic.equipped_backpack")));
         if (stack.is(MDKCosmetic.COLLECTOR_BACKPACK_BASIC.get()))
             tooltip.add(Component.translatable("tooltip.mdkcosmetic.backpack_upgrade_cost"));
     }

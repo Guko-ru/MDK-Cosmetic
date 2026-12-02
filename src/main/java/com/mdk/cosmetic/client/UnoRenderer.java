@@ -19,6 +19,7 @@ import net.minecraft.resources.ResourceLocation;
 public final class UnoRenderer extends MobRenderer<UnoEntity, UnoModel> {
     private static final ResourceLocation ORIGINAL =
             ResourceLocation.fromNamespaceAndPath("mdkcosmetic", "textures/entity/uno.png");
+    private static final ResourceLocation HERALD=ResourceLocation.fromNamespaceAndPath("mdkcosmetic","textures/entity/void_trader.png");
     private final UnoModel wideModel;
     private final UnoModel slimModel;
 
@@ -53,6 +54,7 @@ public final class UnoRenderer extends MobRenderer<UnoEntity, UnoModel> {
     @Override
     public ResourceLocation getTextureLocation(UnoEntity entity) {
         PlayerSkin skin = copiedSkin(entity);
-        return skin != null ? skin.texture() : ORIGINAL;
+        if(skin!=null)return skin.texture();
+        return entity instanceof com.mdk.cosmetic.progression.ArenaHerald?HERALD:ORIGINAL;
     }
 }

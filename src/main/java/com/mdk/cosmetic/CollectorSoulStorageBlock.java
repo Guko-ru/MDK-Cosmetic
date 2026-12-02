@@ -21,6 +21,8 @@ public final class CollectorSoulStorageBlock extends Block implements EntityBloc
         return java.util.List.of(result);
     }
 
+    @Override protected void onRemove(BlockState s,Level l,BlockPos p,BlockState next,boolean moving){if(!s.is(next.getBlock())&&!l.isClientSide())CollectorResonanceData.invalidateNearby(l,p);super.onRemove(s,l,p,next,moving);}
+
     public CollectorSoulStorageBlock(Properties properties) { super(properties); }
 
     @Override

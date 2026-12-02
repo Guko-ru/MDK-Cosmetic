@@ -29,8 +29,10 @@ public final class CollectorMemoryCoreItem extends BlockItem {
         var pos=ctx.getClickedPos();
         InteractionResult result=super.place(ctx);
         if(result.consumesAction() && !ctx.getLevel().isClientSide()
-                && ctx.getLevel().getBlockEntity(pos) instanceof CollectorMemoryCoreBlockEntity core)
+                && ctx.getLevel().getBlockEntity(pos) instanceof CollectorMemoryCoreBlockEntity core) {
             core.importMemory(stored,ctx.getLevel().registryAccess());
+            if (ctx.getPlayer()!=null) core.access().placedBy(ctx.getPlayer());
+        }
         return result;
     }
     @Override public void appendHoverText(ItemStack stack,Item.TooltipContext context,List<Component> tooltip,TooltipFlag flag) {
