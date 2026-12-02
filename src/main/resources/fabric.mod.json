@@ -14,10 +14,7 @@
       "com.mdk.cosmetic.MDKCosmetic"
     ],
     "client": [
-      "com.mdk.cosmetic.client.FoxHatClient"
-    ],
-    "jei_mod_plugin": [
-      "com.mdk.cosmetic.jei.MDKJeiPlugin"
+      "com.mdk.cosmetic.client.CollectorClient"
     ]
   },
   "mixins": [
@@ -25,7 +22,8 @@
     {
       "config": "mdkcosmetic.client.mixins.json",
       "environment": "client"
-    }
+    },
+    "mdkcosmetic.armor.mixins.json"
   ],
   "accessWidener": "mdkcosmetic.accesswidener",
   "depends": {

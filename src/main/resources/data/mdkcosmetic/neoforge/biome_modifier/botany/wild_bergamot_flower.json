@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#mdkcosmetic:botany/wild_bergamot_flower",
+  "features": "mdkcosmetic:wild_bergamot_flower",
+  "step": "vegetal_decoration"
+}

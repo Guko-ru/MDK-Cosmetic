@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "mdkcosmetic:archon_armor"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "mdkcosmetic:archon_armor"
+      }
+    ]
+  }
+}

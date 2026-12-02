@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#mdkcosmetic:botany/jacaranda_tree",
+  "features": "mdkcosmetic:jacaranda_tree",
+  "step": "local_modifications"
+}

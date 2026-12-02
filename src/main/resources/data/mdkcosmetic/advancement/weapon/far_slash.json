@@ -1,0 +1,21 @@
+{
+  "parent": "mdkcosmetic:weapon/crossed_blades",
+  "display": {
+    "icon": {
+      "id": "mdkcosmetic:collector_sword"
+    },
+    "title": {
+      "translate": "advancements.mdkcosmetic.weapon.far_slash"
+    },
+    "description": {
+      "translate": "advancements.mdkcosmetic.weapon.far_slash.description"
+    },
+    "frame": "goal",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

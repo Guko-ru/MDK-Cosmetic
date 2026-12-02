@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LCL",
+    "CSC",
+    "LCL"
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "L": "#minecraft:logs",
+    "S": "mdkcosmetic:power_essence"
+  },
+  "result": {
+    "id": "mdkcosmetic:collector_wood_press_casing",
+    "count": 8
+  }
+}

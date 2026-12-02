@@ -15,14 +15,17 @@ import net.minecraft.world.level.saveddata.SavedData;
  * are preferable to trying to register a ServerLevel for every block in multiplayer. */
 public final class CollectorVoidInstances extends SavedData implements com.mdk.cosmetic.platform.LegacySavedData {
     private static final String STORAGE_ID = "mdk_collector_void_instances";
+    private static final net.minecraft.world.level.saveddata.SavedDataType<CollectorVoidInstances> CONTENT =
+            com.mdk.cosmetic.platform.SavedDataTypes.create(STORAGE_ID, CollectorVoidInstances::new, CollectorVoidInstances::load);
+
+
     public static final int SPACING = 1024;
     private final Map<UUID, Integer> slots = new HashMap<>();
     private int nextSlot;
     private final java.util.Set<UUID> welcomed = new java.util.HashSet<>();
 
     public static CollectorVoidInstances get(ServerLevel voidLevel) {
-        return voidLevel.getDataStorage().computeIfAbsent(
-                com.mdk.cosmetic.platform.SavedDataTypes.create(STORAGE_ID, CollectorVoidInstances::new, CollectorVoidInstances::load));
+        return voidLevel.getDataStorage().computeIfAbsent(CONTENT);
     }
 
     public int reserve(UUID id) {

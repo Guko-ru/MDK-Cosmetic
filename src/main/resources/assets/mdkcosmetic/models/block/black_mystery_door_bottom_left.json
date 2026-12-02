@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/door_bottom_left",
+  "textures": {
+    "bottom": "mdkcosmetic:block/mystery/black_mystery_door_bottom",
+    "top": "mdkcosmetic:block/mystery/black_mystery_door_top"
+  },
+  "render_type": "minecraft:cutout"
+}
