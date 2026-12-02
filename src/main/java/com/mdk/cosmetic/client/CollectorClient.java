@@ -1,0 +1,155 @@
+package com.mdk.cosmetic.client;
+
+import com.mdk.cosmetic.MDKCosmetic;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.client.resources.model.EquipmentClientInfo;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+
+// Client-only entrypoint: dedicated servers never load model classes.
+@Mod(value = MDKCosmetic.MOD_ID, dist = Dist.CLIENT)
+public final class CollectorClient {
+    public CollectorClient(IEventBus modBus) {
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) ->
+            event.enqueueWork(CollectorClient::registerItemColors));
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterRangeSelectItemModelPropertyEvent event) -> {
+            event.register(id("backpack_skin"), CollectorItemModels.BackpackSkin.CODEC);
+            event.register(id("sword_style"), CollectorItemModels.SwordStyle.CODEC);
+        });
+        modBus.addListener((RegisterColorHandlersEvent.ItemTintSources event) ->
+            event.register(id("cosmetic_color"), CollectorItemModels.CosmeticTint.CODEC));
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent event) ->
+            event.register(id("collector_equipment"), CollectorItemModels.Equipment.CODEC));
+        modBus.addListener(MultiblockPreview::register);
+        modBus.addListener(CollectorWikiStructureView::registerPreview);
+        modBus.addListener(AdditionalModelsEvent::registerNative);
+        modBus.addListener(AdditionalModelsEvent::loadNative);
+        com.mdk.cosmetic.client.eyes.EyeClient.register(modBus);
+        WayfinderColors.register(modBus);
+        CityClient.register(modBus);
+        ShardGuardClient.register(modBus);
+        ArchonClient.register(modBus);
+        CinderClient.register(modBus);
+        CollectorMachineClient.register(modBus);
+        modBus.addListener(CollectorGeologyRendering::register);
+        AdditionalModelsEvent.subscribe(CollectorGeologyRendering::registerModels);
+        AdditionalModelsEvent.subscribe(CollectorIndustryCasingModels::registerModels);
+        modBus.addListener(CollectorIndustryCasingModels::bake);
+        CollectorShipScreen.register(modBus);
+        CollectorShipViewClient.register(modBus);
+        CollectorShipHarpoonClient.register(modBus);
+        modBus.addListener(CollectorClient::registerClientExtensions);
+        modBus.addListener(CollectorClient::registerScreens);
+        modBus.addListener(CollectorEquipmentKeys::register);
+        modBus.addListener(CollectorRadial::register);
+        NeoForge.EVENT_BUS.addListener(CollectorRadial::render);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e)->CollectorRadial.tick());
+        modBus.addListener(CollectorHelpersClient::keys);
+        modBus.addListener(CollectorHelpersClient::renderers);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e)->CollectorHelpersClient.tick());
+        NeoForge.EVENT_BUS.addListener(CollectorHelpersClient::worldRender);
+        NeoForge.EVENT_BUS.addListener(CollectorHelpersClient::movement);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered.class,
+                com.mdk.cosmetic.platform.CancellableListeners.listener(CollectorHelpersClient::interaction));
+        NeoForge.EVENT_BUS.addListener(CollectorEquipmentKeys::onTick);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> CollectorStyleClient.clear());
+        modBus.addListener(CollectorClient::registerPlayerHelmetLayers);
+        NeoForge.EVENT_BUS.addListener(CollectorTooltip::onTooltip);
+        NeoForge.EVENT_BUS.addListener(CollectorDialogueOverlay::onRenderGui);
+        NeoForge.EVENT_BUS.addListener(GreedVignetteOverlay::onRenderGui);
+        NeoForge.EVENT_BUS.addListener(UnoEncounterOverlay::onRenderGui);
+        NeoForge.EVENT_BUS.addListener(UnoEncounterOverlay::onCameraAngles);
+    }
+
+    private static void registerPlayerHelmetLayers(net.neoforged.neoforge.client.event.EntityRenderersEvent.AddLayers event) {
+        for (net.minecraft.world.entity.player.PlayerModelType skin : event.getSkins()) {
+            var renderer = event.getPlayerRenderer(skin);
+            if (renderer != null) {
+                renderer.addLayer(new CollectorHelmetHeadLayer<>(renderer));
+                renderer.addLayer(new CollectorBackpackLayer(renderer));
+                renderer.addLayer(new CollectorStyleClient.CarriedSword(renderer));
+                renderer.addLayer(new CollectorHelpersClient.Orbit(renderer));
+            }
+        }
+    }
+
+    private static net.minecraft.resources.Identifier id(String path) {
+        return net.minecraft.resources.Identifier.fromNamespaceAndPath(MDKCosmetic.MOD_ID, path);
+    }
+
+    private static void registerScreens(RegisterMenuScreensEvent event) {
+        event.register(com.mdk.cosmetic.CollectorEssenceIndustry.MENU.get(), CollectorExtractorScreen::new);
+        event.register(com.mdk.cosmetic.CollectorWeaponPedestal.MENU.get(), CollectorPedestalScreen::new);
+        event.register(com.mdk.cosmetic.CollectorEssenceIndustry.PROCESSOR_MENU.get(), CollectorLiquidProcessorScreen::new);
+        event.register(com.mdk.cosmetic.CollectorSpawnerRegistry.MENU.get(), CollectorSpawnerScreen::new);
+        event.register(com.mdk.cosmetic.CollectorAutomationRegistry.RECYCLER_MENU.get(), CollectorRecyclerScreen::new);
+        event.register(com.mdk.cosmetic.CollectorAutomationRegistry.PORT_MENU.get(), CollectorTransferScreen::new);
+        event.register(com.mdk.cosmetic.CollectorFarm.MENU.get(), CollectorFarmScreen::new);
+        event.register(com.mdk.cosmetic.CollectorGeology.MENU.get(), CollectorGeologyScreen::new);
+        event.register(com.mdk.cosmetic.CollectorDevices.MENU.get(), CollectorWayfinderScreen::new);
+        event.register(MDKCosmetic.ESSENCE_WORKTABLE_MENU.get(), EssenceWorktableScreen::new);
+        event.register(MDKCosmetic.COLLECTOR_LINK_MENU.get(), CollectorLinkScreen::new);
+        event.register(MDKCosmetic.COLLECTOR_MEMORY_MENU.get(), CollectorMemoryScreen::new);
+        event.register(MDKCosmetic.COLLECTOR_BACKPACK_MENU.get(), CollectorBackpackScreen::new);
+        event.register(MDKCosmetic.COLLECTOR_EQUIPPED_BACKPACK_MENU.get(), CollectorBackpackScreen::new);
+        event.register(MDKCosmetic.COLLECTOR_EQUIPMENT_MENU.get(), CollectorEquipmentScreen::new);
+        event.register(MDKCosmetic.COLLECTOR_SMELTER_MENU.get(), CollectorSmelterScreen::new);
+    }
+
+    private static void registerItemColors() {
+        CollectorItemModels.tint(CollectorBackpackDesign::tint, MDKCosmetic.COLLECTOR_BACKPACK_BASIC.get(), MDKCosmetic.COLLECTOR_BACKPACK_REINFORCED.get());
+        // Generated armor item icons tint layer 1; the Collector 3D helmet tints only its secondary overlay (index 0).
+        CollectorItemModels.tint((stack, tintIndex) -> tintIndex == 1
+                ? CollectorTrimColors.color(stack) : 0xFFFFFFFF,
+                MDKCosmetic.COLLECTOR_CHESTPLATE.get(), MDKCosmetic.COLLECTOR_LEGGINGS.get(),
+                MDKCosmetic.COLLECTOR_BOOTS.get());
+        CollectorItemModels.tint((stack, tintIndex) -> tintIndex == 0
+                ? CollectorTrimColors.color(stack) : 0xFFFFFFFF, MDKCosmetic.COLLECTOR_HELMET.get());
+        CollectorItemModels.tint((stack, tintIndex) -> tintIndex == 1 ? 0xFFF2E8FF : 0xFFFFFFFF,
+                MDKCosmetic.COLLECTOR_BACKPACK_CRAFTING.get(),
+                MDKCosmetic.COLLECTOR_BACKPACK_FURNACE.get(),
+                MDKCosmetic.COLLECTOR_BACKPACK_TOTEM.get());
+        CollectorItemModels.tint((stack, tintIndex) -> tintIndex == 1 ? 0xFFDDF4FF : 0xFFFFFFFF,
+                MDKCosmetic.COLLECTOR_BACKPACK_MAGNET.get());
+    }
+
+    private static EquipmentSlot slot(ItemStack stack) {
+        var wearable = stack.get(net.minecraft.core.component.DataComponents.EQUIPPABLE);
+        return wearable == null ? EquipmentSlot.HEAD : wearable.slot();
+    }
+
+    private static void registerClientExtensions(RegisterClientExtensionsEvent event) {
+        var plates = new CollectorArmorModel();
+        final IClientItemExtensions collectorArmorExtensions = new IClientItemExtensions() {
+            @Override
+            public net.minecraft.client.model.Model getGenericArmorModel(ItemStack stack, EquipmentClientInfo.LayerType type, net.minecraft.client.model.Model original) {
+                var slot = slot(stack);
+                return slot == EquipmentSlot.HEAD || !(original instanceof HumanoidModel<?> humanoid) ? original : plates.bind(humanoid, slot);
+            }
+
+            @Override
+            public int getDefaultDyeColor(ItemStack stack) {
+                return CollectorTrimColors.color(stack);
+            }
+
+            @Override
+            public int getArmorLayerTintColor(ItemStack stack,
+                    EquipmentClientInfo.Layer layer, int layerIdx, int fallbackColor) {
+                if (stack.is(MDKCosmetic.COLLECTOR_HELMET.get())) return 0;
+                return layer.dyeable().isPresent() ? CollectorTrimColors.color(stack) : 0xFFFFFFFF;
+            }
+        };
+        event.registerItem(collectorArmorExtensions, MDKCosmetic.COLLECTOR_HELMET.get(),
+                MDKCosmetic.COLLECTOR_CHESTPLATE.get(), MDKCosmetic.COLLECTOR_LEGGINGS.get(),
+                MDKCosmetic.COLLECTOR_BOOTS.get());
+    }
+}

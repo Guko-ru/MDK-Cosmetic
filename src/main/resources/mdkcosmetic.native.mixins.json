@@ -3,16 +3,22 @@
   "package": "com.mdk.cosmetic.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
-    "ItemPropertiesMixin",
-    "BlockPropertiesMixin",
     "SquidMovementMixin",
     "PickupTargetMixin",
-    "SoulAllianceMixin"
+    "SoulAllianceMixin",
+    "ItemPickupTargetAccessor",
+    "SignBlockEntityTypeAccessor",
+    "RegistrySerializationContext",
+    "LegacyBlockRemovalMixin",
+    "ChunkEntityTracking",
+    "ChunkEntityTracking$Tracked",
+    "RegistrySerializationContext$ProviderAccess"
   ],
   "client": [
-    "client.EquipmentRenderStateMixin",
-    "client.EquipmentExtractionMixin",
-    "client.UnoRendererDispatchMixin"
+    "client.DeferredAvatarModelMixin",
+    "client.EditBoxFilterMixin",
+    "client.NativeEquipmentPoseMixin",
+    "client.LevelSubmitNodesAccess"
   ],
   "injectors": {
     "defaultRequire": 1

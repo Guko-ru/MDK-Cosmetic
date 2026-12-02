@@ -1,0 +1,87 @@
+package com.mdk.cosmetic.client;
+
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+
+import com.mdk.cosmetic.CollectorShip;
+import com.mdk.cosmetic.CollectorShipStationBlockEntity;
+import com.mdk.cosmetic.MDKCosmetic;
+import com.mdk.cosmetic.CollectorResonanceData;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.ModelEvent;
+
+/** Chunk-baked pedestal/cabinet, one baked moving wheel, and bounded emissive inserts. */
+final class CollectorShipStationRenderer implements ProceduralBlockRenderer<CollectorShipStationBlockEntity> {
+    private static final Identifier WHEEL = model("collector_ship_helm_wheel");
+    private static final Identifier HELM_LIGHTS = model("collector_ship_helm_body_lights");
+    private static final Identifier WHEEL_LIGHTS = model("collector_ship_helm_wheel_lights");
+    private static final Identifier CONSOLE_LIGHTS = model("collector_ship_control_body_lights");
+    private static final RenderType TYPE = RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS);
+
+    CollectorShipStationRenderer(BlockEntityRendererProvider.Context context) { }
+
+    static void registerModels(IEventBus bus) {
+        AdditionalModelsEvent.subscribe((com.mdk.cosmetic.client.AdditionalModelsEvent event) -> {
+            event.register(WHEEL);
+            event.register(HELM_LIGHTS);
+            event.register(WHEEL_LIGHTS);
+            event.register(CONSOLE_LIGHTS);
+        });
+    }
+
+    private static Identifier model(String name) {
+        return Identifier.fromNamespaceAndPath(
+                MDKCosmetic.MOD_ID, "block/" + name);
+    }
+
+    @Override public int getViewDistance() { return 64; }
+
+    public AABB getRenderBoundingBox(CollectorShipStationBlockEntity station) {
+        return new AABB(station.getBlockPos()).inflate(.22, 0, .22).expandTowards(0, .6, 0);
+    }
+
+    @Override public void render(CollectorShipStationBlockEntity station, float partial,
+            PoseStack pose, DeferredGeometry buffers, int light, int overlay, net.minecraft.world.phys.Vec3 camera) {
+        if (station.getLevel() == null) return;
+        boolean helm = station.getBlockState().is(CollectorShip.HELM_ITEM.get().getBlock());
+        double time = station.getLevel().getGameTime() + partial;
+        double wave = .5 + .5 * Math.sin(time * .035);
+        int color = CollectorResonanceData.mix(station.primary(), station.secondary(), wave);
+        int pale = CollectorResonanceData.mix(color, 0xFFFFFF, .18);
+        float pulse = (float) (.91 + .055 * Math.sin(time * .095));
+        pose.pushPose();
+        pose.translate(.5, 0, .5);
+        var facing = station.getBlockState().getValue(HorizontalDirectionalBlock.FACING);
+        pose.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));
+        pose.translate(-.5, 0, -.5);
+        if (station.powered()) render(helm ? HELM_LIGHTS : CONSOLE_LIGHTS, station, pose, buffers,
+                LightCoordsUtil.FULL_BRIGHT, overlay, color, pulse);
+        if (helm) {
+            pose.translate(.5, 15 / 16.0, 5.2 / 16.0);
+            pose.mulPose(Axis.ZP.rotationDegrees(station.wheelAngle(partial)));
+            pose.translate(-.5, -15 / 16.0, -5.2 / 16.0);
+            render(WHEEL, station, pose, buffers, light, overlay, 0xFFFFFF, 1);
+            if (station.powered()) render(WHEEL_LIGHTS, station, pose, buffers,
+                    LightCoordsUtil.FULL_BRIGHT, overlay, pale, pulse);
+        }
+        pose.popPose();
+    }
+
+    private static void render(Identifier id, CollectorShipStationBlockEntity station,
+            PoseStack pose, DeferredGeometry buffers, int light, int overlay, int color, float strength) {
+        var minecraft = Minecraft.getInstance();
+        var model = AdditionalModelsEvent.model(id);
+        NativeBlockQuads.renderModel(pose.last(), buffers.getBuffer(TYPE),
+                model, ((color >> 16) & 255) / 255F * strength,
+                ((color >> 8) & 255) / 255F * strength, (color & 255) / 255F * strength, light, overlay);
+    }
+}

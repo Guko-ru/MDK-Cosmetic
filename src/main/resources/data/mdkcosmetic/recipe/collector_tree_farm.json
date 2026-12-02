@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LAL",
+    "CTC",
+    "RSR"
+  ],
+  "key": {
+    "L": "#minecraft:logs",
+    "A": "minecraft:iron_axe",
+    "C": "minecraft:copper_ingot",
+    "T": "minecraft:piston",
+    "R": "minecraft:redstone",
+    "S": "mdkcosmetic:power_essence"
+  },
+  "result": {
+    "id": "mdkcosmetic:collector_tree_farm",
+    "count": 1
+  }
+}

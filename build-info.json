@@ -2,29 +2,40 @@
   "loader": "NeoForge",
   "minecraft": "26.2",
   "loader_build": "26.2.0.93",
-  "mod_version": "1.18.79",
+  "version": "1.20.42",
   "java": 25,
-  "artifact": "MDK-Cosmetic-26.2-NeoForge-1.18.79.jar",
-  "sha256": "88e363b2333e53f5551848ce304613f0e162254d267974970018986d0a8cc01a",
-  "fabric_api": null,
+  "file": "MDK-Cosmetic-26.2-NeoForge-1.20.42.jar",
+  "bytes": 11931712,
+  "sha256": "e3f9794022401d4f56ee30812e434dcb40c830fc2a43e6bb3534404e6a159699",
+  "status": "verified",
   "validation": {
-    "required_game_tests_passed": 9,
-    "client_item_models_checked": 1208,
-    "native_slot_hits": true,
-    "machine_tiers": [
-      1,
-      2
-    ],
-    "gui_configurations": 4,
-    "creative_tabs": true,
-    "boss_phases": "black first phase with black effects; opponent skin and equipment in second phase",
-    "fabric_class_references": 0,
-    "native_armor_render": "3 equipped actors, custom hats, dye, glint and diamond trim, visually verified",
-    "native_non_dyeable_layer_tints": true,
-    "native_multiblock_3d_preview": "27 depth-tested item models",
-    "custom_hats_without_vanilla_helmet_cube": true,
-    "native_custom_armor_poses": "3 armor stand head rotations match native animation, with custom visibility preserved",
-    "native_chest_loot": "9 native modifiers loaded; seeded mineshaft rolls produce the Collector enchantment book"
+    "new_profile_first_person_body": false,
+    "backpack_default": "V",
+    "helpers_default": "H",
+    "saved_control_bindings_preserved": true,
+    "saved_first_person_preferences_preserved": true,
+    "client_muted": true,
+    "required_gametests_passed": 4,
+    "jei_recipe_registration": true,
+    "in_game_wiki_from_pause_menu": true,
+    "client_baked_item_models": 557
   },
-  "license": "MDK Cosmetic Non-Commercial License 1.1"
+  "previous_artifact_verification": {
+    "sha256": "1a17316f85d160f717ae9c65aa647bfa5ce7dd09f8cd4a482ab0133718e97d37",
+    "validation": {
+      "required_gametests_passed": 4,
+      "client_item_models": 557,
+      "client_obj_materials_no_missing_textures": 11,
+      "wiki_opened_in_world": true,
+      "packaged_server_gametests": true,
+      "packaged_client": true,
+      "armor_visibility_payload": true,
+      "jei_integration": true,
+      "jei": "30.48.0.244",
+      "mezz_config": "0.6.6",
+      "multiplayer_remote_pair": true
+    }
+  },
+  "source_archive": "MDK-Cosmetic-26.2-NeoForge-1.20.42-source.zip",
+  "source_sha256": "e2965b695793374d79fbbd5622d5ac2c13973ad9f18eac4322ef66a7bee8c2c6"
 }

@@ -1,22 +1,23 @@
 package com.mdk.cosmetic.platform;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.Identifier;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
 public final class RegistryBatch<R> {
-    private final Registry<R> registry;
-    private final String namespace;
-    private final List<RegistryEntry<R,?>> entries=new ArrayList<>();
-    private RegistryBatch(Registry<R> registry,String namespace){this.registry=registry;this.namespace=namespace;}
-    @SuppressWarnings("unchecked") public static <R> RegistryBatch<R> create(ResourceKey<? extends Registry<R>> key,String namespace){return new RegistryBatch<>((Registry<R>)BuiltInRegistries.REGISTRY.getValue(key.identifier()),namespace);}
-    public static <R> RegistryBatch<R> createValues(String namespace){return new RegistryBatch<>(null,namespace);}
-    public <T extends R> RegistryEntry<R,T> register(String name,Supplier<T> factory){var entry=new RegistryEntry<R,T>(registry,Identifier.fromNamespaceAndPath(namespace,name),factory);entries.add(entry);return entry;}
-    public void register(net.neoforged.bus.api.IEventBus bus){
-        if(registry==null){registerAll();return;}
-        bus.addListener((net.neoforged.neoforge.registries.RegisterEvent event)->{if(event.getRegistryKey().equals(registry.key()))registerAll();});
-    }
-    public void registerAll(){entries.forEach(RegistryEntry::register);}
+ private final DeferredRegister<R> delegate;
+ private final String namespace;
+ private final ResourceKey<? extends Registry<R>> key;
+ private RegistryBatch(ResourceKey<? extends Registry<R>> key,String namespace){this.key=key;this.namespace=namespace;delegate=DeferredRegister.create(key,namespace);}
+ public static <R> RegistryBatch<R> create(ResourceKey<? extends Registry<R>> key,String namespace){return new RegistryBatch<>(key,namespace);}
+ public <T extends R> RegistryEntry<R,T> register(String id,Supplier<T> factory){return new RegistryEntry<>(key,delegate.register(id, () -> {
+  var registry = net.minecraft.core.registries.BuiltInRegistries.REGISTRY.getValue(key.identifier());
+  try (var ignored = RegistryContext.enter(registry, net.minecraft.resources.Identifier.fromNamespaceAndPath(namespace, id))) {
+   return factory.get();
+  }
+ }));}
+ public void register(IEventBus bus){delegate.register(bus);}
+ public void addAlias(net.minecraft.resources.Identifier from, net.minecraft.resources.Identifier to) {
+  delegate.addAlias(from, to);
+ }
 }

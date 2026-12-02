@@ -22,7 +22,7 @@
       "trigger": "minecraft:impossible"
     }
   },
-  "parent": "mdkcosmetic:wardrobe",
+  "parent": "mdkcosmetic:root",
   "rewards": {
     "experience": 70
   }

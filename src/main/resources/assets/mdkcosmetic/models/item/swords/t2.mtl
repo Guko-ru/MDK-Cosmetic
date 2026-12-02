@@ -1,0 +1,14 @@
+newmtl hilt
+Kd 1 1 1
+Ka 0 0 0
+map_Kd #hilt
+
+newmtl gem
+Kd 1 1 1
+Ka 0.8 0.8 0.8
+map_Kd #hilt
+
+newmtl blade
+Kd 1 1 1
+Ka 0.38 0.38 0.38
+map_Kd #blade

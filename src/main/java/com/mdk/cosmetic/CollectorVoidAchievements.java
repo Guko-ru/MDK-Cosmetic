@@ -36,10 +36,10 @@ public final class CollectorVoidAchievements {
     }
 
     private static boolean fullArmor(ServerPlayer player) {
-        return player.getItemBySlot(EquipmentSlot.HEAD).is(MDKCosmetic.COLLECTOR_HELMET.get())
-                && player.getItemBySlot(EquipmentSlot.CHEST).is(MDKCosmetic.COLLECTOR_CHESTPLATE.get())
-                && player.getItemBySlot(EquipmentSlot.LEGS).is(MDKCosmetic.COLLECTOR_LEGGINGS.get())
-                && player.getItemBySlot(EquipmentSlot.FEET).is(MDKCosmetic.COLLECTOR_BOOTS.get());
+        return CollectorArmorTiers.equipped(player,EquipmentSlot.HEAD)
+                && CollectorArmorTiers.equipped(player,EquipmentSlot.CHEST)
+                && CollectorArmorTiers.equipped(player,EquipmentSlot.LEGS)
+                && CollectorArmorTiers.equipped(player,EquipmentSlot.FEET);
     }
 
     /** Already completed bosses are recognized retroactively from vanilla advancements. */

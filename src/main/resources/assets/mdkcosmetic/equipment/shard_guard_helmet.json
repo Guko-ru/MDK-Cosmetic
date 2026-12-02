@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "mdkcosmetic:shard_guard_helmet"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "mdkcosmetic:shard_guard_helmet"
+      }
+    ]
+  }
+}
