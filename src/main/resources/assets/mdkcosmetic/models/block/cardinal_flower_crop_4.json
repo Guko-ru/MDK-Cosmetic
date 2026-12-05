@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:block/crop",
-  "textures": {
-    "crop": "mdkcosmetic:block/cardinal_flower_crop_4"
-  },
-  "render_type": "minecraft:cutout"
-}

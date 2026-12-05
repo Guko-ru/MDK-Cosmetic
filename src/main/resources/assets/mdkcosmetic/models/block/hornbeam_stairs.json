@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/stairs",
-  "textures": {
-    "bottom": "mdkcosmetic:block/hornbeam_planks",
-    "side": "mdkcosmetic:block/hornbeam_planks",
-    "top": "mdkcosmetic:block/hornbeam_planks"
-  }
-}

@@ -1,6 +1,0 @@
-{
-  "type": "neoforge:add_features",
-  "biomes": "#mdkcosmetic:botany/paperbark_tree",
-  "features": "mdkcosmetic:paperbark_tree",
-  "step": "local_modifications"
-}

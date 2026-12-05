@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/slab_top",
-  "textures": {
-    "bottom": "mdkcosmetic:block/redwood_planks",
-    "side": "mdkcosmetic:block/redwood_planks",
-    "top": "mdkcosmetic:block/redwood_planks"
-  }
-}

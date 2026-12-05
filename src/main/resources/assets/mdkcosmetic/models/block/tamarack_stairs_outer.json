@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/outer_stairs",
-  "textures": {
-    "bottom": "mdkcosmetic:block/tamarack_planks",
-    "side": "mdkcosmetic:block/tamarack_planks",
-    "top": "mdkcosmetic:block/tamarack_planks"
-  }
-}

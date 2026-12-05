@@ -1,8 +1,0 @@
-{
-  "type": "minecraft:smelting",
-  "category": "misc",
-  "ingredient": {"tag": "mdkcosmetic_validation:smeltable"},
-  "result": {"id": "minecraft:gold_ingot"},
-  "experience": 0.0,
-  "cookingtime": 200
-}

@@ -1,6 +1,0 @@
-{
-  "type": "neoforge:add_features",
-  "biomes": "#mdkcosmetic:botany/hornbeam_tree",
-  "features": "mdkcosmetic:hornbeam_tree",
-  "step": "local_modifications"
-}

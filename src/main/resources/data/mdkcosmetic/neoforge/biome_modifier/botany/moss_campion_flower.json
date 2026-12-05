@@ -1,6 +1,0 @@
-{
-  "type": "neoforge:add_features",
-  "biomes": "#mdkcosmetic:botany/moss_campion_flower",
-  "features": "mdkcosmetic:moss_campion_flower",
-  "step": "vegetal_decoration"
-}

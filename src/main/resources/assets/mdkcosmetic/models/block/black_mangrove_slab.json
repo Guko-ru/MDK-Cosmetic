@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/slab",
-  "textures": {
-    "bottom": "mdkcosmetic:block/black_mangrove_planks",
-    "side": "mdkcosmetic:block/black_mangrove_planks",
-    "top": "mdkcosmetic:block/black_mangrove_planks"
-  }
-}

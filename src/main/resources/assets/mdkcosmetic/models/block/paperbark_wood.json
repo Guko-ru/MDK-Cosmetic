@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:block/cube_column",
-  "textures": {
-    "end": "mdkcosmetic:block/paperbark_log",
-    "side": "mdkcosmetic:block/paperbark_log"
-  }
-}

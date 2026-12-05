@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "mdkcosmetic:block/cardinal_flower_flower"
-  }
-}

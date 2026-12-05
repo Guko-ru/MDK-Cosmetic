@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:block/template_trapdoor_open",
-  "textures": {
-    "texture": "mdkcosmetic:block/redwood_trapdoor"
-  },
-  "render_type": "minecraft:cutout"
-}

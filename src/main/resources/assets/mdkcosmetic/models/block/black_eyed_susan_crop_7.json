@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:block/crop",
-  "textures": {
-    "crop": "mdkcosmetic:block/black_eyed_susan_crop_7"
-  },
-  "render_type": "minecraft:cutout"
-}

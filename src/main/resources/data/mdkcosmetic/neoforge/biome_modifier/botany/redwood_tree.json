@@ -1,6 +1,0 @@
-{
-  "type": "neoforge:add_features",
-  "biomes": "#mdkcosmetic:botany/redwood_tree",
-  "features": "mdkcosmetic:redwood_tree",
-  "step": "local_modifications"
-}

@@ -1,6 +1,0 @@
-{
-  "type": "neoforge:add_features",
-  "biomes": "#mdkcosmetic:botany/edelweiss_flower",
-  "features": "mdkcosmetic:edelweiss_flower",
-  "step": "vegetal_decoration"
-}

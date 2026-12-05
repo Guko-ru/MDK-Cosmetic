@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/orientable",
-  "textures": {
-    "front": "mdkcosmetic:block/collector_tree_farm_front_active",
-    "top": "mdkcosmetic:block/collector_farm_casing",
-    "side": "mdkcosmetic:block/collector_farm_casing"
-  }
-}

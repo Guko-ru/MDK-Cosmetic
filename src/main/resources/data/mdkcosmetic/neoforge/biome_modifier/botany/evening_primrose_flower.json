@@ -1,6 +1,0 @@
-{
-  "type": "neoforge:add_features",
-  "biomes": "#mdkcosmetic:botany/evening_primrose_flower",
-  "features": "mdkcosmetic:evening_primrose_flower",
-  "step": "vegetal_decoration"
-}

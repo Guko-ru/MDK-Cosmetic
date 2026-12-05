@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:block/cube_column",
-  "textures": {
-    "end": "mdkcosmetic:block/ghaf_log",
-    "side": "mdkcosmetic:block/ghaf_log"
-  }
-}

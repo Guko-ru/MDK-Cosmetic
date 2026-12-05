@@ -1,8 +1,0 @@
-{
-  "replace": false,
-  "values": [
-    "minecraft:villages",
-    "minecraft:pillager_outposts",
-    { "id": "integrated_villages:regular_villages", "required": false }
-  ]
-}

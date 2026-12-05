@@ -1,6 +1,0 @@
-{
-  "type": "neoforge:add_features",
-  "biomes": "#mdkcosmetic:botany/desert_marigold_flower",
-  "features": "mdkcosmetic:desert_marigold_flower",
-  "step": "vegetal_decoration"
-}

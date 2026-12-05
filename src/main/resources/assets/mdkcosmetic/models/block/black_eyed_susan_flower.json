@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:block/cross",
-  "textures": {
-    "cross": "mdkcosmetic:block/black_eyed_susan_flower"
-  },
-  "render_type": "minecraft:cutout"
-}

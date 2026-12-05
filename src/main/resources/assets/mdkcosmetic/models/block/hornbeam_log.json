@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:block/cube_column",
-  "textures": {
-    "end": "mdkcosmetic:block/hornbeam_log_top",
-    "side": "mdkcosmetic:block/hornbeam_log"
-  }
-}

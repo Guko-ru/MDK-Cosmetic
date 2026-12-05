@@ -1,6 +1,0 @@
-{
-  "type": "mdkcosmetic:archon_city",
-  "biomes": "#mdkcosmetic:has_structure/archon_city",
-  "step": "surface_structures",
-  "spawn_overrides": {}
-}

@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:block/cross",
-  "textures": {
-    "cross": "mdkcosmetic:block/jacaranda_sapling"
-  },
-  "render_type": "minecraft:cutout"
-}

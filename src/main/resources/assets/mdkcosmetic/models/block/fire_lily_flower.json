@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:block/cross",
-  "textures": {
-    "cross": "mdkcosmetic:block/fire_lily_flower"
-  },
-  "render_type": "minecraft:cutout"
-}

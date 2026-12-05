@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/stairs",
-  "textures": {
-    "bottom": "mdkcosmetic:block/silver_fir_planks",
-    "side": "mdkcosmetic:block/silver_fir_planks",
-    "top": "mdkcosmetic:block/silver_fir_planks"
-  }
-}

@@ -1,6 +1,0 @@
-{
-  "type": "neoforge:add_features",
-  "biomes": "#mdkcosmetic:botany/jade_vine_flower",
-  "features": "mdkcosmetic:jade_vine_flower",
-  "step": "vegetal_decoration"
-}
