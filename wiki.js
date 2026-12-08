@@ -4,21 +4,24 @@ const data = window.MDK_WIKI;
 const byId = new Map(data.entries.map(article => [article.id, article]));
 for (const [id, entry] of Object.entries(data.vanilla)) byId.set(id, {...entry, id, vanilla: true});
 const structures = new Map(data.structures.map(structure => [structure.id, structure]));
+const guides = new Map(data.guides.map(guide => [guide.id, guide]));
 const sections = new Map(data.sections);
 const liquids = new Map(data.industry.liquids.map(liquid => [liquid.id, liquid]));
 const content = document.querySelector("#content");
 const navigation = document.querySelector("#sections");
 const search = document.querySelector("#search");
-const number = new Intl.NumberFormat("ru");
+const {code: locale, t} = window.MDK_LOCALE;
+const number = new Intl.NumberFormat(locale);
+const collator = new Intl.Collator(locale);
 const recipeTypes = {
-  crafting_shaped: "Верстак", crafting_shapeless: "Верстак", meteor: "Метеоритный крафт",
-  smelting: "Печь", blasting: "Плавильная печь", smithing_transform: "Кузнечный стол",
-  stonecutting: "Камнерез", campfire_cooking: "Костёр", smoking: "Коптильня"
+  crafting_shaped: t("craftingTable"), crafting_shapeless: t("craftingTable"), meteor: t("meteorCraft"),
+  smelting: t("furnace"), blasting: t("blastFurnace"), smithing_transform: t("smithingTable"),
+  stonecutting: t("stonecutter"), campfire_cooking: t("campfire"), smoking: t("smoker")
 };
-const normalize = text => text.toLocaleLowerCase("ru").replaceAll("ё", "е").trim();
-const reference = /\[\[([a-z_]+:[a-z0-9_/.\-]+)\|([^\]]+)\]\]/g;
-const withoutLinks = value => value.replace(reference, "$2");
-const articles = data.entries.slice().sort((a, b) => a.title.localeCompare(b.title, "ru"));
+const normalize = text => text.normalize("NFC").toLocaleLowerCase(locale).replaceAll("ё", "е").trim();
+const reference = /\[\[([a-z_]+:[a-z0-9_/.\-]+)(?:\|([^\]]+))?\]\]/g;
+const withoutLinks = value => value.replace(reference, (_, id, label) => label || referenceTitle(id));
+const articles = data.entries.slice().sort((a, b) => collator.compare(a.title, b.title));
 const recipeUsage = new Map();
 for (const article of articles) {
   for (const recipe of article.recipes) for (const choices of recipe.slots) for (const choice of choices) {
@@ -35,9 +38,9 @@ const index = new Map(articles.map(article => [article.id, searchIndex(article.t
   ...article.recipes.flatMap(recipe => recipe.slots.flatMap(choices => choices.map(option => option.name)))
 ].join(" "))]));
 const extraPages = [
-  ...data.guides.map(guide => ({...guide, route: "#guide=" + guide.id, kind: "Руководство",
+  ...data.guides.map(guide => ({...guide, route: "#guide=" + guide.id, kind: t("guide"),
     index: searchIndex(guide.title, [guide.id], [guide.intro, ...guide.steps.flat(2)].join(" "))})),
-  ...data.structures.map(structure => ({...structure, route: "#structure=" + structure.id, kind: "Конструкция",
+  ...data.structures.map(structure => ({...structure, route: "#structure=" + structure.id, kind: t("structure"),
     index: searchIndex(structure.title, [structure.id, ...(structure.aliases || [])], structure.summary || "")}))
 ];
 const searchable = [
@@ -58,8 +61,8 @@ function score(record, query) {
   if (tokens.every(token => labels.includes(token) || body.includes(token))) return priority;
   return 0;
 }
-document.querySelector("#edition").textContent = `Версия ${data.version} · ${data.platform}`;
-document.querySelector("#footer").textContent = `Справочник MDK Cosmetic ${data.version}. Данные из реестров, рецептов и таблиц добычи мода.`;
+document.querySelector("#edition").textContent = t("edition", {version: data.version, platform: data.platform});
+document.querySelector("#footer").textContent = t("footer", {version: data.version});
 
 function node(type, text, className) {
   const element = document.createElement(type);
@@ -81,13 +84,20 @@ function itemLink(id, label, illustrated = true) {
   result.append(document.createTextNode(label || article.title));
   return result;
 }
+function referenceTitle(id) {
+  const [kind, key] = id.split(":");
+  if (kind === "guide") return guides.get(key)?.title || id;
+  if (kind === "structure") return structures.get(key)?.title || id;
+  return byId.get(id)?.title || id;
+}
 function prose(text, parent) {
   let last = 0;
   for (const match of text.matchAll(reference)) {
     parent.append(document.createTextNode(text.slice(last, match.index)));
     const [ , id, label ] = match;
     const [kind, key] = id.split(":");
-    parent.append(kind === "guide" || kind === "structure" ? link(`#${kind}=${key}`, label, "topic-link") : itemLink(id, label));
+    parent.append(kind === "guide" || kind === "structure" ?
+      link(`#${kind}=${key}`, label || referenceTitle(id), "topic-link") : itemLink(id, label));
     last = match.index + match[0].length;
   }
   parent.append(document.createTextNode(text.slice(last)));
@@ -124,13 +134,13 @@ function categoryOfLocation(params) {
   return byId.get(params.get("item"))?.section ?? params.get("section");
 }
 function renderNav(params) {
-  navigation.replaceChildren(node("p", "Руководства", "nav-title"));
+  navigation.replaceChildren(node("p", t("guides"), "nav-title"));
   for (const guide of data.guides) {
     navigation.append(navLink("#guide=" + guide.id, guide.title, params.get("guide") === guide.id));
   }
-  navigation.append(navLink("#structures=1", "Все конструкции", params.has("structures") || params.has("structure")));
-  navigation.append(node("p", "Каталог", "nav-title"));
-  navigation.append(navLink("#all=1", "Все статьи", params.has("all") && !search.value));
+  navigation.append(navLink("#structures=1", t("allStructures"), params.has("structures") || params.has("structure")));
+  navigation.append(node("p", t("catalog"), "nav-title"));
+  navigation.append(navLink("#all=1", t("allArticles"), params.has("all") && !search.value));
   for (const [key, label] of sections)
     navigation.append(navLink("#section=" + key, label, categoryOfLocation(params) === key && !search.value));
 }
@@ -153,7 +163,7 @@ function categoryCards() {
     if (!available.length) continue;
     const category = link("#section=" + key, "", "card");
     const title = node("span", label);
-    title.append(node("small", `${number.format(available.length)} статей`));
+    title.append(node("small", t("articleCount", {count: number.format(available.length)})));
     category.append(icon(available.find(article => article.icon)), title);
     cards.append(category);
   }
@@ -161,12 +171,11 @@ function categoryCards() {
 }
 function welcome() {
   const intro = node("section", null, "hero");
-  intro.append(node("p", "СПРАВОЧНИК МОДА", "tagline"), node("h1", "Вики MDK Cosmetic"),
-    node("p", "Добыча, рецепты и схемы конструкций. Найдите растение по биому, откройте послойную сборку или проверьте, как запустить механизм."));
-  const offline = node("p", "В комплекте релиза есть локальный сайт вики. ");
-  offline.append(link("https://github.com/Guko-ru/MDK-Cosmetic/releases/download/v1.20.42-multiloader/MDK-Cosmetic-Wiki-1.20.42.zip", "Скачайте архив вики"),
-    document.createTextNode(", распакуйте его и откройте файл wiki/index.html."));
-  intro.append(offline, node("p", "Чтобы открыть встроенную вики в Minecraft, нажмите Esc и выберите «Вики Коллекционера». В компактном меню ищите кнопку со знаком «?». Вики работает без интернета."));
+  intro.append(node("p", t("tagline"), "tagline"), node("h1", t("heroTitle")), node("p", t("heroIntro")));
+  const offline = node("p", t("offlineIntro") + " ");
+  offline.append(link("https://github.com/Guko-ru/MDK-Cosmetic/releases/download/v1.20.42-multiloader/MDK-Cosmetic-Wiki-1.20.42.zip", t("offlineLink")),
+    document.createTextNode(". " + t("offlineSteps")));
+  intro.append(offline, node("p", t("inGame")));
   const guides = node("div", null, "cards");
   for (const guide of data.guides) {
     const entry = link("#guide=" + guide.id, "", "card");
@@ -175,19 +184,19 @@ function welcome() {
     entry.append(title);
     guides.append(entry);
   }
-  content.replaceChildren(intro, node("h2", "Руководства"), guides, node("h2", "Предметы и блоки"), categoryCards());
+  content.replaceChildren(intro, node("h2", t("guides")), guides, node("h2", t("itemsBlocks")), categoryCards());
 }
 function catalog(title, matching, hint) {
-  const count = node("p", `Найдено статей · ${number.format(matching.length)}`, "counter");
+  const count = node("p", t("resultCount", {count: number.format(matching.length)}), "counter");
   count.setAttribute("role", "status");
   const cards = node("div", null, "cards");
   cards.append(...matching.map(card));
-  content.replaceChildren(node("h1", title), count, matching.length ? cards : node("p", hint || "В этом разделе пока пусто."));
+  content.replaceChildren(node("h1", title), count, matching.length ? cards : node("p", hint || t("emptySection")));
 }
 function trail(...items) {
   const path = node("nav", null, "breadcrumbs");
-  path.setAttribute("aria-label", "Путь статьи");
-  path.append(link("#", "Главная"));
+  path.setAttribute("aria-label", t("breadcrumb"));
+  path.append(link("#", t("home")));
   for (const item of items) {
     const divider = node("span", "·");
     divider.setAttribute("aria-hidden", "true");
@@ -254,7 +263,7 @@ function parts(parent, options) {
       const more = node("details", null, "alternatives");
       const list = node("div");
       addChoices(list);
-      more.append(node("summary", `${choices[0].tag || "Варианты"} · ${choices.length}`), list);
+      more.append(node("summary", `${choices[0].tag || t("alternatives")} · ${number.format(choices.length)}`), list);
       pair.append(more);
     } else addChoices(pair);
     label.append(pair);
@@ -268,7 +277,7 @@ function grid(columns, slots, codes) {
   for (const choices of slots) {
     if (!choices.length) {
       const empty = node("div", null, "empty");
-      empty.setAttribute("aria-label", "Пустой слот");
+      empty.setAttribute("aria-label", t("emptySlot"));
       output.append(empty);
       continue;
     }
@@ -285,31 +294,33 @@ function grid(columns, slots, codes) {
 }
 function recipeCard(recipe, article) {
   const block = node("section", null, "recipe");
-  block.append(node("h3", `${recipeTypes[recipe.kind] || recipe.kind} · ${recipe.count} шт.`));
+  block.append(node("h3", t("recipeAmount", {
+    recipe: recipeTypes[recipe.kind] || recipe.kind, count: number.format(recipe.count)
+  })));
   const layout = node("div", null, "craft-layout");
   const holder = node("div", null, "panels");
   const result = node("div", null, "recipe-result");
   const output = node("div", null, "result-slot");
-  output.append(icon(article), node("span", String(recipe.count)));
-  result.append(node("span", "Результат", "panel-label"), output, itemLink(article.id, article.title, false));
+  output.append(icon(article), node("span", number.format(recipe.count)));
+  result.append(node("span", t("result"), "panel-label"), output, itemLink(article.id, article.title, false));
   layout.append(holder, result);
   block.append(layout);
   const codes = parts(block, recipe.slots);
   if (recipe.kind === "meteor") {
-    ["Левая панель", "Задняя панель", "Правая панель"].forEach((name, i) => {
+    ["leftPanel", "rearPanel", "rightPanel"].forEach((name, i) => {
       const panel = node("div");
-      panel.append(node("span", name, "panel-label"), grid(3, recipe.slots.slice(i * 9, i * 9 + 9), codes));
+      panel.append(node("span", t(name), "panel-label"), grid(3, recipe.slots.slice(i * 9, i * 9 + 9), codes));
       holder.append(panel);
     });
-    if (recipe.swap) block.append(node("p", "Центральные ингредиенты панелей можно менять местами."));
+    if (recipe.swap) block.append(node("p", t("swapPanels")));
   } else if (recipe.kind.startsWith("crafting_")) {
     const slots = Array.from({length:9}, () => []);
     recipe.slots.forEach((choices, index) => { slots[Math.floor(index / recipe.columns) * 3 + index % recipe.columns] = choices; });
     holder.append(grid(3, slots, codes));
-    if (recipe.kind === "crafting_shapeless") block.append(node("p", "Ингредиенты можно положить в любом порядке."));
+    if (recipe.kind === "crafting_shapeless") block.append(node("p", t("shapeless")));
   } else {
     holder.append(grid(recipe.columns, recipe.slots, codes));
-    if (recipe.seconds) block.append(node("p", `Время · ${number.format(recipe.seconds)} с`));
+    if (recipe.seconds) block.append(node("p", t("duration", {seconds: number.format(recipe.seconds)})));
   }
   return block;
 }
@@ -324,11 +335,11 @@ function structureCard(structure) {
 }
 function structurePage(structure) {
   const page = node("article", null, "article");
-  page.append(trail(link("#structures=1", "Конструкции"), node("span", structure.title)), node("h1", structure.title));
+  page.append(trail(link("#structures=1", t("structures")), node("span", structure.title)), node("h1", structure.title));
   if (structure.summary) page.append(prose(structure.summary, node("p", null, "lead")));
   page.append(structureCard(structure));
   if (structure.items.length) {
-    page.append(node("h2", "Связанные блоки"));
+    page.append(node("h2", t("relatedBlocks")));
     appendList(page, structure.items.map(id => itemLink(id)));
   }
   content.replaceChildren(page);
@@ -344,25 +355,29 @@ function industryCard(article) {
   color.style.background = "#" + matching.color.toString(16).padStart(6, "0");
   title.prepend(color);
   block.append(title);
+  const extractYield = t("extractYield", {amount: number.format(data.industry.extract)});
   if (matching.inputs?.length) {
-    const text = node("p", "Рудный компрессор принимает ");
+    const text = node("p", t("compressor") + " ");
     matching.inputs.forEach((id, index) => {
       if (index > 0) text.append(document.createTextNode(", "));
       text.append(itemLink(id));
     });
-    text.append(document.createTextNode(` · ${data.industry.extract} мБ из одного предмета`));
+    text.append(document.createTextNode(" · " + extractYield));
     block.append(text);
   } else if (matching.source) {
     const text = node("p");
-    text.append(itemLink(matching.source), document.createTextNode(` · ${data.industry.extract} мБ из одного предмета`));
+    text.append(itemLink(matching.source), document.createTextNode(" · " + extractYield));
     block.append(text);
   }
   if (blend) {
     const mix = node("p");
     const first = liquids.get(blend.first), second = liquids.get(blend.second);
-    mix.append(itemLink(first.bucket, first.name), document.createTextNode(` ${data.industry.mixInput} мБ + `),
-      itemLink(second.bucket, second.name), document.createTextNode(` ${data.industry.mixInput} мБ · выход ${data.industry.mixOutput} мБ`));
-    const solid = node("p", `Отверждение · ${data.industry.harden} мБ · `);
+    const input = t("unitMb", {amount: number.format(data.industry.mixInput)});
+    const output = t("outputMb", {amount: number.format(data.industry.mixOutput)});
+    const hardenAmount = number.format(data.industry.harden);
+    mix.append(itemLink(first.bucket, first.name), document.createTextNode(` ${input} + `),
+      itemLink(second.bucket, second.name), document.createTextNode(` ${input} · ${output}`));
+    const solid = node("p", t("hardening", {amount: hardenAmount}) + " · ");
     solid.append(itemLink(blend.solid));
     const bottle = node("p");
     if (blend.potionIcon) {
@@ -370,12 +385,13 @@ function industryCard(article) {
       potion.classList.add("potion-preview");
       bottle.append(potion);
     }
-    bottle.append(document.createTextNode(`Розлив · ${data.industry.bottle} мБ и `));
-    bottle.append(itemLink("minecraft:glass_bottle", "пустая бутылочка"),
-      document.createTextNode(` · ${blend.effect}, ур. ${blend.level}, ${blend.seconds} с`));
+    bottle.append(document.createTextNode(t("bottling", {amount: number.format(data.industry.bottle)}) + " "));
+    bottle.append(itemLink("minecraft:glass_bottle", t("emptyBottle")), document.createTextNode(" · " + t("effect", {
+      effect: blend.effect, level: number.format(blend.level), seconds: number.format(blend.seconds)
+    })));
     block.append(mix, bottle, solid);
     if (blend.refinesTo) {
-      const refined = node("p", `Ресурсы · ${data.industry.harden} мБ · `);
+      const refined = node("p", t("resourceYield", {amount: hardenAmount}) + " · ");
       refined.append(itemLink(blend.refinesTo));
       block.append(refined);
     }
@@ -388,14 +404,14 @@ function articlePage(article) {
   const head = node("header", null, "article-head");
   head.append(icon(article), node("h1", article.title));
   const facts = node("div", null, "metadata");
-  facts.append(node("code", article.id), node("span", article.vanilla ? "Ванильный ингредиент" :
-    article.block ? (article.item ? "Блок" : "Блок конструкции") : "Предмет"));
-  if (article.stack > 1) facts.append(node("span", `Стак ${article.stack}`));
-  if (article.durability) facts.append(node("span", `Прочность ${number.format(article.durability)}`));
+  facts.append(node("code", article.id), node("span", t(article.vanilla ? "vanillaIngredient" :
+    article.block ? (article.item ? "block" : "structureBlock") : "item")));
+  if (article.stack > 1) facts.append(node("span", t("stack", {count: number.format(article.stack)})));
+  if (article.durability) facts.append(node("span", t("durability", {count: number.format(article.durability)})));
   page.append(head, facts);
-  if (article.vanilla) page.append(link(article.href, "Статья в Minecraft Wiki", "wiki-out"));
+  if (article.vanilla) page.append(link(article.href, t("minecraftWiki"), "wiki-out"));
   if (article.notes?.length) {
-    page.append(node("h2", "Получение и применение"));
+    page.append(node("h2", t("obtaining")));
     appendList(page, article.notes.filter(note => !note.warning).map(note => prose(note.text, node("span"))));
     for (const note of article.notes.filter(note => note.warning)) page.append(prose(note.text, node("p", null, "alert")));
   }
@@ -403,18 +419,18 @@ function articlePage(article) {
     const recipes = node("details", null, "recipe-spoiler");
     const list = node("div");
     list.append(...article.recipes.map(recipe => recipeCard(recipe, article)));
-    recipes.append(node("summary", `Рецепты · ${article.recipes.length}`), list);
+    recipes.append(node("summary", t("recipes", {count: number.format(article.recipes.length)})), list);
     page.append(recipes);
   }
   if (article.loot?.length) {
-    page.append(node("h2", "Таблицы добычи"));
+    page.append(node("h2", t("loot")));
     appendList(page, article.loot.map(value => prose(value, node("span"))));
   }
   const industry = industryCard(article);
-  if (industry) page.append(node("h2", "Экстракторная установка"), industry);
+  if (industry) page.append(node("h2", t("extractor")), industry);
   const attached = data.structures.filter(structure => structure.items.includes(article.id));
   if (attached.length) {
-    page.append(node("h2", "Схемы конструкций"));
+    page.append(node("h2", t("blueprints")));
     appendList(page, attached.map(structure => link("#structure=" + structure.id, structure.title, "topic-link")));
     if (attached.length === 1) page.append(structureCard(attached[0]));
   }
@@ -423,7 +439,7 @@ function articlePage(article) {
     const details = node("details");
     const list = node("div");
     appendList(list, Array.from(uses, id => itemLink(id)));
-    details.append(node("summary", `Используется в рецептах · ${uses.size}`), list);
+    details.append(node("summary", t("usedInRecipes", {count: number.format(uses.size)})), list);
     page.append(details);
   }
   content.replaceChildren(page);
@@ -434,13 +450,12 @@ function render() {
   renderNav(params);
   if (value) {
     const matches = searchable.map(entry => ({entry, order: score(entry, value)})).filter(match => match.order)
-      .sort((a, b) => b.order - a.order || a.entry.title.localeCompare(b.entry.title, "ru"));
-    catalog("Результаты поиска", matches.map(match => match.entry),
-      "По этому запросу ничего не найдено. Попробуйте другое имя, биом или ID.");
+      .sort((a, b) => b.order - a.order || collator.compare(a.entry.title, b.entry.title));
+    catalog(t("searchResults"), matches.map(match => match.entry), t("noResults"));
   } else if (params.has("item")) {
     const article = byId.get(params.get("item"));
     if (article) articlePage(article);
-    else content.replaceChildren(node("h1", "Статья не найдена"), link("#all=1", "Весь каталог"));
+    else content.replaceChildren(node("h1", t("notFound")), link("#all=1", t("allArticles")));
   } else if (params.has("guide")) {
     const guide = data.guides.find(entry => entry.id === params.get("guide"));
     if (guide) guidePage(guide); else welcome();
@@ -448,10 +463,10 @@ function render() {
     const structure = structures.get(params.get("structure"));
     if (structure) structurePage(structure); else welcome();
   } else if (params.has("structures")) {
-    catalog("Конструкции", extraPages.filter(entry => entry.kind === "Конструкция"));
+    catalog(t("structures"), extraPages.filter(entry => entry.route.startsWith("#structure=")));
   } else if (sections.has(params.get("section"))) {
     catalog(sections.get(params.get("section")), articles.filter(article => article.section === params.get("section")));
-  } else if (params.has("all")) catalog("Все статьи", articles);
+  } else if (params.has("all")) catalog(t("allArticles"), articles);
   else welcome();
 }
 document.querySelector("#search-form").addEventListener("submit", event => event.preventDefault());

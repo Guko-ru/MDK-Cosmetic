@@ -22,7 +22,7 @@
   border-radius: 5px;
   padding: .3rem .5rem;
 }
-.structure-controls button { margin-left: auto; cursor: pointer; }
+.structure-controls button { margin-inline-start: auto; cursor: pointer; }
 .structure-canvas {
   display: block;
   width: 100%;
@@ -47,6 +47,7 @@
 .structure-facts p { margin: .35rem 0 .65rem; }
 .structure-facts code { display: block; width: fit-content; margin-top: .3rem; overflow-wrap: anywhere; }
 .structure-top-grid {
+  direction: ltr;
   display: grid;
   grid-template-columns: repeat(var(--cols), 1.8rem);
   gap: .15rem;
@@ -64,6 +65,6 @@
 .structure-top-grid .structure-item { font-size: 0; gap: 0; }
 .structure-top-grid .structure-item img { width: 1.4rem; height: 1.4rem; }
 @media (max-width: 38rem) {
-  .structure-controls button { margin-left: 0; }
+  .structure-controls button { margin-inline-start: 0; }
   .structure-top-grid { grid-template-columns: repeat(var(--cols), 1.55rem); }
 }

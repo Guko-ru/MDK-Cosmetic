@@ -108,7 +108,7 @@
 .helper-details p { margin-block: 9px; }
 .helper-conditions, .helper-next { margin: 0; padding-inline-start: 1.1rem; }
 .helper-next li { margin-block: 4px; }
-.helper-details button, .helper-sectors button { padding: 3px 7px; text-align: left; }
+.helper-details button, .helper-sectors button { padding: 3px 7px; text-align: start; }
 .helper-prerequisite button { margin-top: 4px; }
 .helper-wheel-demo { margin-block: 35px; }
 .helper-wheel-info { min-height: 74px; }

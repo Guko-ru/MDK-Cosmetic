@@ -1,5 +1,8 @@
 (() => {
   "use strict";
+  const {code: locale, t} = window.MDK_LOCALE;
+  const number = new Intl.NumberFormat(locale);
+  const list = new Intl.ListFormat(locale);
   const faces = {
     up: [0, 1, 0], down: [0, -1, 0], north: [0, 0, -1],
     south: [0, 0, 1], east: [1, 0, 0], west: [-1, 0, 0]
@@ -35,7 +38,7 @@
       image.alt = "";
       link.append(image);
     }
-    link.append(document.createTextNode(name + (amount ? " × " + amount : "")));
+    link.append(document.createTextNode(name + (amount ? " × " + number.format(amount) : "")));
     return link;
   }
 
@@ -213,8 +216,8 @@
     const header = el("div", null, "structure-controls");
     const view = el("canvas", null, "structure-canvas");
     view.tabIndex = 0;
-    view.setAttribute("aria-label", "Трёхмерная схема " + structure.title + ". Используйте стрелки для поворота.");
-    view.textContent = "Схема доступна по слоям в списке блоков.";
+    view.setAttribute("aria-label", t("schematicAria", {title: structure.title}));
+    view.textContent = t("schematicFallback");
     const ctx = view.getContext("2d");
     const camera = {yaw: 2.5, pitch: .64, zoom: 1};
     let layer = 0, variant = 0, entire = true, dragging = null, scheduled = 0;
@@ -228,13 +231,13 @@
     const variantPicker = el("select");
     const detail = el("details", null, "structure-layer-table");
     const plan = el("div");
-    detail.append(el("summary", "Карта слоя сверху"), plan);
+    detail.append(el("summary", t("layerMap")), plan);
 
     function rebuild(drawLayers = false) {
       const definition = structure.variants?.[variant] || structure;
       if (drawLayers) {
-        levels.replaceChildren(new Option("Готовая конструкция", "0"));
-        for (const [level] of definition.layers) levels.append(new Option("Слой " + level, String(level)));
+        levels.replaceChildren(new Option(t("finishedStructure"), "0"));
+        for (const [level] of definition.layers) levels.append(new Option(t("layer", {layer: number.format(level)}), String(level)));
         levels.value = String(layer);
       }
       const model = buildModel(structure, variant, layer, entire);
@@ -272,16 +275,16 @@
 
     if (structure.variants) {
       for (const {label} of structure.variants) variantPicker.append(new Option(label, String(variantPicker.length)));
-      control(header, "Размер ", variantPicker);
+      control(header, t("size"), variantPicker);
       variantPicker.onchange = () => { variant = Number(variantPicker.value); layer = 0; rebuild(true); };
     }
     if (!world) {
-      control(header, "Показывать ", levels);
+      control(header, t("display"), levels);
       levels.onchange = () => { layer = Number(levels.value); rebuild(); };
-      control(header, "Нижние слои ", cumulative);
+      control(header, t("lowerLayers"), cumulative);
       cumulative.onchange = () => { entire = cumulative.checked; rebuild(); };
     }
-    const reset = el("button", "Сбросить ракурс");
+    const reset = el("button", t("resetView"));
     reset.type = "button";
     header.append(reset);
     reset.onclick = () => { Object.assign(camera, {yaw: 2.5, pitch: .64, zoom: 1}); queuePaint(); };
@@ -324,17 +327,14 @@
       event.preventDefault();
       queuePaint();
     });
-    const help = world
-      ? "Пример генерации. Зажмите мышь для поворота, используйте колесо для приближения."
-      : "Зажмите мышь для поворота, используйте колесо для приближения. Выберите слой, чтобы сверить размещение блоков.";
+    const help = t(world ? "worldControls" : "assemblyControls");
     outer.append(header, view, el("p", help, "structure-hint"), legend, detail);
     if (world && structure.command) {
       const facts = el("div", null, "structure-facts");
       if (structure.biomes?.length) {
-        facts.append(el("strong", "Подходящие биомы"),
-          el("p", structure.biomes.join(", ")));
+        facts.append(el("strong", t("suitableBiomes")), el("p", list.format(structure.biomes)));
       }
-      facts.append(el("strong", "Команда поиска"), el("code", structure.command));
+      facts.append(el("strong", t("locateCommand")), el("code", structure.command));
       outer.append(facts);
     }
     rebuild(true);
@@ -358,7 +358,7 @@
     for (let z = minZ; z <= maxZ; z++) for (let x = minX; x <= maxX; x++) {
       const id = byCell.get([x, z].join());
       const cell = el("span");
-      cell.title = "X " + x + ", Z " + z + (id ? " · " + (options.nameFor?.(id) || id) : " · Пусто");
+      cell.title = `X ${number.format(x)}, Z ${number.format(z)} · ${id ? options.nameFor?.(id) || id : t("emptyCell")}`;
       if (id) cell.append(itemLink(id, 0, options));
       grid.append(cell);
     }

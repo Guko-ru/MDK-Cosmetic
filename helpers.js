@@ -1,6 +1,9 @@
 "use strict";
 
 window.MDK_HELPERS = (() => {
+  const {code: locale, t} = window.MDK_LOCALE;
+  const number = new Intl.NumberFormat(locale);
+  const normalize = value => value.normalize("NFC").toLocaleLowerCase(locale).replaceAll("ё", "е").trim();
   const numerals = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
   const tau = Math.PI * 2;
   const clamp = (value, minimum, maximum) => Math.max(minimum, Math.min(maximum, value));
@@ -12,7 +15,7 @@ window.MDK_HELPERS = (() => {
     image.style.backgroundSize = `500% ${art.rows * 100}%`;
     image.style.backgroundPosition = `${(art.tile % 5) * 25}% ${Math.floor(art.tile / 5) * 100 / (art.rows - 1)}%`;
     if (art.rank) image.append(node("span", numerals[art.rank] ?? String(art.rank), "helper-rank"));
-    if (art.stage) image.append(node("span", String(art.stage), "helper-stage"));
+    if (art.stage) image.append(node("span", number.format(art.stage), "helper-stage"));
     return image;
   }
 
@@ -30,13 +33,13 @@ window.MDK_HELPERS = (() => {
   function skillTree(data, api) {
     const {node, itemLink} = api;
     const wrap = node("section", null, "helper-explorer");
-    wrap.append(node("h2", "Деревья навыков"));
+    wrap.append(node("h2", t("skillTrees")));
     const tabs = node("div", null, "helper-tabs");
-    tabs.setAttribute("aria-label", "Выбор помощника");
+    tabs.setAttribute("aria-label", t("chooseCompanion"));
     const actions = node("div", null, "helper-actions");
     const viewport = node("div", null, "helper-viewport");
     viewport.tabIndex = 0;
-    viewport.setAttribute("aria-label", "Граф навыков. Перемещение стрелками, масштаб клавишами плюс и минус.");
+    viewport.setAttribute("aria-label", t("skillGraph"));
     const map = node("div", null, "helper-map");
     viewport.append(map);
     const detail = node("aside", null, "helper-details");
@@ -44,15 +47,15 @@ window.MDK_HELPERS = (() => {
     panel.append(viewport, detail);
     const filter = node("input", null, "helper-filter");
     filter.type = "search";
-    filter.placeholder = "Найти навык";
-    filter.setAttribute("aria-label", "Поиск по названию навыка");
+    filter.placeholder = t("findSkill");
+    filter.setAttribute("aria-label", t("searchBySkill"));
     const matches = node("div", null, "helper-matches");
     actions.append(filter,
       button("−", () => zoom(1 / 1.22), node, "helper-zoom"),
       button("+", () => zoom(1.22), node, "helper-zoom"),
-      button("Показать всё", () => fit(), node));
+      button(t("showAll"), () => fit(), node));
     wrap.append(tabs, actions, matches, panel,
-      node("p", "Перетащите схему, чтобы перемещаться. Колесо мыши меняет масштаб. Крупная иконка отмечает активную веху.", "helper-hint"));
+      node("p", t("helperControls"), "helper-hint"));
     const parameters = new URLSearchParams(location.hash.slice(1));
     let tree, skills, edgeEls, skillEls, current, drag;
     let dx = 0, dy = 0, scale = .5, minimumScale = .12;
@@ -105,21 +108,21 @@ window.MDK_HELPERS = (() => {
       else description.textContent = skill.description;
       const conditions = node("ul", null, "helper-conditions");
       const shardCost = node("li");
-      shardCost.append(node("span", `${skill.shards} × `), itemLink("mdkcosmetic:power_essence"));
+      shardCost.append(node("span", `${number.format(skill.shards)} × `), itemLink("mdkcosmetic:power_essence"));
       conditions.append(shardCost);
       if (skill.item) {
         const offering = node("li");
-        offering.append(node("span", `${skill.quantity} × `), itemLink(skill.item));
+        offering.append(node("span", `${number.format(skill.quantity)} × `), itemLink(skill.item));
         conditions.append(offering);
       }
-      if (skill.mob) conditions.append(node("li", `Победы · ${skill.mob} × ${skill.kills}`));
-      if (skill.level) conditions.append(node("li", `Требуемый уровень · ${skill.level}`));
-      detail.replaceChildren(intro, node("p", skill.id === 0 ? "Пробуждение помощника" :
-        skill.active ? "Активный навык" : "Пассивная веха", "helper-kind"), description,
-        node("h4", "Условия открытия"), conditions);
+      if (skill.mob) conditions.append(node("li", t("victories", {mob: skill.mob, count: number.format(skill.kills)})));
+      if (skill.level) conditions.append(node("li", t("requiredLevel", {level: number.format(skill.level)})));
+      detail.replaceChildren(intro, node("p", t(skill.id === 0 ? "awakening" :
+        skill.active ? "activeSkill" : "passiveMilestone"), "helper-kind"), description,
+        node("h4", t("unlockConditions")), conditions);
       const parent = skills.get(skill.parent);
       if (parent) {
-        const prerequisite = node("p", "Предыдущая веха · ", "helper-prerequisite");
+        const prerequisite = node("p", t("prerequisite") + " · ", "helper-prerequisite");
         prerequisite.append(button(parent.name, () => focusSkill(parent), node));
         detail.append(prerequisite);
       }
@@ -131,15 +134,15 @@ window.MDK_HELPERS = (() => {
           item.append(button(candidate.name, () => focusSkill(candidate), node));
           successors.append(item);
         }
-        detail.append(node("h4", "Следующие вехи"), successors);
+        detail.append(node("h4", t("successors")), successors);
       }
     }
     function showMatches() {
-      const query = filter.value.toLowerCase().trim().replaceAll("ё", "е");
+      const query = normalize(filter.value);
       matches.replaceChildren();
       if (!query) return;
-      const results = tree.nodes.filter(skill => skill.name.toLowerCase().replaceAll("ё", "е").includes(query));
-      if (!results.length) matches.append(node("span", "Навык не найден в этом дереве."));
+      const results = tree.nodes.filter(skill => normalize(skill.name).includes(query));
+      if (!results.length) matches.append(node("span", t("noSkill")));
       for (const skill of results) matches.append(button(skill.name, () => {
         filter.value = "";
         showMatches();
@@ -262,11 +265,11 @@ window.MDK_HELPERS = (() => {
     const context = canvas.getContext("2d");
     dial.append(canvas);
     const label = node("div", null, "helper-dial-label");
-    const extra = node("p", "Наведите на сектор или выберите его с клавиатуры.", "helper-hint");
+    const extra = node("p", t("sectorHint"), "helper-hint");
     const details = node("div", null, "helper-wheel-info");
     const fallback = node("details");
     const list = node("ol", null, "helper-sectors");
-    fallback.append(node("summary", "Список секторов"), list);
+    fallback.append(node("summary", t("sectorList")), list);
     const rings = innerStart > 0 ? [
       {from: 0, count: innerStart, inner: 225, outer: 312},
       {from: innerStart, count: entries.length - innerStart, inner: 150, outer: 217},
@@ -295,7 +298,7 @@ window.MDK_HELPERS = (() => {
       }
       for (const [id, marker] of controls.entries()) marker.setAttribute("aria-pressed", String(id === selected));
       const option = entries[selected];
-      label.textContent = option?.name ?? "Выберите сектор";
+      label.textContent = option?.name ?? t("selectSector");
       details.replaceChildren(extra);
       if (!option) return;
       const branch = option.branch && data.trees.find(tree => tree.id === option.branch);
@@ -306,7 +309,7 @@ window.MDK_HELPERS = (() => {
         details.replaceChildren(paragraph);
       } else details.replaceChildren(node("p", option.description ?? skill?.description));
       if (skill && branch) {
-        const link = node("a", `Веха · ${skill.name}`);
+        const link = node("a", t("milestone", {name: skill.name}));
         link.href = skillHash(branch.id, skill.id);
         details.append(link);
       } else if (option.item) details.append(itemLink(option.item));
@@ -326,7 +329,7 @@ window.MDK_HELPERS = (() => {
         marker.style.setProperty("--helper-hue", entry.color);
         if (entry.icon) marker.append(sprite(entry.icon, node));
         else if (itemIcon && entry.item) marker.append(itemIcon(entry.item));
-        else marker.textContent = String(index + 1);
+        else marker.textContent = number.format(index + 1);
         marker.addEventListener("pointerenter", () => highlight(index));
         marker.addEventListener("focus", () => highlight(index));
         dial.append(marker);
@@ -346,8 +349,8 @@ window.MDK_HELPERS = (() => {
     if (!data) return;
     if (section === "helpers") page.append(skillTree(data, api));
     if (section === "wheels") {
-      page.append(wheelDemo(data.wheel, data.outerCount, data, api, "Секторы помощников"),
-        wheelDemo(data.sword, 0, data, api, "Боевое колесо · начальная раскладка"));
+      page.append(wheelDemo(data.wheel, data.outerCount, data, api, t("companionSectors")),
+        wheelDemo(data.sword, 0, data, api, t("combatWheel")));
     }
   }
   return {render};
