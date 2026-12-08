@@ -92,7 +92,7 @@
   async function loadCatalog() {
     for (const locale of new Set([requestedLocale, defaultLocale, sourceLocale])) {
       try {
-        await loadScript(locale === sourceLocale ? "catalog.js" : `locales/${locale}/catalog.js`);
+        await loadScript(locale === sourceLocale ? "catalog.js?v=editorial-1" : `locales/${locale}/catalog.js?v=editorial-1`);
         if (window.MDK_WIKI?.entries?.length) return locale;
       } catch {
         // Continue through the existing catalogs if the requested file could not be loaded.
